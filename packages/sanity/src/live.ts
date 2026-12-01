@@ -46,7 +46,11 @@ type LiveFetchResult<Q extends string> = Awaited<
  * the strings still carry stega characters at runtime, exactly as before 13.3.
  * The alternative is widening every block prop in `@workspace/sanity-blocks` to
  * `StegaCleaned | StegaBranded`; do that if a literal comparison ever needs the
- * compiler's help, and keep using `stegaClean` at the comparison itself. */
+ * compiler's help, and keep using `stegaClean` at the comparison itself.
+ *
+ * Call it inside a `'use cache'` function. Anywhere else (a plain Server
+ * Component, route handler or Server Action) it throws before fetching, with
+ * an error that says so. */
 export const sanityFetch = async <const Q extends string>(
   options: LiveFetchOptions<Q>
 ): Promise<
@@ -54,6 +58,17 @@ export const sanityFetch = async <const Q extends string>(
     data: StegaCleaned<LiveFetchResult<Q>["data"]>;
   }
 > => {
+  // An empty `cacheTag()` is a no-op inside a cache scope and throws outside
+  // one. Probing here, before the fetch, because next-sanity's own fetch throws
+  // the same error after the request, and that error never names this function.
+  try {
+    cacheTag();
+  } catch (cause) {
+    throw new Error(
+      'sanityFetch must be called inside a "use cache" function. Move the call into one, or use sanityFetchMetadata / sanityFetchStaticParams.',
+      { cause }
+    );
+  }
   const result = await liveFetch(options);
   if (result.tags.length > 0) {
     cacheTag(...result.tags);
