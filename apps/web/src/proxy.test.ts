@@ -66,6 +66,13 @@ describe("proxy: /blog?page=", () => {
     expect(draft.headers.get(REWRITE_HEADER)).toBeNull();
     expect(fetchTotal).not.toHaveBeenCalled();
 
+    // Local dev renders drafts with no session, so it skips the count too.
+    vi.stubEnv("NODE_ENV", "development");
+    const dev = await get("/blog?page=999");
+    vi.unstubAllEnvs();
+    expect(dev.headers.get(REWRITE_HEADER)).toBeNull();
+    expect(fetchTotal).not.toHaveBeenCalled();
+
     fetchTotal.mockRejectedValue(new Error("timeout"));
     const failed = await get("/blog?page=999");
     expect(failed.headers.get(REWRITE_HEADER)).toBeNull();

@@ -27,8 +27,14 @@ async function isDeadBlogPage(request: NextRequest): Promise<boolean> {
     return true;
   }
   // Page 1 always exists. A draft preview can hold more pages than the
-  // published count below knows about, so the page decides for itself.
-  if (page === 1 || request.cookies.has("__prerender_bypass")) {
+  // published count below knows about, so the page decides for itself. Local
+  // dev renders drafts with no session (`DRAFTS_WITHOUT_SESSION` in
+  // `@workspace/sanity/live`), so it skips the count too.
+  if (
+    page === 1 ||
+    request.cookies.has("__prerender_bypass") ||
+    process.env.NODE_ENV === "development"
+  ) {
     return false;
   }
   try {
