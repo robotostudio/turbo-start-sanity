@@ -6,16 +6,12 @@ import { Suspense } from "react";
 import { BlogPageContent } from "@/components/blog-page-content";
 import { PageBuilderJsonLd } from "@/components/page-builder-json-ld";
 import { PageBuilder } from "@/components/pagebuilder";
-import {
-  type BlogIndexPageData,
-  fetchBlogIndexPage,
-  parseBlogPageParam,
-} from "@/lib/blog-index";
+import { type BlogIndexPageData, fetchBlogIndexPage } from "@/lib/blog-index";
 import { searchBlogs } from "@/lib/blog-search";
 import { parseBlogSearchParam } from "@/lib/blog-search-query";
 import { seoFromDocument } from "@/lib/seo";
 import type { Blog } from "@/types";
-import { calculateBlogPaginationMetadata } from "@/utils";
+import { calculateBlogPaginationMetadata, parseBlogPageParam } from "@/utils";
 
 type BlogPageProps = Readonly<{
   searchParams: Promise<{
@@ -48,10 +44,9 @@ export async function generateMetadata({
     notFound();
   }
 
-  // 404 out-of-range pages here, not in the view: metadata resolves before the
-  // status commits, while `notFound()` inside the Suspense boundary only
-  // streams a soft 404 after PPR flushed a 200 shell. `totalPages` floors at
-  // 1, so page 1 of an empty blog or category always survives.
+  // Soft 404 only: the prerendered shell has already committed a 200 by the
+  // time this runs. `proxy.ts` sends the real 404 status for a dead `?page=`.
+  // `totalPages` floors at 1, so page 1 of an empty blog or category survives.
   const { totalPages } = calculateBlogPaginationMetadata(
     data.total,
     currentPage
@@ -151,8 +146,8 @@ async function BlogIndexView({ searchParams }: BlogPageProps) {
     notFound();
   }
 
-  // Past the last page is a dead URL, not an empty list — the real 404 status
-  // was already sent by `generateMetadata`; this keeps the body consistent.
+  // Past the last page is a dead URL, not an empty list. `proxy.ts` sends the
+  // real 404 status; this covers what it lets through (drafts, a failed count).
   const { totalPages } = calculateBlogPaginationMetadata(
     data.total,
     currentPage

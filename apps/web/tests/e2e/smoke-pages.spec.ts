@@ -14,6 +14,14 @@ test.describe("Smoke: static routes", { tag: "@smoke" }, () => {
     expect(response?.status()).toBe(200);
     await expect(page.locator("body")).not.toBeEmpty();
   });
+
+  for (const query of ["page=999", "page=abc"]) {
+    test(`blog index 404s on ?${query}`, async ({ page }) => {
+      const response = await page.goto(`/blog?${query}`);
+
+      expect(response?.status()).toBe(404);
+    });
+  }
 });
 
 test.describe("Smoke: dynamic slug pages", { tag: "@smoke" }, () => {

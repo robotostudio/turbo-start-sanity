@@ -177,6 +177,15 @@ export const querySlugPagePaths = defineQuery(`
   *[_type == "page" && defined(slug.current)].slug.current
 `);
 
+// One filter for the list, its count and the proxy's page-range check, so
+// they can never disagree about how many pages exist.
+const blogListFilter = /* groq */ `_type == "blog" && defined(slug.current) && (seoHideFromLists != true) && ($category == "" || category == $category) && ($category != "" || featured != true)`;
+
+/** How many posts the blog list holds for a category ("" for all). */
+export const queryBlogListTotal = defineQuery(`
+  count(*[${blogListFilter}])
+`);
+
 /**
  * The whole blog index page in one round trip. The list excludes featured
  * posts only when no category is active (`$category == ""`) — the same
@@ -200,10 +209,10 @@ export const queryBlogIndexPage = defineQuery(`
       },
       []
     ),
-    "blogs": *[_type == "blog" && defined(slug.current) && (seoHideFromLists != true) && ($category == "" || category == $category) && ($category != "" || featured != true)] | order(coalesce(publishedAt, _createdAt) desc, _createdAt desc) [$start...$end]{
+    "blogs": *[${blogListFilter}] | order(coalesce(publishedAt, _createdAt) desc, _createdAt desc) [$start...$end]{
       ${blogCardFragment}
     },
-    "total": count(*[_type == "blog" && defined(slug.current) && (seoHideFromLists != true) && ($category == "" || category == $category) && ($category != "" || featured != true)])
+    "total": count(*[${blogListFilter}])
   }
 `);
 
