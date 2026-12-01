@@ -22,6 +22,11 @@ static/            Generated block thumbnails for the insert menu
 seed-data.tar.gz   Sample content
 ```
 
+When you regenerate `seed-data.tar.gz` from `sanity dataset export`, remove
+every `sanity.previewUrl*` document and every document whose `_id` contains a
+dot (drafts, release versions, `secrets.mux`) before you commit it. Preview
+secrets work for an hour after an import. CI fails if any are left in.
+
 Page-builder block schemas do not live here — they come from
 `@workspace/sanity-blocks` and are merged in `schemaTypes/index.ts`.
 
