@@ -36,14 +36,15 @@ pnpm --filter studio extract   # Refresh the committed apps/studio/schema.json
 pnpm type                      # Generate types from schema.json (root via turbo, or apps/studio)
 
 # Tests
-pnpm test             # Vitest unit tests (currently only @workspace/sanity-blocks)
+pnpm test             # Vitest unit tests (@workspace/sanity-blocks and apps/web)
 pnpm test:e2e         # Playwright smoke tests (apps/web, needs a running/deployed site)
 pnpm --filter web test:e2e:presentation  # Studio → website loop (Presentation drafts, publish, live update, no leaks); starts Studio on 3333 + `next build && next start` on 3000
 ```
 
-Note: `pnpm test` at the root is `turbo run test`, which today only reaches
-`@workspace/sanity-blocks` — the one package with a `test` script. Run a single
-package's suite with `pnpm --filter @workspace/sanity-blocks test`.
+Note: `pnpm test` at the root is `turbo run test`, which reaches the two
+packages with a `test` script: `@workspace/sanity-blocks` and `apps/web`. Run a
+single suite with `pnpm --filter @workspace/sanity-blocks test` or
+`pnpm --filter web test`.
 
 ## Monorepo Structure
 
