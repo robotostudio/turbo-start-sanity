@@ -8,8 +8,12 @@ import { calculateBlogPaginationMetadata, parseBlogPageParam } from "@/utils";
 /** Query params the Markdown route honours — blog index pagination + filter. */
 const FORWARDED_PARAMS = ["page", "category"] as const;
 
-/** No route serves this path, so a rewrite to it answers with a real 404. */
-const NOT_FOUND_PATH = "/_not-found";
+/**
+ * A slug no page has, so the `[...slug]` route answers a rewrite to it with a
+ * real 404. Not `/_not-found`: Vercel serves that prerendered route as a
+ * static file with a 200.
+ */
+const NOT_FOUND_PATH = "/__not-found__";
 
 /**
  * Whether `/blog?page=` names a page that does not exist. Decided here because
@@ -46,6 +50,7 @@ async function htmlResponse(request: NextRequest): Promise<NextResponse> {
   if (request.nextUrl.pathname === "/blog" && (await isDeadBlogPage(request))) {
     const url = request.nextUrl.clone();
     url.pathname = NOT_FOUND_PATH;
+    url.search = "";
     return NextResponse.rewrite(url);
   }
   return NextResponse.next();

@@ -16,6 +16,7 @@ vi.mock("@workspace/sanity/client", () => ({
 const { proxy } = await import("./proxy");
 
 const REWRITE_HEADER = "x-middleware-rewrite";
+const NOT_FOUND = /\/__not-found__$/;
 
 function get(path: string, cookie?: string) {
   return proxy(
@@ -35,14 +36,14 @@ describe("proxy: /blog?page=", () => {
   it("rewrites a non-numeric page to not-found without fetching", async () => {
     const response = await get("/blog?page=abc");
 
-    expect(response.headers.get(REWRITE_HEADER)).toContain("/_not-found");
+    expect(response.headers.get(REWRITE_HEADER)).toMatch(NOT_FOUND);
     expect(fetchTotal).not.toHaveBeenCalled();
   });
 
   it("rewrites a page past the last one to not-found", async () => {
     const response = await get("/blog?page=999&category=news");
 
-    expect(response.headers.get(REWRITE_HEADER)).toContain("/_not-found");
+    expect(response.headers.get(REWRITE_HEADER)).toMatch(NOT_FOUND);
     expect(fetchTotal.mock.calls[0]?.[1]).toEqual({ category: "news" });
   });
 
