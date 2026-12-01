@@ -311,9 +311,6 @@ importers:
       '@workspace/env':
         specifier: workspace:*
         version: link:../env
-      '@workspace/logger':
-        specifier: workspace:*
-        version: link:../logger
       '@workspace/sanity-blocks':
         specifier: workspace:*
         version: link:../sanity-blocks
