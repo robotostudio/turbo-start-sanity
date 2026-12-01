@@ -40,6 +40,18 @@ describe("proxy: /blog?page=", () => {
     expect(fetchTotal).not.toHaveBeenCalled();
   });
 
+  it("rewrites repeated params, which the page 404s on, without fetching", async () => {
+    for (const path of [
+      "/blog?page=2&page=2",
+      "/blog?page=1&page=1",
+      "/blog?page=2&category=a&category=b",
+    ]) {
+      const response = await get(path);
+      expect(response.headers.get(REWRITE_HEADER), path).toMatch(NOT_FOUND);
+    }
+    expect(fetchTotal).not.toHaveBeenCalled();
+  });
+
   it("rewrites a page past the last one to not-found", async () => {
     const response = await get("/blog?page=999&category=news");
 

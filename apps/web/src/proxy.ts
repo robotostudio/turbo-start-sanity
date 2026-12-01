@@ -1,3 +1,4 @@
+import { Logger } from "@workspace/logger";
 import { client } from "@workspace/sanity/client";
 import { queryBlogListTotal } from "@workspace/sanity/query";
 import { type NextRequest, NextResponse } from "next/server";
@@ -7,6 +8,8 @@ import { calculateBlogPaginationMetadata, parseBlogPageParam } from "@/utils";
 
 /** Query params the Markdown route honours — blog index pagination + filter. */
 const FORWARDED_PARAMS = ["page", "category"] as const;
+
+const logger = new Logger("Proxy");
 
 /**
  * A slug no page has, so the `[...slug]` route answers a rewrite to it with a
@@ -23,15 +26,24 @@ const NOT_FOUND_PATH = "/__not-found__";
 async function isDeadBlogPage(request: NextRequest): Promise<boolean> {
   const { searchParams } = request.nextUrl;
   const page = parseBlogPageParam(searchParams.get("page"));
-  if (page === null) {
+  // A repeated `?page=` reaches the page as an array, which it 404s on.
+  if (page === null || searchParams.getAll("page").length > 1) {
     return true;
   }
-  // Page 1 always exists. A draft preview can hold more pages than the
-  // published count below knows about, so the page decides for itself. Local
-  // dev renders drafts with no session (`DRAFTS_WITHOUT_SESSION` in
-  // `@workspace/sanity/live`), so it skips the count too.
+  // Page 1 always exists.
+  if (page === 1) {
+    return false;
+  }
+  // A repeated `?category=` reaches the page as an array that matches no
+  // post, so every page past the first is dead.
+  if (searchParams.getAll("category").length > 1) {
+    return true;
+  }
+  // A draft preview can hold more pages than the published count below knows
+  // about, so the page decides for itself. Local dev renders drafts with no
+  // session (`DRAFTS_WITHOUT_SESSION` in `@workspace/sanity/live`), so it
+  // skips the count too.
   if (
-    page === 1 ||
     request.cookies.has("__prerender_bypass") ||
     process.env.NODE_ENV === "development"
   ) {
@@ -44,8 +56,9 @@ async function isDeadBlogPage(request: NextRequest): Promise<boolean> {
       { signal: AbortSignal.timeout(2000) }
     );
     return page > calculateBlogPaginationMetadata(total, page).totalPages;
-  } catch {
+  } catch (error) {
     // Fail open: the page still renders its own soft 404.
+    logger.warn("Blog page count failed, falling back to a soft 404", error);
     return false;
   }
 }
