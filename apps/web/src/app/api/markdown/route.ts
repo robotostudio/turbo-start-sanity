@@ -12,7 +12,7 @@ import {
   querySlugPageData,
 } from "@workspace/sanity/query";
 
-import { fetchBlogIndexPage, parseBlogPageParam } from "@/lib/blog-index";
+import { fetchBlogIndexPage } from "@/lib/blog-index";
 import {
   blogIndexToMarkdown,
   blogPostToMarkdown,
@@ -21,7 +21,7 @@ import {
   pageToMarkdown,
 } from "@/lib/markdown";
 import { normalizeMarkdownPath } from "@/lib/markdown-path";
-import { calculateBlogPaginationMetadata } from "@/utils";
+import { calculateBlogPaginationMetadata, parseBlogPageParam } from "@/utils";
 
 const logger = new Logger("MarkdownRoute");
 

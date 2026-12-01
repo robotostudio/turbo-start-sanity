@@ -1,9 +1,55 @@
+import { client } from "@workspace/sanity/client";
+import { queryBlogListTotal } from "@workspace/sanity/query";
 import { type NextRequest, NextResponse } from "next/server";
 
 import { normalizeMarkdownPath, prefersMarkdown } from "@/lib/markdown-path";
+import { calculateBlogPaginationMetadata, parseBlogPageParam } from "@/utils";
 
 /** Query params the Markdown route honours — blog index pagination + filter. */
 const FORWARDED_PARAMS = ["page", "category"] as const;
+
+/** No route serves this path, so a rewrite to it answers with a real 404. */
+const NOT_FOUND_PATH = "/_not-found";
+
+/**
+ * Whether `/blog?page=` names a page that does not exist. Decided here because
+ * `/blog` is a prerendered shell: it commits a 200 before the page's own
+ * `notFound()` can run, which leaves a soft 404.
+ */
+async function isDeadBlogPage(request: NextRequest): Promise<boolean> {
+  const { searchParams } = request.nextUrl;
+  const page = parseBlogPageParam(searchParams.get("page"));
+  if (page === null) {
+    return true;
+  }
+  // Page 1 always exists. A draft preview can hold more pages than the
+  // published count below knows about, so the page decides for itself.
+  if (page === 1 || request.cookies.has("__prerender_bypass")) {
+    return false;
+  }
+  try {
+    const total = await client.fetch(
+      queryBlogListTotal,
+      { category: searchParams.get("category") ?? "" },
+      { signal: AbortSignal.timeout(2000) }
+    );
+    return page > calculateBlogPaginationMetadata(total, page).totalPages;
+  } catch {
+    // Fail open: the page still renders its own soft 404.
+    return false;
+  }
+}
+
+/** HTML requests pass through, except a dead blog page. The Markdown route
+ * answers its own 404s. */
+async function htmlResponse(request: NextRequest): Promise<NextResponse> {
+  if (request.nextUrl.pathname === "/blog" && (await isDeadBlogPage(request))) {
+    const url = request.nextUrl.clone();
+    url.pathname = NOT_FOUND_PATH;
+    return NextResponse.rewrite(url);
+  }
+  return NextResponse.next();
+}
 
 /**
  * Content negotiation for Markdown: a `.md` URL or `Accept: text/markdown` is
@@ -12,7 +58,7 @@ const FORWARDED_PARAMS = ["page", "category"] as const;
  * to a browser; App Router HTML pages can't carry it (Next owns that header), so
  * the `.md` suffix is the cache-safe surface.
  */
-export function proxy(request: NextRequest): NextResponse {
+export async function proxy(request: NextRequest): Promise<NextResponse> {
   if (request.method !== "GET" && request.method !== "HEAD") {
     return NextResponse.next();
   }
@@ -31,7 +77,7 @@ export function proxy(request: NextRequest): NextResponse {
     hasMdSuffix || prefersMarkdown(request.headers.get("accept") ?? "");
 
   if (!wantsMarkdown) {
-    return NextResponse.next();
+    return htmlResponse(request);
   }
 
   const rawPath = hasMdSuffix ? pathname.slice(0, -3) : pathname;
