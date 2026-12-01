@@ -45,6 +45,19 @@ jobs:
           restore-keys: |
             turbo-${{ runner.os }}-
 
+      - name: Seed data carries no system or private documents
+        # Preview secrets are valid for an hour after import, and any _id with
+        # a dot (drafts., versions., secrets.mux) is not seed content.
+        run: |
+          # Read first, so a tarball with no data.ndjson fails instead of passing.
+          ndjson=$(tar -xzOf apps/studio/seed-data.tar.gz --wildcards '*/data.ndjson') \
+            && [ -n "$ndjson" ] \
+            || { echo "::error::cannot read data.ndjson from seed-data.tar.gz"; exit 1; }
+          if grep -nE '"_type" *: *"sanity\.previewUrl|"_id" *: *"[^"]*\.' <<<"$ndjson"; then
+            echo "::error::seed-data.tar.gz contains system or private documents"
+            exit 1
+          fi
+
       - name: Lint
         run: pnpm run lint
 
