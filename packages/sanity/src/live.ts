@@ -65,7 +65,7 @@ export const sanityFetch = async <const Q extends string>(
     cacheTag();
   } catch (cause) {
     throw new Error(
-      'sanityFetch must be called inside a "use cache" function. Wrap the call in one (sanityFetchMetadata is an example), or use client.fetch for an uncached read.',
+      'sanityFetch must be called inside a "use cache" function. Wrap the call in one and pass perspective and stega in as arguments, resolved outside it with getDynamicFetchOptions.',
       { cause }
     );
   }
