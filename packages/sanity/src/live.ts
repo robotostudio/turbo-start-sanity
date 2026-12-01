@@ -1,4 +1,5 @@
 import { env } from "@workspace/env/server";
+import { Logger } from "@workspace/logger";
 import { cacheLife, cacheTag } from "next/cache";
 import { cookies, draftMode } from "next/headers";
 import type { QueryParams, StegaCleaned } from "next-sanity";
@@ -29,6 +30,9 @@ export { SanityLive };
 
 const EMPTY_RESULT_REVALIDATE_SECONDS = 10;
 
+const logger = new Logger("SanityLive");
+const warnedQueries = new Set<string>();
+
 type LiveFetchOptions<Q extends string> = Parameters<typeof liveFetch<Q>>[0];
 type LiveFetchResult<Q extends string> = Awaited<
   ReturnType<typeof liveFetch<Q>>
@@ -46,7 +50,12 @@ type LiveFetchResult<Q extends string> = Awaited<
  * the strings still carry stega characters at runtime, exactly as before 13.3.
  * The alternative is widening every block prop in `@workspace/sanity-blocks` to
  * `StegaCleaned | StegaBranded`; do that if a literal comparison ever needs the
- * compiler's help, and keep using `stegaClean` at the comparison itself. */
+ * compiler's help, and keep using `stegaClean` at the comparison itself.
+ *
+ * Call it inside a `'use cache'` function. `cacheTag` and `cacheLife` throw
+ * anywhere else (a plain Server Component, route handler or Server Action); in
+ * that case this warns once per query and still returns the result, but the
+ * read is neither cached nor tagged. */
 export const sanityFetch = async <const Q extends string>(
   options: LiveFetchOptions<Q>
 ): Promise<
@@ -55,11 +64,22 @@ export const sanityFetch = async <const Q extends string>(
   }
 > => {
   const result = await liveFetch(options);
-  if (result.tags.length > 0) {
-    cacheTag(...result.tags);
-  }
-  if (result.data === null || result.data === undefined) {
-    cacheLife({ revalidate: EMPTY_RESULT_REVALIDATE_SECONDS });
+  try {
+    if (result.tags.length > 0) {
+      cacheTag(...result.tags);
+    }
+    if (result.data === null || result.data === undefined) {
+      cacheLife({ revalidate: EMPTY_RESULT_REVALIDATE_SECONDS });
+    }
+  } catch (error) {
+    // Outside a cache scope there is no entry to tag: the read is just uncached.
+    if (!warnedQueries.has(options.query)) {
+      warnedQueries.add(options.query);
+      logger.warn(
+        'sanityFetch was called outside a "use cache" scope, so this read is not cached or tagged',
+        { query: options.query, error }
+      );
+    }
   }
   return result as Omit<LiveFetchResult<Q>, "data"> & {
     data: StegaCleaned<LiveFetchResult<Q>["data"]>;
