@@ -41,10 +41,13 @@ export function formatDate(value?: string | null): string | null {
     return null;
   }
 
+  // UTC: the values are Sanity `date` fields (midnight UTC), and a fixed zone
+  // keeps the server's and the browser's output the same.
   return date.toLocaleDateString("en-US", {
     year: "numeric",
     month: "short",
     day: "numeric",
+    timeZone: "UTC",
   });
 }
 
@@ -70,10 +73,12 @@ export async function handleErrors<T>(
 const BLOG_LIST_PAGE_SIZE = 9;
 
 /** GROQ slice window `[start, end)` into the ordered blog list for a page. */
-export function getBlogPaginationRange(page: number): {
+interface BlogPaginationRange {
   start: number;
   end: number;
-} {
+}
+
+export function getBlogPaginationRange(page: number): BlogPaginationRange {
   const start = Math.max(page - 1, 0) * BLOG_LIST_PAGE_SIZE;
 
   return { start, end: start + BLOG_LIST_PAGE_SIZE };
@@ -110,15 +115,13 @@ export function calculateBlogPaginationMetadata(
 const MAX_BLOG_PAGE = 1000;
 
 /**
- * `?page=` as a 1-based page number, or `null` when present but not a positive
- * integer within bounds — a bogus URL that should 404, not alias page 1.
- * Lives here, not in `lib/blog-index`, so the proxy can import it without
- * pulling in the cached fetch.
+ * `?page=` as a 1-based page number, or `0` (no page) when present but not a
+ * positive integer within bounds — a bogus URL that should 404, not alias
+ * page 1. Lives here, not in `lib/blog-index`, so the proxy can import it
+ * without pulling in the cached fetch.
  */
-export function parseBlogPageParam(
-  page: string | null | undefined,
-): number | null {
-  if (page === null || page === undefined || page === "") {
+export function parseBlogPageParam(page: string | null | undefined): number {
+  if (!page) {
     return 1;
   }
 
@@ -126,5 +129,5 @@ export function parseBlogPageParam(
 
   return Number.isInteger(parsed) && parsed > 0 && parsed <= MAX_BLOG_PAGE
     ? parsed
-    : null;
+    : 0;
 }

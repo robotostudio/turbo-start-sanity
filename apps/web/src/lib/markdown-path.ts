@@ -37,7 +37,7 @@ function parseAccept(accept: string): { type: string; q: number }[] {
     }
 
     const qParam = params.find((p) => p.toLowerCase().startsWith("q="));
-    const q = qParam ? Number.parseFloat(qParam.slice(2)) : 1;
+    const q = qParam ? Number(qParam.slice(2)) : 1;
 
     if (!Number.isFinite(q) || q < 0 || q > 1) {
       continue;
@@ -54,15 +54,16 @@ function parseAccept(accept: string): { type: string; q: number }[] {
  * type's q). So `text/markdown` wins; `;q=0` and HTML-preferred lists do not.
  */
 export function prefersMarkdown(accept: string): boolean {
-  const entries = parseAccept(accept);
+  let markdownQ = 0;
+  let otherQ = 0;
 
-  const markdownQ = entries
-    .filter(({ type }) => type === MARKDOWN_MEDIA_TYPE)
-    .reduce((max, { q }) => Math.max(max, q), 0);
-
-  const otherQ = entries
-    .filter(({ type }) => type !== MARKDOWN_MEDIA_TYPE)
-    .reduce((max, { q }) => Math.max(max, q), 0);
+  for (const { type, q } of parseAccept(accept)) {
+    if (type === MARKDOWN_MEDIA_TYPE) {
+      markdownQ = Math.max(markdownQ, q);
+    } else {
+      otherQ = Math.max(otherQ, q);
+    }
+  }
 
   return markdownQ > 0 && markdownQ >= otherQ;
 }

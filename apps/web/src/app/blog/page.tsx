@@ -33,7 +33,7 @@ export async function generateMetadata({
 
   const currentPage = parseBlogPageParam(page);
 
-  if (currentPage === null) {
+  if (!currentPage) {
     notFound();
   }
 
@@ -63,7 +63,8 @@ export async function generateMetadata({
 
   const metadata = await seoFromDocument(data, { slug: "/blog" });
 
-  if (q && metadata.robots === "index, follow") {
+  // Any `?q=` (a string, or an array when repeated) is a search URL.
+  if ((q?.length ?? 0) > 0 && metadata.robots === "index, follow") {
     metadata.robots = "noindex, follow";
   }
 
@@ -84,6 +85,17 @@ export default function BlogIndexPage({
   );
 }
 
+// The shell is prebuilt for /blog, so it can't know the URL. This runs before
+// first paint and hides its featured posts and list on category, search and
+// page URLs until the real page arrives.
+const HIDE_SHELL_FEATURED = `(function () {
+  var params = new URLSearchParams(location.search);
+  var page = params.get("page");
+  if (params.get("category") || params.get("q") || (page && page !== "1")) {
+    document.currentScript.closest("[data-blog-shell]").dataset.filtered = "";
+  }
+})();`;
+
 /**
  * The static shell: real published page-1 content, no loading state. A deep
  * link like `?page=2` shows page 1 until the right page resolves.
@@ -103,6 +115,7 @@ async function BlogIndexShell() {
   return (
     <div data-blog-shell="">
       <div
+        // oxlint-disable-next-line react/no-danger -- a constant string, no input in it; it must run inline while the HTML parses, before first paint, and React never runs a <script> it renders
         dangerouslySetInnerHTML={{
           __html: `<script>${HIDE_SHELL_FEATURED}</script>`,
         }}
@@ -119,17 +132,6 @@ async function BlogIndexShell() {
   );
 }
 
-// The shell is prebuilt for /blog, so it can't know the URL. This runs before
-// first paint and hides its featured posts and list on category, search and
-// page URLs until the real page arrives.
-const HIDE_SHELL_FEATURED = `(function () {
-  var params = new URLSearchParams(location.search);
-  var page = params.get("page");
-  if (params.get("category") || params.get("q") || (page && page !== "1")) {
-    document.currentScript.closest("[data-blog-shell]").dataset.filtered = "";
-  }
-})();`;
-
 async function BlogIndexView({ searchParams }: BlogPageProps) {
   const [{ page, category, q }, { perspective, stega }] = await Promise.all([
     searchParams,
@@ -138,7 +140,7 @@ async function BlogIndexView({ searchParams }: BlogPageProps) {
 
   const currentPage = parseBlogPageParam(page);
 
-  if (currentPage === null) {
+  if (!currentPage) {
     notFound();
   }
 

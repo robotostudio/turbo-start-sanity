@@ -29,7 +29,7 @@ async function isDeadBlogPage(request: NextRequest): Promise<boolean> {
   const page = parseBlogPageParam(searchParams.get("page"));
 
   // A repeated `?page=` reaches the page as an array, which it 404s on.
-  if (page === null || searchParams.getAll("page").length > 1) {
+  if (!page || searchParams.getAll("page").length > 1) {
     return true;
   }
 
@@ -50,6 +50,7 @@ async function isDeadBlogPage(request: NextRequest): Promise<boolean> {
   // skips the count too.
   if (
     request.cookies.has("__prerender_bypass") ||
+    // oxlint-disable-next-line node/no-process-env -- NODE_ENV is the build mode Next inlines, not app config; proxy.test.ts flips it with vi.stubEnv, which the parsed @workspace/env value never sees
     process.env.NODE_ENV === "development"
   ) {
     return false;
@@ -99,9 +100,12 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
 
   const { pathname, searchParams } = request.nextUrl;
 
-  const searchQuery = searchParams.get("q");
-
-  if (pathname === "/blog" && searchQuery?.trim() === "") {
+  // A blank `?q=` redirects; no `q` at all must not, or `/blog` loops.
+  if (
+    pathname === "/blog" &&
+    searchParams.has("q") &&
+    !searchParams.get("q")?.trim()
+  ) {
     const url = request.nextUrl.clone();
     url.searchParams.delete("q");
 
@@ -139,10 +143,10 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
 
     // Set-or-delete, so a client-sent `x-markdown-page` can never outrank the
     // URL the request actually asked for.
-    if (value === null) {
-      requestHeaders.delete(`x-markdown-${param}`);
-    } else {
+    if (value) {
       requestHeaders.set(`x-markdown-${param}`, encodeURIComponent(value));
+    } else {
+      requestHeaders.delete(`x-markdown-${param}`);
     }
   }
 

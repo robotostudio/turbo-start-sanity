@@ -15,10 +15,7 @@ import type {
   PortableTextValue,
 } from "@workspace/sanity-blocks/internal/portable-text-to-markdown";
 import { urlFor } from "@workspace/sanity/client";
-import type {
-  QueryAllBlogDataForSearchResult,
-  QueryBlogSlugPageDataResult,
-} from "@workspace/sanity/types";
+import type { QueryAllBlogDataForSearchResult } from "@workspace/sanity/types";
 
 // Site origin for absolutizing internal `.md`/page links (already protocol-prefixed).
 const BASE_URL = env.NEXT_PUBLIC_VERCEL_PROJECT_PRODUCTION_URL;
@@ -27,7 +24,7 @@ const BASE_URL = env.NEXT_PUBLIC_VERCEL_PROJECT_PRODUCTION_URL;
 export const resolveImageUrl: NonNullable<
   MarkdownOptions["resolveImageUrl"]
 > = (image) => {
-  if (!image?.id) {
+  if (!image.id) {
     return null;
   }
 
@@ -41,15 +38,17 @@ export const resolveImageUrl: NonNullable<
 
 const markdownOptions: MarkdownOptions = { resolveImageUrl, baseUrl: BASE_URL };
 
-// Field shapes are derived from the generated query result types rather than
-// hand-written, per the project's types strategy. The blog post result carries
-// every field the serializers read, so it is the source for the document shape.
-export type MarkdownDocument = Partial<
-  Pick<
-    NonNullable<QueryBlogSlugPageDataResult>,
-    "title" | "description" | "image" | "richText" | "pageBuilder"
-  >
->;
+/**
+ * What the serializers read off a page, a post or the blog index: the
+ * serializers' own input types, so each query result fits without a cast.
+ */
+export interface MarkdownDocument {
+  title?: string | null;
+  description?: string | null;
+  image?: MarkdownImage | null;
+  richText?: PortableTextValue;
+  pageBuilder?: MarkdownBlock[] | null;
+}
 
 export type MarkdownBlogListItem = Partial<
   Pick<NonNullable<QueryAllBlogDataForSearchResult[number]>, "title" | "slug">
@@ -101,15 +100,14 @@ export function blogIndexToMarkdown(
   posts: MarkdownBlogListItem[],
 ): string {
   const list = posts
-    .map((post) => {
+    .flatMap((post) => {
       const title = post.title?.trim();
       const slug = post.slug?.trim();
 
       return title && slug
-        ? `- [${escapeMarkdown(title)}](${absolutizeUrl(slug, BASE_URL)})`
-        : null;
+        ? [`- [${escapeMarkdown(title)}](${absolutizeUrl(slug, BASE_URL)})`]
+        : [];
     })
-    .filter(Boolean)
     .join("\n");
 
   return withTrailingNewline([

@@ -15,7 +15,6 @@ import {
   blogPostToMarkdown,
   pageToMarkdown,
 } from "@/lib/markdown";
-import type { MarkdownBlogListItem, MarkdownDocument } from "@/lib/markdown";
 import { normalizeMarkdownPath } from "@/lib/markdown-path";
 import { calculateBlogPaginationMetadata, parseBlogPageParam } from "@/utils";
 
@@ -97,7 +96,7 @@ async function buildBlogIndexPageMarkdown(
 ): Promise<string | null> {
   const currentPage = parseBlogPageParam(query.page);
 
-  if (currentPage === null) {
+  if (!currentPage) {
     return null;
   }
 
@@ -124,10 +123,7 @@ async function buildBlogIndexPageMarkdown(
 
   const featured = currentPage === 1 ? data.featuredBlogs : [];
 
-  return blogIndexToMarkdown(data as MarkdownDocument, [
-    ...(featured as MarkdownBlogListItem[]),
-    ...(data.blogs as MarkdownBlogListItem[]),
-  ]);
+  return blogIndexToMarkdown(data, [...featured, ...data.blogs]);
 }
 
 async function buildBlogIndexMarkdown(
@@ -136,7 +132,7 @@ async function buildBlogIndexMarkdown(
 ): Promise<string | null> {
   // Bare `/blog.md` is the whole corpus in one document, so LLM consumers get
   // every post in a single fetch; `page`/`category` request a slice instead.
-  if (query.page !== null || query.category !== null) {
+  if (query.page || query.category) {
     return buildBlogIndexPageMarkdown(query, options);
   }
 
@@ -147,9 +143,7 @@ async function buildBlogIndexMarkdown(
     fetchAllBlogPosts(options),
   ]);
 
-  return index
-    ? blogIndexToMarkdown(index as MarkdownDocument, posts ?? [])
-    : null;
+  return index ? blogIndexToMarkdown(index, posts) : null;
 }
 
 async function buildMarkdown(
@@ -162,7 +156,7 @@ async function buildMarkdown(
   if (segments.length === 0) {
     const data = await fetchHome(options);
 
-    return data ? pageToMarkdown(data as MarkdownDocument) : null;
+    return data ? pageToMarkdown(data) : null;
   }
 
   if (segments[0] === "blog") {
@@ -177,14 +171,14 @@ async function buildMarkdown(
 
   const data = await fetchPage(path, options);
 
-  return data ? pageToMarkdown(data as MarkdownDocument) : null;
+  return data ? pageToMarkdown(data) : null;
 }
 
 async function findRedirect(
   path: string,
 ): Promise<{ destination: string; permanent: boolean } | null> {
   const data = await fetchRedirects();
-  const match = (data ?? []).find((redirect) => redirect.source === path);
+  const match = data.find((redirect) => redirect.source === path);
 
   return match
     ? { destination: match.destination, permanent: match.permanent }
@@ -210,7 +204,7 @@ function readForwarded(
 ): string | null {
   const header = request.headers.get(`x-markdown-${name}`);
 
-  if (header === null) {
+  if (!header) {
     return url.searchParams.get(name);
   }
 
@@ -227,11 +221,11 @@ function representationOf(path: string, query: BlogIndexQuery): string {
   const mdPath = path === "/" ? "/index.md" : `${path}.md`;
   const params = new URLSearchParams();
 
-  if (query.page !== null) {
+  if (query.page) {
     params.set("page", query.page);
   }
 
-  if (query.category !== null) {
+  if (query.category) {
     params.set("category", query.category);
   }
 
@@ -255,7 +249,7 @@ export async function GET(request: Request): Promise<Response> {
   const options = await resolveFetchOptions();
   const isDraft = options.perspective !== "published";
 
-  let markdown: string | null;
+  let markdown: string | null = null;
 
   try {
     markdown = await buildMarkdown(path, query, options);
