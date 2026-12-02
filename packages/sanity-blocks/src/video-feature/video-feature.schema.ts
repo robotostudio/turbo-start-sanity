@@ -46,7 +46,7 @@ export const videoFeatureSchema = defineType({
     select: {
       title: "title",
     },
-    prepare: ({ title }) => ({
+    prepare: ({ title }: { title?: string }) => ({
       title: title || "Video",
       subtitle: "Video Block",
     }),

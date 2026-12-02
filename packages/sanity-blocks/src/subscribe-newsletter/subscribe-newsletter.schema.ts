@@ -76,7 +76,7 @@ export const subscribeNewsletterSchema = defineType({
     select: {
       title: "title",
     },
-    prepare: ({ title }) => ({
+    prepare: ({ title }: { title?: string }) => ({
       title: title || "Untitled",
       subtitle: "Subscribe Newsletter",
     }),

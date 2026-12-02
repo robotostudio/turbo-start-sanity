@@ -27,7 +27,7 @@ const featureCardIconItem = defineArrayMember({
       title: "title",
       icon: "icon",
     },
-    prepare: ({ icon, title }) => ({
+    prepare: ({ icon, title }: { icon?: string; title?: string }) => ({
       title: title || "Untitled",
       media: lucideIconPreview(icon),
     }),
@@ -70,7 +70,7 @@ export const featureCardsIconSchema = defineType({
     select: {
       title: "title",
     },
-    prepare: ({ title }) => ({
+    prepare: ({ title }: { title?: string }) => ({
       title,
       subtitle: "Feature Cards with Icon",
     }),

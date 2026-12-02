@@ -1,6 +1,7 @@
 import { imageWithAltField } from "@workspace/sanity-blocks/internal/schema-fields";
 import { Image, Images } from "lucide-react";
 import { defineArrayMember, defineField, defineType } from "sanity";
+import type { PreviewValue } from "sanity";
 
 const showcaseItem = defineArrayMember({
   name: "showcaseItem",
@@ -56,7 +57,15 @@ const showcaseItem = defineArrayMember({
       subtitle: "url",
       media: "screenshot",
     },
-    prepare: ({ title, subtitle, media }) => ({
+    prepare: ({
+      title,
+      subtitle,
+      media,
+    }: {
+      title?: string;
+      subtitle?: string;
+      media?: PreviewValue["media"];
+    }) => ({
       title: title || "Untitled site",
       subtitle: subtitle || "Showcase item",
       media,
@@ -101,7 +110,13 @@ export const showcaseGridSchema = defineType({
       title: "title",
       items: "items",
     },
-    prepare: ({ title, items = [] }) => {
+    prepare: ({
+      title,
+      items = [],
+    }: {
+      title?: string;
+      items?: { _key: string }[];
+    }) => {
       const count = items.length;
       const label = count === 1 ? "site" : "sites";
 

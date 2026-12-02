@@ -57,7 +57,7 @@ const socialGridItem = defineArrayMember({
       label: "label",
       platform: "platform",
     },
-    prepare: ({ label, platform }) => ({
+    prepare: ({ label, platform }: { label?: string; platform?: string }) => ({
       title: label || platform || "Social card",
       subtitle: platform,
     }),
@@ -107,7 +107,13 @@ export const socialGridSchema = defineType({
       title: "title",
       socials: "socials",
     },
-    prepare: ({ title, socials = [] }) => {
+    prepare: ({
+      title,
+      socials = [],
+    }: {
+      title?: string;
+      socials?: { _key: string }[];
+    }) => {
       const count = socials.length;
       const label = count === 1 ? "card" : "cards";
 
