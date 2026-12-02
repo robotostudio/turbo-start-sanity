@@ -7,35 +7,37 @@ type Redirect = {
   destination: { current: string };
 };
 
-// A tiny in-memory dataset behind the three client calls the Function makes.
+// A tiny in-memory dataset behind the two client calls the Function makes.
+// The status clause is applied only when the query has it, so dropping it
+// from the Function makes a test below fail.
 const store = vi.hoisted(() => ({
   redirects: [] as Redirect[],
-  created: [] as unknown[],
   mutations: [] as unknown[],
+  failWrites: false,
 }));
 
 vi.mock("@sanity/client", () => ({
   createClient: () => ({
     fetch: (query: string, params: Record<string, string>) => {
       const { redirects } = store;
-      if (query.includes("destination.current == $beforeSlug")) {
-        if (query.includes("source.current == $slug")) {
-          return Promise.resolve(
-            redirects.find(
-              (r) =>
-                r.source.current === params.slug &&
-                r.destination.current === params.beforeSlug
-            ) ?? null
-          );
-        }
+      if (query.endsWith("]._id")) {
         return Promise.resolve(
           redirects
             .filter(
               (r) =>
-                r.status === "active" &&
-                r.destination.current === params.beforeSlug
+                r.destination.current === params.beforeSlug &&
+                (!query.includes('status == "active"') || r.status === "active")
             )
             .map((r) => r._id)
+        );
+      }
+      if (query.includes("source.current == $slug")) {
+        return Promise.resolve(
+          redirects.find(
+            (r) =>
+              r.source.current === params.slug &&
+              r.destination.current === params.beforeSlug
+          ) ?? null
         );
       }
       if (query.includes("source.current == $beforeSlug")) {
@@ -45,11 +47,10 @@ vi.mock("@sanity/client", () => ({
       }
       throw new Error(`Unexpected query: ${query}`);
     },
-    create: (doc: unknown) => {
-      store.created.push(doc);
-      return Promise.resolve({ _id: "new", ...(doc as object) });
-    },
     mutate: (mutations: unknown) => {
+      if (store.failWrites) {
+        return Promise.reject(new Error("write rejected"));
+      }
       store.mutations.push(mutations);
       return Promise.resolve({});
     },
@@ -75,24 +76,26 @@ function redirect(id: string, from: string, to: string): Redirect {
   };
 }
 
+const created = (from: string, to: string) => ({
+  create: expect.objectContaining({
+    _type: "redirect",
+    status: "active",
+    source: { current: from },
+    destination: { current: to },
+  }),
+});
+
 describe("auto-redirect", () => {
   beforeEach(() => {
     store.redirects = [];
-    store.created = [];
     store.mutations = [];
+    store.failWrites = false;
   });
 
   it("creates a redirect from the old slug to the new one", async () => {
     await rename("/a", "/b");
 
-    expect(store.created).toEqual([
-      expect.objectContaining({
-        _type: "redirect",
-        status: "active",
-        source: { current: "/a" },
-        destination: { current: "/b" },
-      }),
-    ]);
+    expect(store.mutations).toEqual([[created("/a", "/b")]]);
   });
 
   it("points an existing redirect at the new slug so it resolves in one hop", async () => {
@@ -101,22 +104,32 @@ describe("auto-redirect", () => {
     await rename("/b", "/c");
 
     expect(store.mutations).toEqual([
-      [{ patch: { id: "r-a", set: { "destination.current": "/c" } } }],
-    ]);
-    expect(store.created).toEqual([
-      expect.objectContaining({
-        source: { current: "/b" },
-        destination: { current: "/c" },
-      }),
+      [
+        { patch: { id: "r-a", set: { "destination.current": "/c" } } },
+        created("/b", "/c"),
+      ],
     ]);
   });
 
-  it("does nothing when the reverse redirect exists", async () => {
+  it("leaves inactive redirects alone", async () => {
+    store.redirects = [{ ...redirect("r-x", "/x", "/b"), status: "inactive" }];
+
+    await rename("/b", "/c");
+
+    expect(store.mutations).toEqual([[created("/b", "/c")]]);
+  });
+
+  it("writes nothing when the reverse redirect exists", async () => {
     store.redirects = [redirect("r-c", "/c", "/b")];
 
     await rename("/b", "/c");
 
-    expect(store.created).toEqual([]);
     expect(store.mutations).toEqual([]);
+  });
+
+  it("throws when the write fails, so Sanity retries", async () => {
+    store.failWrites = true;
+
+    await expect(rename("/a", "/b")).rejects.toThrow("write rejected");
   });
 });

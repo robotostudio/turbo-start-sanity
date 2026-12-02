@@ -117,7 +117,7 @@ a required value is missing:
 | `SANITY_STUDIO_API_VERSION` | no | Defaults to today's UTC date if unset |
 | `SANITY_STUDIO_PRESENTATION_URL` | non-dev | The deployed web URL. Only `NODE_ENV=development` gets the `http://localhost:3000` default; anything else (production, `test`, unset) throws when this is missing |
 | `SANITY_STUDIO_APP_ID` | no | Empty until your first `sanity deploy` returns one — see [Deploying](#sanity-studio) |
-| `NEXT_PUBLIC_SITE_URL` | blueprint deploy | The deployed web URL. Passed to the `invalidate-tags` Sanity Function when you deploy the blueprint; the Studio UI never reads it |
+| `NEXT_PUBLIC_SITE_URL` | blueprint deploy | The deployed web URL, not `localhost`. Passed to the `invalidate-tags` Sanity Function when you deploy the blueprint; the Studio UI never reads it |
 | `SANITY_REVALIDATE_SECRET` | blueprint deploy | Same, and must match the web app's value. Without both, `sanity blueprints deploy` stops with an error |
 
 Notes:
@@ -450,7 +450,11 @@ npx sanity blueprints deploy
 
 The deployed Functions never read `apps/studio/.env`. The blueprint reads it on
 your machine and sends both values to `invalidate-tags` as Function env, so
-deploy again whenever either value changes. Removing a variable from the
+deploy again whenever either value changes. Every `sanity blueprints` and
+`sanity functions` command loads the blueprint, so each one stops with an error
+while either value is blank, `functions env` and `functions test` included.
+Use the deployed web URL: a deployed Function cannot reach `localhost`.
+Removing a variable from the
 blueprint does not remove it from the deployed Function: use
 `npx sanity functions env remove invalidate-tags <NAME>`, and
 `npx sanity functions env list invalidate-tags` to check what is set.

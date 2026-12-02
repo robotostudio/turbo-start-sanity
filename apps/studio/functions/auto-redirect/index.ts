@@ -40,19 +40,12 @@ export const handler = documentEventHandler(async ({ context, event }) => {
     return;
   }
   // Repoint redirects that land on the old slug, so /a -> /b followed by a
-  // rename of /b to /c leaves /a -> /c, not a two-hop chain.
+  // rename of /b to /c leaves /a -> /c, not a two-hop chain. The loop check
+  // above already returned if one of them starts at the new slug.
   const chained: string[] = await client.fetch(
-    `*[_type == "redirect" && status == "active" && destination.current == $beforeSlug && source.current != $slug]._id`,
-    { beforeSlug, slug }
+    `*[_type == "redirect" && status == "active" && destination.current == $beforeSlug]._id`,
+    { beforeSlug }
   );
-  if (chained.length > 0) {
-    await client.mutate(
-      chained.map((id) => ({
-        patch: { id, set: { "destination.current": slug } },
-      }))
-    );
-    logger.info(`Repointed ${chained.length} redirect(s) to ${slug}`);
-  }
   const redirect = {
     _type: "redirect",
     status: "active",
@@ -65,13 +58,15 @@ export const handler = documentEventHandler(async ({ context, event }) => {
     permanent: "true",
   };
 
-  try {
-    const res = await client.create(redirect);
-    logger.info(
-      `Redirect from ${beforeSlug} to ${slug} was created`,
-      JSON.stringify(res)
-    );
-  } catch (error) {
-    logger.error("Failed to create redirect", error);
-  }
+  // One transaction, and no catch: a failure throws, so Sanity retries the
+  // event instead of leaving /a repointed with no /b redirect.
+  await client.mutate([
+    ...chained.map((id) => ({
+      patch: { id, set: { "destination.current": slug } },
+    })),
+    { create: redirect },
+  ]);
+  logger.info(
+    `Redirect from ${beforeSlug} to ${slug} created, ${chained.length} repointed`
+  );
 });
