@@ -15,7 +15,8 @@ interface BlogImageProps {
 }
 
 function BlogImage({ image, title, className }: Readonly<BlogImageProps>) {
-  if (!image.id) {
+  // oxlint-disable-next-line typescript/no-unnecessary-condition -- a draft post with no image yet projects `image` as null; the type is non-null only from `Rule.required()`
+  if (!image?.id) {
     return null;
   }
 

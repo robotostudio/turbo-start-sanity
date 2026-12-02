@@ -81,7 +81,8 @@ function MenuColumn({
       </AccordionTrigger>
       <AccordionContent>
         <div className="ml-1 grid gap-1 border-l-2 border-border pl-4">
-          {column.links.map((link: Readonly<ColumnLink>) => (
+          {/* oxlint-disable-next-line typescript/no-unnecessary-condition -- a draft column with no links yet projects `links` as null; the type is non-null only from `rule.required()` */}
+          {column.links?.map((link: Readonly<ColumnLink>) => (
             <MenuLink
               description={link.description || ""}
               href={link.href || ""}

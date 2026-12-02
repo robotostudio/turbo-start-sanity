@@ -110,7 +110,8 @@ function NavColumnMenu({
       </NavigationMenuTrigger>
       <NavigationMenuContent>
         <ul className="flex w-max max-w-sm flex-col gap-1 p-2">
-          {column.links.map((link: ColumnLink) => (
+          {/* oxlint-disable-next-line typescript/no-unnecessary-condition -- a draft column with no links yet projects `links` as null; the type is non-null only from `rule.required()` */}
+          {column.links?.map((link: ColumnLink) => (
             <li key={link._key}>
               <NavigationMenuLink
                 className="group focus-ring-inset flex flex-col gap-0.5 rounded-none hover-surface px-3 py-2.5"
