@@ -42,17 +42,26 @@ export function validateRedirectDestination(
   return validateSlugPath({ current: destination });
 }
 
+// Every other redirect, without this document's own draft, published and
+// release copies.
+const OTHER_REDIRECTS_FILTER = `_type == "redirect" && !(_id in [$draft, $published]) && !sanity::versionOf($published)`;
+
+/**
+ * How many other redirects start from `$source`. Inactive ones count too:
+ * turning one back on would clash. Next matches sources without regard to
+ * case, so the comparison ignores it as well.
+ */
+export const SOURCE_TAKEN_QUERY = `count(*[${OTHER_REDIRECTS_FILTER} && lower(source.current) == lower($source)])`;
+
+/**
+ * Every other active redirect. Only active ones reach Next, so only they can
+ * form a loop; turning one back on re-runs the check on it.
+ */
+export const ACTIVE_REDIRECTS_QUERY = `*[${OTHER_REDIRECTS_FILTER} && status == "active" && defined(source.current) && defined(destination.current)]{ "source": source.current, "destination": destination.current }`;
+
 // Next matches redirect sources without regard to case.
 function samePath(a: string, b: string): boolean {
   return a.toLowerCase() === b.toLowerCase();
-}
-
-/** Each source may appear in only one redirect. */
-export function isSourceTaken(
-  source: string,
-  existing: RedirectPair[]
-): boolean {
-  return existing.some((redirect) => samePath(redirect.source, source));
 }
 
 /**

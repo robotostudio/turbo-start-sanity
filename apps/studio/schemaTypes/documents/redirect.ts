@@ -1,13 +1,14 @@
 import { TrendingUpDown } from "lucide-react";
-import type { SanityClient, SlugValue } from "sanity";
+import type { SlugValue } from "sanity";
 import { defineField, defineType, getDraftId, getPublishedId } from "sanity";
 
 import { API_VERSION } from "@/utils/constant";
 
 import {
+  ACTIVE_REDIRECTS_QUERY,
   findRedirectLoop,
-  isSourceTaken,
   type RedirectPair,
+  SOURCE_TAKEN_QUERY,
   validateRedirectDestination,
   validateRedirectSource,
 } from "./redirect-rules";
@@ -18,36 +19,9 @@ interface RedirectDocument {
   destination?: SlugValue;
 }
 
-// Every other redirect, without this document's own draft, published and
-// release copies.
-const OTHER_REDIRECTS_FILTER = `_type == "redirect" && !(_id in [$draft, $published]) && !sanity::versionOf($published)`;
-
 function idsOf(document: RedirectDocument | undefined) {
   const published = getPublishedId(document?._id ?? "");
   return { draft: getDraftId(published), published };
-}
-
-// Inactive redirects count too: turning one back on would clash.
-function otherSources(
-  client: SanityClient,
-  document: RedirectDocument | undefined
-) {
-  return client.fetch<RedirectPair[]>(
-    `*[${OTHER_REDIRECTS_FILTER} && defined(source.current)]{ "source": source.current, "destination": destination.current }`,
-    idsOf(document)
-  );
-}
-
-// Only active redirects reach Next, so only they can form a loop. Turning
-// one back on re-runs this check on it.
-function otherActiveRedirects(
-  client: SanityClient,
-  document: RedirectDocument | undefined
-) {
-  return client.fetch<RedirectPair[]>(
-    `*[${OTHER_REDIRECTS_FILTER} && status == "active" && defined(source.current) && defined(destination.current)]{ "source": source.current, "destination": destination.current }`,
-    idsOf(document)
-  );
 }
 
 export const redirect = defineType({
@@ -93,8 +67,11 @@ export const redirect = defineType({
             return "Source and destination cannot be the same URL";
           }
           const client = getClient({ apiVersion: API_VERSION });
-          const existing = await otherSources(client, redirect);
-          if (isSourceTaken(source, existing)) {
+          const taken = await client.fetch<number>(SOURCE_TAKEN_QUERY, {
+            ...idsOf(redirect),
+            source,
+          });
+          if (taken > 0) {
             return "Another redirect already starts from this URL. Edit that redirect instead.";
           }
           return true;
@@ -125,7 +102,10 @@ export const redirect = defineType({
             return true;
           }
           const client = getClient({ apiVersion: API_VERSION });
-          const existing = await otherActiveRedirects(client, redirect);
+          const existing = await client.fetch<RedirectPair[]>(
+            ACTIVE_REDIRECTS_QUERY,
+            idsOf(redirect)
+          );
           const loop = findRedirectLoop({ source, destination }, existing);
           if (loop) {
             return `This would send visitors round in a loop: ${loop.join(" to ")}. Pick a destination that doesn't lead back to the source.`;

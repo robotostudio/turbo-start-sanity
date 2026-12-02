@@ -1,8 +1,9 @@
+import { evaluate, parse } from "groq-js";
 import { describe, expect, it } from "vitest";
 
 import {
   findRedirectLoop,
-  isSourceTaken,
+  SOURCE_TAKEN_QUERY,
   validateRedirectDestination,
   validateRedirectSource,
 } from "./redirect-rules";
@@ -50,20 +51,43 @@ describe("findRedirectLoop", () => {
   });
 });
 
-describe("isSourceTaken", () => {
-  it("rejects a second redirect from the same source", () => {
-    const existing = [{ source: "/a", destination: "/c" }];
-    expect(isSourceTaken("/a", existing)).toBe(true);
+describe("SOURCE_TAKEN_QUERY", () => {
+  const dataset = [
+    { _id: "other", _type: "redirect", source: { current: "/Old-Page.html" } },
+    {
+      _id: "inactive",
+      _type: "redirect",
+      status: "inactive",
+      source: { current: "/archived" },
+    },
+    { _id: "drafts.me", _type: "redirect", source: { current: "/mine" } },
+    { _id: "versions.r1.me", _type: "redirect", source: { current: "/mine" } },
+    { _id: "page", _type: "page", source: { current: "/elsewhere" } },
+  ];
+
+  async function countTaken(source: string): Promise<number> {
+    const result = await evaluate(parse(SOURCE_TAKEN_QUERY), {
+      dataset,
+      params: { draft: "drafts.me", published: "me", source },
+    });
+    return (await result.get()) as number;
+  }
+
+  it("finds another redirect from the same source, in any case", async () => {
+    expect(await countTaken("/old-page.html")).toBe(1);
   });
 
-  it("treats a source in other capitals as taken", () => {
-    const existing = [{ source: "/Old-Page.html", destination: "/c" }];
-    expect(isSourceTaken("/old-page.html", existing)).toBe(true);
+  it("counts an inactive redirect", async () => {
+    expect(await countTaken("/archived")).toBe(1);
   });
 
-  it("allows a new source", () => {
-    const existing = [{ source: "/a", destination: "/c" }];
-    expect(isSourceTaken("/b", existing)).toBe(false);
+  it("ignores this redirect's own draft and release copies", async () => {
+    expect(await countTaken("/mine")).toBe(0);
+  });
+
+  it("ignores other document types and new sources", async () => {
+    expect(await countTaken("/elsewhere")).toBe(0);
+    expect(await countTaken("/new")).toBe(0);
   });
 });
 
