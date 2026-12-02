@@ -173,13 +173,15 @@ export function PageBuilder({
 
   const keys: string[] = [];
   const blocks: Record<string, ReactNode> = {};
-  initialBlocks.forEach((block, index) => {
-    // A block with no `_key` keeps a slot here, but no mutation can name
-    // it, so an optimistic reorder drops it until revalidation, as before.
-    const key = block?._key ?? `missing-key-${index}`;
+  for (const [index, block] of initialBlocks.entries()) {
+    // A block with no `_key`, or one repeating an earlier `_key`, gets a key
+    // no mutation can name, so an optimistic reorder drops it until
+    // revalidation, as before.
+    const key =
+      block?._key && !(block._key in blocks) ? block._key : `unkeyed-${index}`;
     keys.push(key);
     blocks[key] = renderBlock(block, index, id, type);
-  });
+  }
 
   return (
     <OptimisticBlockOrder

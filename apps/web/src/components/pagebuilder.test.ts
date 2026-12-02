@@ -8,7 +8,7 @@ const read = (file: string) => readFileSync(path.join(__dirname, file), "utf8");
 
 describe("page builder client boundary", () => {
   it("renders blocks on the server, so no block ships through it", () => {
-    expect(read("pagebuilder.tsx")).not.toMatch(/^\s*["']use client["']/);
+    expect(read("pagebuilder.tsx")).not.toMatch(/^\s*["']use client["']/m);
     expect(read("optimistic-block-order.tsx")).not.toContain(
       "@workspace/sanity-blocks"
     );
@@ -30,6 +30,10 @@ describe("reorderBlockKeys", () => {
   it("drops keys with no rendered block until revalidation", () => {
     const next = action([{ _key: "new" }, { _key: "b" }, null]);
     expect(reorderBlockKeys(keys, next, "doc")).toEqual(["b"]);
+  });
+
+  it("empties the list when the document has no blocks left", () => {
+    expect(reorderBlockKeys(keys, action([]), "doc")).toEqual([]);
   });
 
   it("ignores another document and a non-array page builder", () => {

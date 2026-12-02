@@ -17,6 +17,11 @@ interface OptimisticBlockOrderProps {
  * already rendered as soon as an editor drags one in Presentation, before
  * the page revalidates. Blocks arrive as rendered nodes keyed by `_key`, so
  * no block component ships to the browser through here.
+ *
+ * Each node was rendered for its original slot, so until revalidation a
+ * moved block keeps that slot's layout: a hero dragged off the top stays
+ * sticky, and the block that takes its place is not promoted to the first
+ * slot. Draft mode only, and SanityLive replaces it on the next render.
  */
 export function OptimisticBlockOrder({
   documentId,
