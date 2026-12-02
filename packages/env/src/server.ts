@@ -11,7 +11,9 @@ const env = createEnv({
 
   server: {
     SANITY_API_READ_TOKEN: z.string().min(1),
-    SANITY_API_WRITE_TOKEN: z.string().min(1),
+    // No runtime code reads it; only the Presentation e2e suite does, via
+    // process.env. Optional so the site boots with a read token alone.
+    SANITY_API_WRITE_TOKEN: z.string().min(1).optional(),
     // Shared secret for the `/api/revalidate-sync-tags` webhook. Optional so
     // existing deployments still boot; the webhook fails closed when unset.
     SANITY_REVALIDATE_SECRET: z.string().min(1).optional(),

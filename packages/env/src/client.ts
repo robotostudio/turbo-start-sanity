@@ -1,6 +1,14 @@
 import { createEnv } from "@t3-oss/env-nextjs";
 import { z } from "zod/v4";
 
+// Vercel injects a bare host; a self-hosted value may already carry a scheme.
+function withScheme(url: string) {
+  if (/^https?:\/\//.test(url)) {
+    return url;
+  }
+  return url.includes("localhost") ? `http://${url}` : `https://${url}`;
+}
+
 const env = createEnv({
   shared: {
     NODE_ENV: z
@@ -19,21 +27,11 @@ const env = createEnv({
     NEXT_PUBLIC_VERCEL_PROJECT_PRODUCTION_URL: z
       .string()
       .default("localhost:3000")
-      .transform((url) => {
-        if (url.includes("localhost")) {
-          return `http://${url}`;
-        }
-        return `https://${url}`;
-      }),
+      .transform(withScheme),
     NEXT_PUBLIC_VERCEL_URL: z
       .string()
       .default("localhost:3000")
-      .transform((url) => {
-        if (url.includes("localhost")) {
-          return `http://${url}`;
-        }
-        return `https://${url}`;
-      }),
+      .transform(withScheme),
 
     /** Canonical public origin. Required off Vercel — without it every
      *  canonical, OG url, sitemap entry and JSON-LD @id is localhost. */
