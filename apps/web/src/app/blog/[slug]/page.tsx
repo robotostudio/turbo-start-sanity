@@ -1,6 +1,5 @@
 import { Logger } from "@workspace/logger";
 import { RichText } from "@workspace/sanity-blocks/internal/rich-text";
-import type { RichTextValue } from "@workspace/sanity-blocks/internal/rich-text";
 import { SanityImage } from "@workspace/sanity-blocks/internal/sanity-image";
 import { getTableOfContents } from "@workspace/sanity-blocks/internal/table-of-contents";
 import {
@@ -52,7 +51,7 @@ export async function generateStaticParams(): Promise<BlogParams[]> {
         continue;
       }
 
-      const [, , path] = slug.split("/");
+      const path = slug.split("/").at(2);
 
       if (path) {
         paths.push({ slug: path });
@@ -170,11 +169,11 @@ async function getDraftBlogPage({
 }
 
 function BlogPageContent({ data }: Readonly<{ data: BlogPageData }>) {
-  const { title, richText, publishedAt, updatedAt, _updatedAt } = data ?? {};
-  const author = data?.authors;
+  const { title, richText, publishedAt, updatedAt, _updatedAt } = data;
+  const author = data.authors;
   const publishedDate = formatDate(publishedAt);
   const updatedDate = formatDate(updatedAt ?? _updatedAt);
-  const shareUrl = data?.slug ? `${getBaseUrl()}${data.slug}` : undefined;
+  const shareUrl = data.slug ? `${getBaseUrl()}${data.slug}` : undefined;
   const tocHeadings = getTableOfContents(richText);
 
   return (

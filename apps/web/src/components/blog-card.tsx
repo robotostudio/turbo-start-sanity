@@ -15,7 +15,7 @@ interface BlogImageProps {
 }
 
 function BlogImage({ image, title, className }: Readonly<BlogImageProps>) {
-  if (!image?.id) {
+  if (!image.id) {
     return null;
   }
 
@@ -124,7 +124,7 @@ function BlogMeta({
 
 export function FeaturedBlogCard({ blog }: BlogCardProps): JSX.Element {
   const { title, publishedAt, slug, description, image, authors, category } =
-    blog ?? {};
+    blog;
 
   return (
     <article className="group focus-ring-within relative grid grid-cols-1 border border-border hover-surface transition-colors hover:border-transparent lg:grid-cols-2">
@@ -151,11 +151,7 @@ export function FeaturedBlogCard({ blog }: BlogCardProps): JSX.Element {
   );
 }
 
-export function BlogCard({ blog }: BlogCardProps): JSX.Element | null {
-  if (!blog) {
-    return null;
-  }
-
+export function BlogCard({ blog }: BlogCardProps): JSX.Element {
   const { title, publishedAt, slug, description, authors, category } = blog;
 
   return (

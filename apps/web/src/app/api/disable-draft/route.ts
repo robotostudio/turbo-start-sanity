@@ -1,3 +1,5 @@
+import { setTimeout as sleep } from "node:timers/promises";
+
 import { internalPathOnly } from "@workspace/sanity-blocks/internal/safe-href";
 import { draftMode } from "next/headers";
 import { redirect } from "next/navigation";
@@ -10,7 +12,8 @@ export async function GET(request: NextRequest): Promise<void> {
     request.url,
   );
 
-  (await draftMode()).disable();
-  await new Promise((resolve) => setTimeout(resolve, 1000));
+  const draft = await draftMode();
+  draft.disable();
+  await sleep(1000);
   redirect(redirectUrl);
 }
