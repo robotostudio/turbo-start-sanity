@@ -104,6 +104,83 @@ function TestimonialPanel({
   );
 }
 
+function SubscribeHeading({
+  subTitle,
+  title,
+}: Readonly<Pick<SubscribeNewsletterProps, "subTitle" | "title">>) {
+  return (
+    <div className="flex flex-col items-start gap-5">
+      {title && (
+        <h2
+          className="max-w-none text-4xl leading-tight font-normal tracking-[-0.24px] text-balance text-foreground sm:text-5xl"
+          data-inline-edit
+        >
+          {title}
+        </h2>
+      )}
+      {subTitle && (
+        <RichText
+          className="max-w-[360px] body-text text-muted-foreground"
+          richText={subTitle}
+        />
+      )}
+    </div>
+  );
+}
+
+/** The email form and the helper text under it. */
+function SubscribeForm({
+  action,
+  helperText,
+  method,
+  onSubmit,
+}: Readonly<
+  Pick<
+    SubscribeNewsletterProps,
+    "action" | "helperText" | "method" | "onSubmit"
+  >
+>) {
+  return (
+    <div className="flex w-full flex-col items-start gap-3">
+      <form
+        action={action}
+        className="flex w-full items-center gap-1.5 bg-muted py-1.5 pr-1.5 pl-4 has-[input:focus-visible]:[outline:2px_dotted_var(--foreground)] has-[input:focus-visible]:outline-offset-2"
+        method={method || "post"}
+        onSubmit={onSubmit}
+      >
+        <input
+          aria-label="Email address"
+          className="w-full min-w-0 flex-1 bg-transparent py-1.5 text-base text-foreground outline-none [--autofill-bg:var(--muted)] placeholder:text-muted-foreground focus-visible:ring-0 focus-visible:ring-offset-0"
+          name="email"
+          placeholder="Enter your email address"
+          required
+          type="email"
+        />
+        <SubscribeNewsletterButton />
+      </form>
+      {helperText && (
+        <RichText
+          className="text-sm leading-5 text-muted-foreground [&_a]:rounded-none [&_a]:font-medium [&_a]:text-foreground [&_a]:underline [&_a]:decoration-solid"
+          richText={helperText}
+        />
+      )}
+    </div>
+  );
+}
+
+// A cleared Sanity object is still truthy; only treat the testimonial as
+// present when it actually carries content.
+function hasContent(testimonial?: NewsletterTestimonial | null) {
+  return Boolean(
+    testimonial &&
+    (testimonial.eyebrow ||
+      testimonial.authorName ||
+      testimonial.authorRole ||
+      testimonial.authorImage?.id ||
+      (Array.isArray(testimonial.quote) && testimonial.quote.length > 0)),
+  );
+}
+
 export function SubscribeNewsletter({
   action,
   title,
@@ -113,16 +190,7 @@ export function SubscribeNewsletter({
   onSubmit,
   testimonial,
 }: Readonly<SubscribeNewsletterProps>): JSX.Element {
-  // A cleared Sanity object is still truthy; only treat the testimonial as
-  // present when it actually carries content.
-  const hasTestimonialContent = Boolean(
-    testimonial &&
-    (testimonial.eyebrow ||
-      testimonial.authorName ||
-      testimonial.authorRole ||
-      testimonial.authorImage?.id ||
-      (Array.isArray(testimonial.quote) && testimonial.quote.length > 0)),
-  );
+  const hasTestimonialContent = hasContent(testimonial);
 
   return (
     <section className="block-section" id="subscribe">
@@ -134,46 +202,13 @@ export function SubscribeNewsletter({
           )}
         >
           <div className="flex max-w-3xl flex-col items-start gap-8 pb-12">
-            <div className="flex flex-col items-start gap-5">
-              {title && (
-                <h2
-                  className="max-w-none text-4xl leading-tight font-normal tracking-[-0.24px] text-balance text-foreground sm:text-5xl"
-                  data-inline-edit
-                >
-                  {title}
-                </h2>
-              )}
-              {subTitle && (
-                <RichText
-                  className="max-w-[360px] body-text text-muted-foreground"
-                  richText={subTitle}
-                />
-              )}
-            </div>
-            <div className="flex w-full flex-col items-start gap-3">
-              <form
-                action={action}
-                className="flex w-full items-center gap-1.5 bg-muted py-1.5 pr-1.5 pl-4 has-[input:focus-visible]:[outline:2px_dotted_var(--foreground)] has-[input:focus-visible]:outline-offset-2"
-                method={method || "post"}
-                onSubmit={onSubmit}
-              >
-                <input
-                  aria-label="Email address"
-                  className="w-full min-w-0 flex-1 bg-transparent py-1.5 text-base text-foreground outline-none [--autofill-bg:var(--muted)] placeholder:text-muted-foreground focus-visible:ring-0 focus-visible:ring-offset-0"
-                  name="email"
-                  placeholder="Enter your email address"
-                  required
-                  type="email"
-                />
-                <SubscribeNewsletterButton />
-              </form>
-              {helperText && (
-                <RichText
-                  className="text-sm leading-5 text-muted-foreground [&_a]:rounded-none [&_a]:font-medium [&_a]:text-foreground [&_a]:underline [&_a]:decoration-solid"
-                  richText={helperText}
-                />
-              )}
-            </div>
+            <SubscribeHeading subTitle={subTitle} title={title} />
+            <SubscribeForm
+              action={action}
+              helperText={helperText}
+              method={method}
+              onSubmit={onSubmit}
+            />
           </div>
           {hasTestimonialContent && testimonial && (
             <TestimonialPanel testimonial={testimonial} />
