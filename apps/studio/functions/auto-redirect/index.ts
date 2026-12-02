@@ -1,4 +1,5 @@
 import { createClient } from "@sanity/client";
+import type { SanityClient } from "@sanity/client";
 import { documentEventHandler } from "@sanity/functions";
 import { DEFAULT_SANITY_API_VERSION } from "@workspace/env/constants";
 import { Logger } from "@workspace/logger";
@@ -9,6 +10,44 @@ const logger = new Logger("AutoRedirect");
 interface SlugChange {
   beforeSlug: string | null;
   slug: string | null;
+}
+
+async function writeRedirect(
+  client: SanityClient,
+  beforeSlug: string,
+  slug: string,
+): Promise<void> {
+  // Repoint redirects that land on the old slug, so /a -> /b followed by a
+  // rename of /b to /c leaves /a -> /c, not a two-hop chain. The handler's
+  // loop check already returned if one of them starts at the new slug.
+  const chained = await client.fetch<string[]>(
+    `*[_type == "redirect" && status == "active" && destination.current == $beforeSlug]._id`,
+    { beforeSlug },
+  );
+
+  const redirect = {
+    _type: "redirect",
+    status: "active",
+    source: {
+      current: beforeSlug,
+    },
+    destination: {
+      current: slug,
+    },
+    permanent: "true",
+  };
+
+  // One transaction, so /a is never repointed without the /b redirect. No
+  // catch: a failed write errors the invocation and shows in the Function logs.
+  await client.mutate([
+    ...chained.map((id) => ({
+      patch: { id, set: { "destination.current": slug } },
+    })),
+    { create: redirect },
+  ]);
+  logger.info(
+    `Redirect from ${beforeSlug} to ${slug} created, ${chained.length} repointed`,
+  );
 }
 
 export const handler = documentEventHandler<SlugChange>(
@@ -56,36 +95,6 @@ export const handler = documentEventHandler<SlugChange>(
       return;
     }
 
-    // Repoint redirects that land on the old slug, so /a -> /b followed by a
-    // rename of /b to /c leaves /a -> /c, not a two-hop chain. The loop check
-    // above already returned if one of them starts at the new slug.
-    const chained = await client.fetch<string[]>(
-      `*[_type == "redirect" && status == "active" && destination.current == $beforeSlug]._id`,
-      { beforeSlug },
-    );
-
-    const redirect = {
-      _type: "redirect",
-      status: "active",
-      source: {
-        current: beforeSlug,
-      },
-      destination: {
-        current: slug,
-      },
-      permanent: "true",
-    };
-
-    // One transaction, so /a is never repointed without the /b redirect. No
-    // catch: a failed write errors the invocation and shows in the Function logs.
-    await client.mutate([
-      ...chained.map((id) => ({
-        patch: { id, set: { "destination.current": slug } },
-      })),
-      { create: redirect },
-    ]);
-    logger.info(
-      `Redirect from ${beforeSlug} to ${slug} created, ${chained.length} repointed`,
-    );
+    await writeRedirect(client, beforeSlug, slug);
   },
 );
