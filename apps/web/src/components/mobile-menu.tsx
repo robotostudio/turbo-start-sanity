@@ -24,7 +24,7 @@ import { useMediaQuery } from "@workspace/ui/hooks/use-media-query";
 import { Menu, X } from "lucide-react";
 import { usePathname } from "next/navigation";
 import type { JSX } from "react";
-import { Suspense, useEffect, useState } from "react";
+import { Suspense, useEffect, useEffectEvent, useState } from "react";
 
 import { MenuLink } from "@/components/elements/menu-link";
 import { NavLink } from "@/components/elements/nav-link";
@@ -54,21 +54,22 @@ export function MobileMenu({
   const [isOpen, setIsOpen] = useState(false);
   const isTablet = useMediaQuery(TABLET_QUERY);
   const isDesktop = useMediaQuery(DESKTOP_QUERY);
-  const liveSide = isTablet ? "right" : "bottom";
+  const liveSide = isTablet === true ? "right" : "bottom";
 
   // Freeze the anchor at open-time and keep it for the whole session, so crossing
   // the breakpoint (e.g. a tablet rotation) or closing never re-anchors a visible
   // panel — re-anchoring on close would jump the sheet mid-exit-animation.
   const [side, setSide] = useState<"bottom" | "right">(liveSide);
 
-  if (isOpen && (isDesktop || side !== liveSide)) {
+  if (isOpen && (isDesktop === true || side !== liveSide)) {
     setIsOpen(false);
   }
 
   // On desktop the trigger is display:none, so focus would drop to body.
-  const finalFocus = isDesktop
-    ? () => document.querySelector<HTMLElement>("header a[href]")
-    : undefined;
+  const finalFocus =
+    isDesktop === true
+      ? () => document.querySelector<HTMLElement>("header a[href]")
+      : undefined;
 
   function handleOpenChange(next: boolean) {
     if (next) {
@@ -166,46 +167,40 @@ export function MobileMenu({
                       );
                     }
 
-                    if (column.type === "column") {
-                      return (
-                        <AccordionItem
-                          className="border-b-0"
-                          key={column._key}
-                          value={column._key}
-                        >
-                          <AccordionTrigger className="focus-ring-inset -mx-3 rounded-none hover-surface px-3 py-3 font-mono text-sm font-light tracking-normal text-foreground uppercase hover:no-underline">
-                            {column.title}
-                          </AccordionTrigger>
-                          <AccordionContent>
-                            <div className="ml-1 grid gap-1 border-l-2 border-border pl-4">
-                              {column.links?.map(
-                                (link: Readonly<ColumnLink>) => (
-                                  <MenuLink
-                                    description={link.description || ""}
-                                    href={link.href || ""}
-                                    icon={link.icon}
-                                    key={link._key}
-                                    name={link.name || ""}
-                                    onClick={closeMenu}
-                                  />
-                                ),
-                              )}
-                            </div>
-                          </AccordionContent>
-                        </AccordionItem>
-                      );
-                    }
-
-                    return null;
+                    return (
+                      <AccordionItem
+                        className="border-b-0"
+                        key={column._key}
+                        value={column._key}
+                      >
+                        <AccordionTrigger className="focus-ring-inset -mx-3 rounded-none hover-surface px-3 py-3 font-mono text-sm font-light tracking-normal text-foreground uppercase hover:no-underline">
+                          {column.title}
+                        </AccordionTrigger>
+                        <AccordionContent>
+                          <div className="ml-1 grid gap-1 border-l-2 border-border pl-4">
+                            {column.links.map((link: Readonly<ColumnLink>) => (
+                              <MenuLink
+                                description={link.description || ""}
+                                href={link.href || ""}
+                                icon={link.icon}
+                                key={link._key}
+                                name={link.name || ""}
+                                onClick={closeMenu}
+                              />
+                            ))}
+                          </div>
+                        </AccordionContent>
+                      </AccordionItem>
+                    );
                   })}
                 </Accordion>
               </nav>
 
-              {buttons?.length ? (
+              {buttons && buttons.length > 0 ? (
                 <div className="mt-auto grid border-t px-6 py-4">
                   <SanityButtons
                     buttonClassName="w-full justify-center font-mono font-normal text-sm uppercase tracking-wide"
-                    buttons={buttons || []}
+                    buttons={buttons}
                     className="grid gap-3"
                   />
                 </div>
@@ -220,9 +215,13 @@ export function MobileMenu({
 
 function CloseOnNavigate({ onNavigate }: Readonly<{ onNavigate: () => void }>) {
   const pathname = usePathname();
-  // biome-ignore lint/correctness/useExhaustiveDependencies: pathname is the route-change trigger, not a value the effect body reads.
+  // An effect event: it always calls the latest `onNavigate`, and only a
+  // route change (`pathname`) fires the effect.
+  const onRouteChange = useEffectEvent(onNavigate);
+
   useEffect(() => {
-    onNavigate();
+    onRouteChange();
+    // oxlint-disable-next-line react/exhaustive-effect-dependencies -- pathname is the trigger: the effect runs once per route change and reads nothing from it
   }, [pathname]);
 
   return null;

@@ -147,7 +147,11 @@ function useNavContrast(headerRef: React.RefObject<HTMLElement | null>) {
 
     const onIntersect = (entries: IntersectionObserverEntry[]) => {
       for (const entry of entries) {
-        const section = entry.target as HTMLElement;
+        const section = entry.target;
+
+        if (!(section instanceof HTMLElement)) {
+          continue;
+        }
 
         if (entry.isIntersecting) {
           behindBar.set(section, entry.boundingClientRect);
@@ -159,11 +163,12 @@ function useNavContrast(headerRef: React.RefObject<HTMLElement | null>) {
       paint();
     };
 
-    let intersections: IntersectionObserver;
+    // Null until the first `watchBarMiddle` below.
+    let intersections: IntersectionObserver | null = null;
 
     const observeSections = () => {
       for (const section of document.querySelectorAll("[data-nav-contrast]")) {
-        intersections.observe(section);
+        intersections?.observe(section);
       }
     };
 
@@ -183,8 +188,9 @@ function useNavContrast(headerRef: React.RefObject<HTMLElement | null>) {
     mutations.observe(document.body, { childList: true, subtree: true });
     window.addEventListener("resize", watchBarMiddle);
 
+    // oxlint-disable-next-line typescript/consistent-return -- a React effect returns a cleanup only once it subscribes; the bare early `return` is React's "nothing to clean up"
     return () => {
-      intersections.disconnect();
+      intersections?.disconnect();
       mutations.disconnect();
       window.removeEventListener("resize", watchBarMiddle);
     };
@@ -237,7 +243,7 @@ export function Navbar({
                       </NavigationMenuTrigger>
                       <NavigationMenuContent>
                         <ul className="flex w-max max-w-sm flex-col gap-1 p-2">
-                          {column.links?.map((link: ColumnLink) => (
+                          {column.links.map((link: ColumnLink) => (
                             <li key={link._key}>
                               <NavigationMenuLink
                                 className="group focus-ring-inset flex flex-col gap-0.5 rounded-none hover-surface px-3 py-2.5"
@@ -261,25 +267,21 @@ export function Navbar({
                   );
                 }
 
-                if (column.type === "link") {
-                  if (!column.href) {
-                    return null;
-                  }
-
-                  return (
-                    <NavigationMenuItem key={column._key}>
-                      <NavigationMenuLink
-                        data-nav-adaptive=""
-                        className={cn("flex items-center", NAV_LINK_CLASS)}
-                        render={<NavLink href={column.href} />}
-                      >
-                        {column.name}
-                      </NavigationMenuLink>
-                    </NavigationMenuItem>
-                  );
+                if (!column.href) {
+                  return null;
                 }
 
-                return null;
+                return (
+                  <NavigationMenuItem key={column._key}>
+                    <NavigationMenuLink
+                      data-nav-adaptive=""
+                      className={cn("flex items-center", NAV_LINK_CLASS)}
+                      render={<NavLink href={column.href} />}
+                    >
+                      {column.name}
+                    </NavigationMenuLink>
+                  </NavigationMenuItem>
+                );
               })}
             </NavigationMenuList>
           </NavigationMenu>
