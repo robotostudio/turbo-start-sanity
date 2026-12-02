@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { MAX_SEARCH_LENGTH, parseBlogSearchParam } from "./blog-search-query";
 
-describe(parseBlogSearchParam, () => {
+describe("parseBlogSearchParam()", () => {
   it("caps an oversized query at MAX_SEARCH_LENGTH", () => {
     const result = parseBlogSearchParam("a".repeat(1024 * 1024));
 
@@ -22,6 +22,7 @@ describe(parseBlogSearchParam, () => {
   });
 
   it("returns an empty string when there is no query", () => {
+    // oxlint-disable-next-line unicorn/no-useless-undefined -- the parameter is required: `undefined` is the absent `?q=` case under test
     expect(parseBlogSearchParam(undefined)).toBe("");
     expect(parseBlogSearchParam("")).toBe("");
     expect(parseBlogSearchParam([])).toBe("");

@@ -1,29 +1,35 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { MockInstance } from "vitest";
 
 // An error thrown inside a "use cache" scope fails `next build` even when the
 // caller catches it, so these pin that the scope settles every outcome itself
 // and picks its cache lifetime from the result.
-const cacheLife = vi.fn();
+const cacheLife =
+  vi.fn<(profile: string | { revalidate?: number; expire?: number }) => void>();
 
-vi.mock("next/cache", () => ({ cacheLife, cacheTag: () => {} }));
+// oxlint-disable-next-line roboto/no-module-mocking -- github-stars.ts imports next/cache directly; no seam to inject
+vi.mock(import("next/cache"), () => ({
+  cacheLife,
+  cacheTag: vi.fn<(...tags: string[]) => void>(),
+}));
 
 const { getGithubStars } = await import("./github-stars");
 
-const fetchMock = vi.fn();
+const fetchMock = vi.fn<typeof fetch>();
+
+// Stands in for `console.warn`: silences the logger and records its calls.
+const warn = vi.fn<typeof console.warn>();
 
 const SUCCESS_LIFE = { revalidate: 3600, expire: 86_400 };
 
 const FAILURE_LIFE = { revalidate: 60, expire: 300 };
 
 describe("getGithubStars when GitHub fails", () => {
-  let warn: MockInstance;
-
   beforeEach(() => {
     cacheLife.mockReset();
     fetchMock.mockReset();
+    warn.mockReset();
     vi.stubGlobal("fetch", fetchMock);
-    warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    vi.spyOn(console, "warn").mockImplementation(warn);
   });
 
   afterEach(() => {
@@ -47,7 +53,7 @@ describe("getGithubStars when GitHub fails", () => {
     await expect(
       getGithubStars(`https://github.com/${repo}`),
     ).resolves.toBeNull();
-    expect(cacheLife.mock.calls).toEqual([[FAILURE_LIFE]]);
+    expect(cacheLife.mock.calls).toStrictEqual([[FAILURE_LIFE]]);
   });
 
   it("caches a network error or timeout for a minute and returns null", async () => {
@@ -56,7 +62,7 @@ describe("getGithubStars when GitHub fails", () => {
     await expect(
       getGithubStars("https://github.com/fail/timeout"),
     ).resolves.toBeNull();
-    expect(cacheLife.mock.calls).toEqual([[FAILURE_LIFE]]);
+    expect(cacheLife.mock.calls).toStrictEqual([[FAILURE_LIFE]]);
   });
 
   it("logs the repo and status of a failure, never the body", async () => {
@@ -91,7 +97,7 @@ describe("getGithubStars when GitHub fails", () => {
     await expect(getGithubStars("https://github.com/ok/count")).resolves.toBe(
       7,
     );
-    expect(cacheLife.mock.calls).toEqual([[SUCCESS_LIFE]]);
+    expect(cacheLife.mock.calls).toStrictEqual([[SUCCESS_LIFE]]);
   });
 
   it("keeps the last known count when a later fetch fails", async () => {
@@ -109,6 +115,6 @@ describe("getGithubStars when GitHub fails", () => {
       9,
     );
     expect(fetchMock).toHaveBeenCalledTimes(2);
-    expect(cacheLife.mock.lastCall).toEqual([FAILURE_LIFE]);
+    expect(cacheLife.mock.lastCall).toStrictEqual([FAILURE_LIFE]);
   });
 });

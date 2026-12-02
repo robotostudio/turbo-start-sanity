@@ -1,21 +1,27 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+// oxlint-disable-next-line roboto/no-module-mocking, vitest/prefer-import-in-mock -- seo.ts reads @workspace/env/client directly; a one-key env fails the typed form
 vi.mock("@workspace/env/client", () => ({
   env: { NEXT_PUBLIC_VERCEL_ENV: "development" },
 }));
 
+// oxlint-disable-next-line roboto/no-module-mocking, vitest/prefer-import-in-mock -- seo.ts imports its query directly; a plain string fails the typed defineQuery literal
 vi.mock("@workspace/sanity/query", () => ({
   queryGlobalSeoSettings: "*[_id == 'settings'][0]",
 }));
 
-const sanityFetchMetadata = vi.fn();
+const sanityFetchMetadata = vi.fn<
+  (options: { perspective: string }) => Promise<{
+    data: { siteTitle?: string; siteDescription?: string } | null;
+  }>
+>();
 
+// oxlint-disable-next-line roboto/no-module-mocking, vitest/prefer-import-in-mock -- seo.ts imports its fetchers directly; a stub of the generic sanityFetchMetadata fails the typed form
 vi.mock("@workspace/sanity/live", () => ({
-  getDynamicFetchOptions: async () => ({
-    perspective: "drafts",
-    stega: false,
-  }),
-  sanityFetchMetadata: (...args: unknown[]) => sanityFetchMetadata(...args),
+  getDynamicFetchOptions: vi
+    .fn<() => Promise<{ perspective: string; stega: boolean }>>()
+    .mockResolvedValue({ perspective: "drafts", stega: false }),
+  sanityFetchMetadata,
 }));
 
 const { getNotFoundMetadata, seoFromDocument } = await import("./seo");
