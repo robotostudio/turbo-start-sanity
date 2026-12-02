@@ -40,7 +40,7 @@ export const FALLBACK_SITE_CONFIG: SiteConfig = {
 };
 
 async function resolveSiteConfig(
-  perspective?: DynamicFetchOptions["perspective"]
+  perspective?: DynamicFetchOptions["perspective"],
 ): Promise<SiteConfig> {
   const { data: settings } = await sanityFetchMetadata({
     query: queryGlobalSeoSettings,
@@ -117,7 +117,7 @@ type SeoSourceDocument = {
  */
 export function seoFromDocument(
   doc: SeoSourceDocument | null | undefined,
-  { slug, pageType }: { slug: string; pageType?: PageSeoData["pageType"] }
+  { slug, pageType }: { slug: string; pageType?: PageSeoData["pageType"] },
 ): Promise<Metadata> {
   if (!doc) {
     return getSEOMetadata({
@@ -140,7 +140,7 @@ export function seoFromDocument(
 }
 
 export async function getSEOMetadata(
-  page: PageSeoData = {}
+  page: PageSeoData = {},
 ): Promise<Metadata> {
   const {
     title: pageTitle,

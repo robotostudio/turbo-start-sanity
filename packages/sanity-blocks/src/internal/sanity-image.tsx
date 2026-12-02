@@ -30,7 +30,7 @@ export type SanityImageProps = {
 } & Omit<WrapperProps<"img">, "id">;
 
 const ImageWrapper = <T extends ElementType = "img">(
-  props: WrapperProps<T>
+  props: WrapperProps<T>,
 ) => <BaseSanityImage baseUrl={SANITY_BASE_URL} {...props} />;
 
 // A well-formed Sanity image asset id: `image-<assetId>-<width>x<height>-<format>`.
@@ -58,7 +58,7 @@ export function svgUrlFromAssetId(id: string | null): string | null {
 // degrades to nothing instead of throwing "Could not parse image ID". Exported
 // so callers gate on the exact same validity as SanityImage.
 export function resolveAssetId(
-  image: SanityImageData | null | undefined
+  image: SanityImageData | null | undefined,
 ): string | null {
   if (!image?.id || typeof image.id !== "string") {
     return null;
@@ -73,7 +73,7 @@ export function resolveAssetId(
 // wordmark and a square icon read as the same visual weight (the "logo soup"
 // problem) without any extra CMS fields.
 export function getImageDimensions(
-  image: SanityImageData | null | undefined
+  image: SanityImageData | null | undefined,
 ): { width: number; height: number; aspectRatio: number } | null {
   const id = resolveAssetId(image);
   if (!id) {
@@ -98,7 +98,7 @@ const CROP_KEYS = ["top", "bottom", "left", "right"] as const;
 // transform, so anything not fully numeric is dropped.
 function isFiniteAll(
   value: unknown,
-  keys: readonly string[]
+  keys: readonly string[],
 ): value is Record<string, number> {
   if (!value || typeof value !== "object") {
     return false;

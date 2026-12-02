@@ -24,13 +24,13 @@ let openedOn: { id: string; path: string } | undefined | null = null;
 
 const selectedId = () =>
   /^\/presentation\/(?!intent\/)[^/]+\/([^/]+)/.exec(
-    window.location.pathname
+    window.location.pathname,
   )?.[1];
 
 const resolveMainDocument = (
   path: string,
   filter: string,
-  params?: Record<string, string>
+  params?: Record<string, string>,
 ) => {
   const id = selectedId();
   if (openedOn === null) {

@@ -40,7 +40,7 @@ type CardView = {
 // Gate on the same canonical validity as SanityImage/resolveAssetId; the local
 // type guard only exists to narrow away null/undefined for the call sites.
 function hasValidAssetId(
-  image: SanityImageData | null | undefined
+  image: SanityImageData | null | undefined,
 ): image is SanityImageData {
   return resolveAssetId(image) !== null;
 }
@@ -100,7 +100,7 @@ function AttributionMark({ item }: Readonly<{ item: CardView }>) {
           width={24}
         />
       ) : (
-        <span className="font-medium text-sm leading-none">
+        <span className="text-sm leading-none font-medium">
           {item.name.charAt(0).toUpperCase()}
         </span>
       )}
@@ -183,7 +183,7 @@ function ShowcaseHeader({
         </h2>
       ) : null}
       {description ? (
-        <p className="body-text max-w-xl text-pretty text-muted-foreground">
+        <p className="max-w-xl body-text text-pretty text-muted-foreground">
           {description}
         </p>
       ) : null}
@@ -208,7 +208,7 @@ function FeaturedBanner({
           item={featured}
         />
       ) : (
-        <span className="font-normal text-lg tracking-[-0.015em]">
+        <span className="text-lg font-normal tracking-[-0.015em]">
           {featured.name}
         </span>
       )}
@@ -245,7 +245,7 @@ function FeaturedBanner({
     <div
       className={cn(
         "grid gap-2 lg:grid-cols-[minmax(0,23rem)_minmax(0,1fr)]",
-        panelRight && "lg:grid-cols-[minmax(0,1fr)_minmax(0,23rem)]"
+        panelRight && "lg:grid-cols-[minmax(0,1fr)_minmax(0,23rem)]",
       )}
     >
       {panelRight ? (
@@ -266,7 +266,7 @@ function FeaturedBanner({
     <div className="container">
       {clickable && featured.url ? (
         <a
-          className="group block outline-none focus-ring"
+          className="group focus-ring block outline-none"
           href={featured.url}
           rel="noopener noreferrer"
           target="_blank"
@@ -301,8 +301,8 @@ function CardCaption({
         <AttributionMark item={item} />
         <span
           className={cn(
-            "truncate font-normal text-base text-foreground leading-6 tracking-[-0.015em]",
-            hoverText
+            "truncate text-base leading-6 font-normal tracking-[-0.015em] text-foreground",
+            hoverText,
           )}
         >
           {item.name}
@@ -312,8 +312,8 @@ function CardCaption({
       {item.category ? (
         <span
           className={cn(
-            "relative shrink-0 font-normal text-base text-muted-foreground leading-6",
-            hoverText
+            "relative shrink-0 text-base leading-6 font-normal text-muted-foreground",
+            hoverText,
           )}
         >
           {item.category}
@@ -346,7 +346,7 @@ function ShowcaseCard({ item }: Readonly<{ item: CardView }>) {
   if (clickable && item.url) {
     return (
       <a
-        className="group flex flex-col bg-grid-dots p-4 text-foreground outline-none focus-ring"
+        className="group focus-ring flex flex-col bg-grid-dots p-4 text-foreground outline-none"
         href={item.url}
         rel="noopener noreferrer"
         target="_blank"
@@ -374,7 +374,7 @@ export function ShowcaseGrid({
   const allViews = cmsItems.map(cmsToView);
 
   const explicitFeaturedKeys = new Set(
-    cmsItems.filter((item) => item.featured).map((item) => item._key)
+    cmsItems.filter((item) => item.featured).map((item) => item._key),
   );
   const featuredItems =
     explicitFeaturedKeys.size > 0

@@ -1,12 +1,12 @@
 import { env } from "@workspace/env/server";
-import { cacheLife, cacheTag } from "next/cache";
-import { cookies, draftMode } from "next/headers";
 import type { QueryParams, StegaCleaned } from "next-sanity";
 import {
   defineLive,
   type LivePerspective,
   resolvePerspectiveFromCookies,
 } from "next-sanity/live";
+import { cacheLife, cacheTag } from "next/cache";
+import { cookies, draftMode } from "next/headers";
 
 import { client } from "./client";
 
@@ -52,7 +52,7 @@ type LiveFetchResult<Q extends string> = Awaited<
  * Component, route handler or Server Action) it throws before fetching, with
  * an error that says so. */
 export const sanityFetch = async <const Q extends string>(
-  options: LiveFetchOptions<Q>
+  options: LiveFetchOptions<Q>,
 ): Promise<
   Omit<LiveFetchResult<Q>, "data"> & {
     data: StegaCleaned<LiveFetchResult<Q>["data"]>;
@@ -66,7 +66,7 @@ export const sanityFetch = async <const Q extends string>(
   } catch (cause) {
     throw new Error(
       'sanityFetch must be called inside a "use cache" function. Wrap the call in one and pass perspective and stega in as arguments, resolved outside it with getDynamicFetchOptions.',
-      { cause }
+      { cause },
     );
   }
   const result = await liveFetch(options);

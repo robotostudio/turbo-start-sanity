@@ -26,7 +26,7 @@ const NAV_LINK_CLASS =
 
 const TRIGGER_CLASS = cn(
   NAV_LINK_CLASS,
-  "data-popup-open:bg-zinc-100 dark:data-popup-open:bg-zinc-900 data-[nav-on=dark]:data-popup-open:bg-white/15 data-[nav-on=light]:data-popup-open:bg-zinc-900/10"
+  "data-popup-open:bg-zinc-100 data-[nav-on=dark]:data-popup-open:bg-white/15 data-[nav-on=light]:data-popup-open:bg-zinc-900/10 dark:data-popup-open:bg-zinc-900",
 );
 
 // The outline pill draws itself in theme ink, which lands white-on-bright over
@@ -36,8 +36,8 @@ const NAV_OUTLINE_ADAPTIVE =
   "group-data-[nav-on=dark]:data-[variant=outline]:border-white group-data-[nav-on=dark]:data-[variant=outline]:text-white group-data-[nav-on=light]:data-[variant=outline]:border-zinc-900 group-data-[nav-on=light]:data-[variant=outline]:text-zinc-900";
 
 const NAV_BUTTON_CLASS = cn(
-  "h-9 px-4 font-mono font-normal text-sm uppercase tracking-wide",
-  NAV_OUTLINE_ADAPTIVE
+  "h-9 px-4 font-mono text-sm font-normal tracking-wide uppercase",
+  NAV_OUTLINE_ADAPTIVE,
 );
 
 // Anchored in px from the wrapper's bottom (`to top`), so the bar keeps this
@@ -75,7 +75,7 @@ function ProgressiveBlur() {
       className="pointer-events-none absolute inset-x-0 top-0 h-[130%]"
     >
       <div
-        className="absolute inset-0 [-webkit-backdrop-filter:saturate(1.5)] [backdrop-filter:saturate(1.5)]"
+        className="absolute inset-0 [backdrop-filter:saturate(1.5)] [-webkit-backdrop-filter:saturate(1.5)]"
         style={{ WebkitMaskImage: SATURATE_MASK, maskImage: SATURATE_MASK }}
       />
       <div className="absolute inset-x-0 top-0 bottom-0">
@@ -92,7 +92,7 @@ function ProgressiveBlur() {
           />
         ))}
       </div>
-      <div className="absolute inset-0 bg-gradient-to-b from-background/30 via-30% via-background/25 to-transparent dark:from-background/70 dark:via-background/45" />
+      <div className="absolute inset-0 bg-gradient-to-b from-background/30 via-background/25 via-30% to-transparent dark:from-background/70 dark:via-background/45" />
     </div>
   );
 }
@@ -191,11 +191,11 @@ export function Navbar({
 
   return (
     <header
-      className="absolute inset-x-0 top-0 z-40 w-full lg:nav-exit lg:sticky lg:before:absolute lg:before:inset-x-0 lg:before:bottom-full lg:before:h-screen lg:before:bg-background lg:before:content-['']"
+      className="absolute inset-x-0 top-0 z-40 w-full lg:sticky lg:nav-exit lg:before:absolute lg:before:inset-x-0 lg:before:bottom-full lg:before:h-screen lg:before:bg-background lg:before:content-['']"
       ref={headerRef}
     >
       <ProgressiveBlur />
-      <div className="container relative">
+      <div className="relative container">
         <div className="flex h-16 items-center justify-between">
           <div className="flex h-10 flex-1 items-center">
             <Logo
@@ -228,15 +228,15 @@ export function Navbar({
                           {column.links?.map((link: ColumnLink) => (
                             <li key={link._key}>
                               <NavigationMenuLink
-                                className="hover-surface group flex flex-col gap-0.5 rounded-none px-3 py-2.5 focus-ring-inset"
+                                className="group focus-ring-inset flex flex-col gap-0.5 rounded-none hover-surface px-3 py-2.5"
                                 closeOnClick
                                 render={<NavLink href={link.href ?? "#"} />}
                               >
-                                <span className="font-light font-mono text-foreground text-sm uppercase tracking-normal">
+                                <span className="font-mono text-sm font-light tracking-normal text-foreground uppercase">
                                   {link.name}
                                 </span>
                                 {link.description ? (
-                                  <span className="line-clamp-2 text-muted-foreground text-sm">
+                                  <span className="line-clamp-2 text-sm text-muted-foreground">
                                     {link.description}
                                   </span>
                                 ) : null}

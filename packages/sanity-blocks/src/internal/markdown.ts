@@ -122,7 +122,7 @@ export interface MarkdownBlock {
 
 /** Joins defined, non-empty sections with a blank line between them. */
 export function joinSections(
-  sections: Array<string | null | undefined>
+  sections: Array<string | null | undefined>,
 ): string {
   return sections.filter((section) => section?.trim()).join("\n\n");
 }
@@ -134,7 +134,7 @@ export function eyebrowToMarkdown(eyebrow?: string | null): string {
 
 export function headingToMarkdown(
   title: string | null | undefined,
-  level: 2 | 3
+  level: 2 | 3,
 ): string {
   const text = title?.trim().replace(/\s+/g, " ");
   return text ? `${"#".repeat(level)} ${escapeMarkdown(text)}` : "";
@@ -142,7 +142,7 @@ export function headingToMarkdown(
 
 export function buttonsToMarkdown(
   buttons?: MarkdownButton[] | null,
-  options: MarkdownOptions = {}
+  options: MarkdownOptions = {},
 ): string {
   if (!Array.isArray(buttons)) {
     return "";
@@ -164,7 +164,7 @@ export function buttonsToMarkdown(
 
 export function imageToMarkdown(
   image: MarkdownImage | null | undefined,
-  options: MarkdownOptions
+  options: MarkdownOptions,
 ): string {
   const alt = (image?.alt ?? "").trim();
   const caption = (image?.caption ?? "").trim();
@@ -185,12 +185,12 @@ const STILL_WIDTH = 1200;
 /** Mux holds no still in Sanity, so its generated thumbnail is the only one. */
 export function muxVideoToMarkdown(
   video: MuxVideoData | null | undefined,
-  alt?: string | null
+  alt?: string | null,
 ): string {
   const url = muxThumbnailUrl(
     muxPlaybackId(video),
     video?.thumbTime,
-    STILL_WIDTH
+    STILL_WIDTH,
   );
   if (!url) {
     return "";
@@ -203,7 +203,7 @@ export function muxVideoToMarkdown(
 export function mdLink(
   label: string,
   href: string | null | undefined,
-  options: MarkdownOptions = {}
+  options: MarkdownOptions = {},
 ): string {
   return href && href !== "#"
     ? `[${escapeMarkdown(label)}](${formatUrl(absolutizeUrl(href, options.baseUrl))})`

@@ -98,7 +98,7 @@ test.beforeAll(async () => {
   // change made since. Past that it is not a rescue, just stale data.
   const rescue = await client.fetch<{ json: string } | null>(
     `*[_id == $id && dateTime(_updatedAt) > dateTime(now()) - ${SNAPSHOT_MAX_AGE_SECONDS}][0]{json}`,
-    { id: SINGLETON_SNAPSHOT_ID }
+    { id: SINGLETON_SNAPSHOT_ID },
   );
   if (rescue) {
     const live: SanityDoc[] = await client.fetch("*[_id in $ids]", { ids });
@@ -116,7 +116,7 @@ test.beforeAll(async () => {
   // it permanent. Fail before the snapshot document exists.
   expect(
     JSON.stringify(docs),
-    "singletons still carry E2E content from an earlier run — restore them before running this spec"
+    "singletons still carry E2E content from an earlier run — restore them before running this spec",
   ).not.toMatch(E2E_CONTENT);
   for (const id of ids) {
     before.set(id, docs.find((doc) => doc._id === id) ?? null);
@@ -150,9 +150,9 @@ test.afterAll(async ({ browser }) => {
       ["/", "/blog"].map((route) =>
         visit(visitor, route).then(
           (tab) => tab,
-          () => null
-        )
-      )
+          () => null,
+        ),
+      ),
     );
     await restore([...before]);
     await client.delete(SINGLETON_SNAPSHOT_ID);
@@ -193,9 +193,9 @@ const draftHas = (id: SingletonId, value: string) =>
     .poll(
       soft(
         async () =>
-          JSON.stringify(await client.getDocument(`drafts.${id}`)) ?? ""
+          JSON.stringify(await client.getDocument(`drafts.${id}`)) ?? "",
       ),
-      { timeout: SYNC_TIMEOUT }
+      { timeout: SYNC_TIMEOUT },
     )
     .toContain(value);
 
@@ -210,7 +210,7 @@ const publish = async (studio: Page, id: SingletonId, value: string) => {
       soft(async () => JSON.stringify(await client.getDocument(id))),
       {
         timeout: SYNC_TIMEOUT,
-      }
+      },
     )
     .toContain(value);
   await settle(id, value);
@@ -260,7 +260,7 @@ test("navbar: draft link shows in Presentation on every route, not publicly", as
   // (see the publish test), which is the part a click would have proven.
   for (const route of [pageDoc.slug, "/blog"]) {
     await studio.goto(
-      `${STUDIO_URL}/presentation/navbar/navbar?preview=${route}`
+      `${STUDIO_URL}/presentation/navbar/navbar?preview=${route}`,
     );
     await expect(link).toBeVisible({ timeout: SYNC_TIMEOUT });
   }
@@ -279,7 +279,7 @@ test("navbar: publish puts the link on every route", async ({
 
   await studio.goto(`${STUDIO_URL}/presentation/navbar/navbar?preview=/`);
   await expect(
-    mainNav(preview(studio)).getByRole("link", { name: linkName })
+    mainNav(preview(studio)).getByRole("link", { name: linkName }),
   ).toBeVisible({ timeout: LIVE_TIMEOUT });
   await publish(studio, "navbar", linkName);
 
@@ -330,14 +330,14 @@ test("footer: draft subtitle shows in Presentation only, publish puts it on ever
   await fillStable(subtitle, footerSubtitle);
   await draftHas("footer", footerSubtitle);
   await expect(
-    preview(studio).getByRole("contentinfo").getByText(footerSubtitle)
+    preview(studio).getByRole("contentinfo").getByText(footerSubtitle),
   ).toBeVisible({ timeout: LIVE_TIMEOUT });
   expect(await html(request, "/")()).not.toContain(footerSubtitle);
 
   await publish(studio, "footer", footerSubtitle);
   for (const tab of tabs) {
     await expect(
-      tab.getByRole("contentinfo").getByText(footerSubtitle, { exact: true })
+      tab.getByRole("contentinfo").getByText(footerSubtitle, { exact: true }),
     ).toBeVisible({ timeout: LIVE_TIMEOUT });
     await expectStamped(tab);
   }
@@ -368,7 +368,7 @@ test("settings: site title reaches <title> on / after publish", async ({
       soft(() => frame?.title() ?? Promise.resolve("")),
       {
         timeout: LIVE_TIMEOUT,
-      }
+      },
     )
     .toContain(siteTitle);
   expect(await html(request, "/")()).not.toContain(siteTitle);
@@ -379,7 +379,7 @@ test("settings: site title reaches <title> on / after publish", async ({
   });
   await expectStamped(home);
   expect(await html(request, "/")()).toMatch(
-    new RegExp(`<title>[^<]*${siteTitle}`)
+    new RegExp(`<title>[^<]*${siteTitle}`),
   );
   await visitor.close();
 });

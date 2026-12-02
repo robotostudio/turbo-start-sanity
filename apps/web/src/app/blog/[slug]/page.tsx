@@ -1,5 +1,11 @@
 import { Logger } from "@workspace/logger";
 import {
+  RichText,
+  type RichTextValue,
+} from "@workspace/sanity-blocks/internal/rich-text";
+import { SanityImage } from "@workspace/sanity-blocks/internal/sanity-image";
+import { getTableOfContents } from "@workspace/sanity-blocks/internal/table-of-contents";
+import {
   DRAFTS_WITHOUT_SESSION,
   type DynamicFetchOptions,
   getDynamicFetchOptions,
@@ -9,12 +15,6 @@ import {
   sanityFetchStaticParams,
 } from "@workspace/sanity/live";
 import { queryBlogPaths, queryBlogSlugPageData } from "@workspace/sanity/query";
-import {
-  RichText,
-  type RichTextValue,
-} from "@workspace/sanity-blocks/internal/rich-text";
-import { SanityImage } from "@workspace/sanity-blocks/internal/sanity-image";
-import { getTableOfContents } from "@workspace/sanity-blocks/internal/table-of-contents";
 import type { Metadata } from "next";
 import { draftMode } from "next/headers";
 import { notFound } from "next/navigation";
@@ -171,7 +171,7 @@ function BlogPageContent({ data }: Readonly<{ data: BlogPageData }>) {
       />
       <div className="container flex flex-col gap-16 pt-12 pb-24 md:gap-24 md:pt-16">
         <header className="flex flex-col gap-6">
-          <h1 className="text-balance font-normal text-4xl tracking-tight sm:text-5xl lg:text-6xl lg:leading-[1.1]">
+          <h1 className="text-4xl font-normal tracking-tight text-balance sm:text-5xl lg:text-6xl lg:leading-[1.1]">
             {title}
           </h1>
 
@@ -205,7 +205,7 @@ function BlogPageContent({ data }: Readonly<{ data: BlogPageData }>) {
                     />
                   </span>
                 )}
-                <span className="text-muted-foreground text-sm">
+                <span className="text-sm text-muted-foreground">
                   {author.name}
                 </span>
               </div>
@@ -222,7 +222,7 @@ function BlogPageContent({ data }: Readonly<{ data: BlogPageData }>) {
               shareUrl={shareUrl}
             />
             <RichText
-              className="prose-lg prose-p:my-0 prose-p:leading-7 prose-p:tracking-[0.013em] prose-li:leading-7 [&>p+p]:mt-8 [&_blockquote]:border-none [&_blockquote]:bg-grid-dots [&_blockquote]:p-4 [&_blockquote]:font-normal [&_blockquote]:not-italic [&_blockquote]:text-zinc-800 dark:[&_blockquote]:text-zinc-50 [&_blockquote_p]:my-0 [&_blockquote_p]:bg-background [&_blockquote_p]:p-8 [&_blockquote_p]:text-lg [&_blockquote_p]:text-muted-foreground [&_blockquote_p]:leading-7 [&_blockquote_p]:before:content-none [&_blockquote_p]:after:content-none [&_blockquote_strong]:font-normal [&_blockquote_strong]:text-foreground"
+              className="prose-lg prose-p:my-0 prose-p:leading-7 prose-p:tracking-[0.013em] prose-li:leading-7 [&_blockquote]:border-none [&_blockquote]:bg-grid-dots [&_blockquote]:p-4 [&_blockquote]:font-normal [&_blockquote]:text-zinc-800 [&_blockquote]:not-italic dark:[&_blockquote]:text-zinc-50 [&_blockquote_p]:my-0 [&_blockquote_p]:bg-background [&_blockquote_p]:p-8 [&_blockquote_p]:text-lg [&_blockquote_p]:leading-7 [&_blockquote_p]:text-muted-foreground [&_blockquote_p]:before:content-none [&_blockquote_p]:after:content-none [&_blockquote_strong]:font-normal [&_blockquote_strong]:text-foreground [&>p+p]:mt-8"
               richText={richText as RichTextValue}
             />
           </article>

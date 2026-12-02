@@ -12,7 +12,7 @@ test("LogoCloud renders the logos", () => {
           openInNewTab: true,
         },
       ]}
-    />
+    />,
   );
 
   expect(html).toMatch(/alt="Acme"/);
@@ -29,7 +29,7 @@ test("LogoCloud renders logos without a link", () => {
           image: { id: "image-def456-200x80-png", alt: "Beta" },
         },
       ]}
-    />
+    />,
   );
 
   expect(html).toMatch(/alt="Beta"/);

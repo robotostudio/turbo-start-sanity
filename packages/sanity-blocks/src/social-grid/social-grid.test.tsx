@@ -22,7 +22,7 @@ test("SocialGrid renders the header and social cards", () => {
       ]}
       subtitle="Join our community today and stay updated."
       title="Join our community"
-    />
+    />,
   );
 
   expect(html).toMatch(/Socials/);
@@ -40,7 +40,7 @@ test("SocialGrid renders a card without a link", () => {
     <SocialGrid
       socials={[{ _key: "s1", platform: "youtube", label: "YouTube" }]}
       title="Follow us"
-    />
+    />,
   );
 
   expect(html).toMatch(/YouTube/);

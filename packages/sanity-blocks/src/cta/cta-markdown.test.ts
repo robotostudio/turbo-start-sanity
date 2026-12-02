@@ -19,7 +19,7 @@ test("ctaToMarkdown renders eyebrow, title, and richText joined by blank lines",
       title: "Launch",
       richText: para("Get started today."),
     },
-    {}
+    {},
   );
   expect(result).toBe("**New**\n\n## Launch\n\nGet started today.");
 });
@@ -43,7 +43,7 @@ test("ctaToMarkdown renders buttons as a Markdown list", () => {
         { _key: "b2", text: "Learn more", href: "#" },
       ],
     },
-    {}
+    {},
   );
   expect(result).toContain("- [Start](/start)");
   expect(result).toContain("- Learn more");
@@ -52,14 +52,14 @@ test("ctaToMarkdown renders buttons as a Markdown list", () => {
 
 test("ctaToMarkdown handles undefined richText without throwing", () => {
   expect(() =>
-    ctaToMarkdown({ title: "T", richText: undefined }, {})
+    ctaToMarkdown({ title: "T", richText: undefined }, {}),
   ).not.toThrow();
 });
 
 test("ctaToMarkdown emits no HTML or JSX tags", () => {
   const result = ctaToMarkdown(
     { eyebrow: "E", title: "T", richText: para("Body.") },
-    {}
+    {},
   );
   expect(result).not.toMatch(/<[A-Za-z]/);
 });

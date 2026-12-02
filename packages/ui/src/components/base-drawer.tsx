@@ -9,13 +9,13 @@ function Drawer(props: React.ComponentProps<typeof DrawerPrimitive.Root>) {
 }
 
 function DrawerTrigger(
-  props: React.ComponentProps<typeof DrawerPrimitive.Trigger>
+  props: React.ComponentProps<typeof DrawerPrimitive.Trigger>,
 ) {
   return <DrawerPrimitive.Trigger data-slot="drawer-trigger" {...props} />;
 }
 
 function DrawerClose(
-  props: React.ComponentProps<typeof DrawerPrimitive.Close>
+  props: React.ComponentProps<typeof DrawerPrimitive.Close>,
 ) {
   return <DrawerPrimitive.Close data-slot="drawer-close" {...props} />;
 }
@@ -46,7 +46,7 @@ function DrawerBackdrop({
         "opacity-[calc(1-var(--drawer-swipe-progress,0))] transition-opacity duration-300 ease-out motion-reduce:transition-none",
         "supports-[-webkit-touch-callout:none]:absolute",
         "data-ending-style:opacity-0 data-starting-style:opacity-0",
-        className
+        className,
       )}
       data-slot="drawer-backdrop"
       {...props}
@@ -76,8 +76,8 @@ function DrawerPopup({
       className={cn(
         // The sheet still slides for everyone else; reduced motion gets the
         // same open/closed states with the travel removed.
-        "relative flex flex-col overflow-hidden overscroll-contain bg-background text-foreground outline-none transition-transform duration-340 ease-[cubic-bezier(0.32,0.72,0,1)] motion-reduce:transition-none data-swiping:select-none data-swiping:duration-0",
-        className
+        "relative flex flex-col overflow-hidden overscroll-contain bg-background text-foreground transition-transform duration-340 ease-[cubic-bezier(0.32,0.72,0,1)] outline-none data-swiping:duration-0 data-swiping:select-none motion-reduce:transition-none",
+        className,
       )}
       data-slot="drawer-popup"
       {...props}

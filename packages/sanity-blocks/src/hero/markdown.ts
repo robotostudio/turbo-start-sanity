@@ -14,7 +14,7 @@ import { isMuxPath, mediaTypeOf } from "./media-type";
 
 export function heroToMarkdown(
   block: MarkdownBlock,
-  options: MarkdownOptions
+  options: MarkdownOptions,
 ): string {
   // A whole variant at a time, matching `stillOf` on the rendered hero.
   // Mixing one theme's poster with the other's clip would put a different

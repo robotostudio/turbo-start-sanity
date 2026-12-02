@@ -41,7 +41,7 @@ const VALID_VARIANTS = [
 ] as const;
 
 function isValidVariant(
-  v: string | null | undefined
+  v: string | null | undefined,
 ): v is Exclude<ButtonVariant, null | undefined> {
   return v != null && (VALID_VARIANTS as readonly string[]).includes(v);
 }

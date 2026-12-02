@@ -30,14 +30,14 @@ export const handler = syncTagInvalidateEventHandler(
 
     if (!res.ok) {
       throw new Error(
-        `Revalidate webhook failed: HTTP ${res.status} for ${syncTags.length} tags`
+        `Revalidate webhook failed: HTTP ${res.status} for ${syncTags.length} tags`,
       );
     }
     logger.info(`Revalidated ${syncTags.length} tags, HTTP ${res.status}`);
 
     const response = await done(syncTags);
     logger.info(
-      `Invalidation complete, Sanity responded with HTTP ${response.status}`
+      `Invalidation complete, Sanity responded with HTTP ${response.status}`,
     );
-  }
+  },
 );

@@ -11,7 +11,7 @@ test("socialGridToMarkdown renders the eyebrow, title and subtitle", () => {
       title: "Join our community",
       subtitle: "Stay updated with the latest.",
     },
-    {}
+    {},
   );
   expect(result).toContain("**Socials**");
   expect(result).toContain("## Join our community");
@@ -31,7 +31,7 @@ test("socialGridToMarkdown renders socials as a linked list", () => {
         { _key: "s2", platform: "github", label: "GitHub", href: "#" },
       ],
     },
-    {}
+    {},
   );
   expect(result).toContain("- [Reddit](https://reddit.com/r/example)");
   // A "#" href degrades to plain text, not a link.
@@ -42,7 +42,7 @@ test("socialGridToMarkdown renders socials as a linked list", () => {
 test("socialGridToMarkdown falls back to the platform when no label is set", () => {
   const result = socialGridToMarkdown(
     { socials: [{ _key: "s1", platform: "youtube", href: "https://yt.com" }] },
-    {}
+    {},
   );
   expect(result).toContain("- [youtube](https://yt.com)");
 });
@@ -62,7 +62,7 @@ test("socialGridToMarkdown emits no HTML or JSX tags", () => {
         },
       ],
     },
-    {}
+    {},
   );
   expect(result).not.toMatch(/<[A-Za-z]/);
 });

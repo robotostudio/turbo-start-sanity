@@ -9,7 +9,7 @@ import { portableTextToMarkdown } from "../internal/portable-text-to-markdown";
 
 export function richTextBlockToMarkdown(
   block: MarkdownBlock,
-  options: MarkdownOptions
+  options: MarkdownOptions,
 ): string {
   return joinSections([
     eyebrowToMarkdown(block.eyebrow),

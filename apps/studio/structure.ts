@@ -73,7 +73,7 @@ const createIndexListWithDatedItems = ({ S, index, list }: CreateIndexList) => {
               S.document()
                 .views([S.view.form()])
                 .schemaType(index.type)
-                .documentId(index.type)
+                .documentId(index.type),
             ),
           S.listItem()
             .title(listTitle)
@@ -81,9 +81,9 @@ const createIndexListWithDatedItems = ({ S, index, list }: CreateIndexList) => {
             .child(
               S.documentTypeList(list.type)
                 .title(listTitle)
-                .defaultOrdering([{ field: "publishedAt", direction: "desc" }])
+                .defaultOrdering([{ field: "publishedAt", direction: "desc" }]),
             ),
-        ])
+        ]),
     );
 };
 
@@ -138,6 +138,6 @@ export const structure = (S: StructureBuilder) =>
                 title: "Global Settings",
                 icon: Cog,
               }),
-            ])
+            ]),
         ),
     ]);

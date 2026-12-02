@@ -38,7 +38,7 @@ async function playableAssetIds(refs: string[], context: MigrationContext) {
   if (refs.length === 0) return new Set<string>();
   const assets = await context.client.fetch<MuxAsset[]>(
     `*[_id in $ids]{ _id, playbackId, status, "policy": data.playback_ids[0].policy }`,
-    { ids: refs }
+    { ids: refs },
   );
   return new Set(assets.filter(isPlayable).map((asset) => asset._id));
 }
@@ -58,7 +58,7 @@ export default defineMigration({
             block,
             variant,
             value: block.video?.[variant],
-          }))
+          })),
         )
         .filter(({ value }) => value && !value.mediaType);
 
@@ -71,7 +71,7 @@ export default defineMigration({
         const ref = value?.mux?.asset?._ref;
         return at(
           ["pageBuilder", { _key: block._key }, "video", variant, "mediaType"],
-          setIfMissing(ref && playable.has(ref) ? "mux" : "sanity")
+          setIfMissing(ref && playable.has(ref) ? "mux" : "sanity"),
         );
       });
     },

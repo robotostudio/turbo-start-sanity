@@ -1,4 +1,5 @@
 import path from "node:path";
+
 import { defineConfig, devices } from "@playwright/test";
 import dotenv from "dotenv";
 
@@ -31,7 +32,7 @@ if (
 
 if (/^prod/i.test(process.env.NEXT_PUBLIC_SANITY_DATASET)) {
   throw new Error(
-    `This suite publishes into the real navbar/footer/settings — refusing to run against "${process.env.NEXT_PUBLIC_SANITY_DATASET}"`
+    `This suite publishes into the real navbar/footer/settings — refusing to run against "${process.env.NEXT_PUBLIC_SANITY_DATASET}"`,
   );
 }
 
@@ -89,7 +90,9 @@ export default defineConfig({
   webServer: [
     {
       // CI serves the `dist` the workflow builds; locally, Vite dev.
-      command: isCI ? "bun run --filter studio start" : "bun run --filter studio dev",
+      command: isCI
+        ? "bun run --filter studio start"
+        : "bun run --filter studio dev",
       url: "http://localhost:3333",
       // Never reuse: a Studio already on 3333 takes its dataset from
       // apps/studio/.env, so every Publish would land in that dataset while the

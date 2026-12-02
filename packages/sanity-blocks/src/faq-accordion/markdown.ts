@@ -13,7 +13,7 @@ import {
 
 export function faqAccordionToMarkdown(
   block: MarkdownBlock,
-  options: MarkdownOptions
+  options: MarkdownOptions,
 ): string {
   const faqs = (block.categories ?? [])
     .flatMap((category) => category?.faqs ?? [])
@@ -22,7 +22,7 @@ export function faqAccordionToMarkdown(
       joinSections([
         headingToMarkdown(faq.title, 3),
         portableTextToMarkdown(faq.richText, options),
-      ])
+      ]),
     );
 
   const link = block.link;

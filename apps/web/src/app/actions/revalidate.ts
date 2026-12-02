@@ -1,8 +1,8 @@
 "use server";
 
+import { parseTags } from "next-sanity/live";
 import { revalidateTag, updateTag } from "next/cache";
 import { draftMode } from "next/headers";
-import { parseTags } from "next-sanity/live";
 
 // Server action run by <SanityLive> on every live content-change event.
 // Draft: `updateTag` (read-your-own-writes) so editors see their own edit in

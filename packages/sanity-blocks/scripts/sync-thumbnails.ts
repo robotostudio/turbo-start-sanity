@@ -33,7 +33,7 @@ if (typeof rawFilePrefix !== "string" || rawFilePrefix.trim() === "") {
 const filePrefix = rawFilePrefix.trim();
 if (/[/\\]/.test(filePrefix) || filePrefix.includes("..")) {
   throw new Error(
-    'sync-thumbnails --file-prefix must not contain path separators or ".."'
+    'sync-thumbnails --file-prefix must not contain path separators or ".."',
   );
 }
 const targetRoot = resolve(packageRoot, targetRootArg);
@@ -42,7 +42,7 @@ const rel = relative(allowedRoot, targetRoot);
 
 if (isAbsolute(rel) || rel.startsWith("..")) {
   throw new Error(
-    "sync-thumbnails --target-root must be inside workspace root"
+    "sync-thumbnails --target-root must be inside workspace root",
   );
 }
 
@@ -59,9 +59,9 @@ const syncThumbnails = async () => {
         (entry) =>
           entry.isFile() &&
           entry.name.startsWith(filePrefix) &&
-          entry.name.endsWith(".png")
+          entry.name.endsWith(".png"),
       )
-      .map((entry) => rm(join(targetRoot, entry.name), { force: true }))
+      .map((entry) => rm(join(targetRoot, entry.name), { force: true })),
   );
 
   const entries = await readdir(sourceRoot, { withFileTypes: true });
@@ -95,7 +95,7 @@ const syncThumbnails = async () => {
 
         const targetFile = join(targetRoot, generatedFileName(entry.name));
         await copyFile(sourceFile, targetFile);
-      })
+      }),
   );
 };
 

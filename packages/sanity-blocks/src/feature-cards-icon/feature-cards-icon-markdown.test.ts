@@ -14,14 +14,14 @@ test("featureCardsIconToMarkdown returns empty string for a fully empty block", 
 
 test("featureCardsIconToMarkdown renders a section title alone", () => {
   expect(featureCardsIconToMarkdown({ title: "Features" }, {})).toBe(
-    "## Features"
+    "## Features",
   );
 });
 
 test("featureCardsIconToMarkdown renders eyebrow above the title", () => {
   const result = featureCardsIconToMarkdown(
     { eyebrow: "Why us", title: "Features" },
-    {}
+    {},
   );
   expect(result).toBe("**Why us**\n\n## Features");
 });
@@ -35,7 +35,7 @@ test("featureCardsIconToMarkdown renders each card as an h3 section", () => {
         { _key: "c2", title: "Secure", richText: para("Very secure.") },
       ],
     },
-    {}
+    {},
   );
   expect(result).toContain("### Fast");
   expect(result).toContain("Very fast.");
@@ -48,7 +48,7 @@ test("featureCardsIconToMarkdown drops the icon field from output", () => {
     {
       cards: [{ _key: "c1", title: "Card", icon: "bolt" }],
     },
-    {}
+    {},
   );
   expect(result).not.toContain("bolt");
 });
@@ -58,14 +58,14 @@ test("featureCardsIconToMarkdown still renders richText for a card with no title
     {
       cards: [{ _key: "c1", richText: para("Body without heading.") }],
     },
-    {}
+    {},
   );
   expect(result).toContain("Body without heading.");
 });
 
 test("featureCardsIconToMarkdown handles null cards without throwing", () => {
   expect(() =>
-    featureCardsIconToMarkdown({ title: "T", cards: null }, {})
+    featureCardsIconToMarkdown({ title: "T", cards: null }, {}),
   ).not.toThrow();
 });
 
@@ -74,7 +74,7 @@ test("featureCardsIconToMarkdown escapes markdown chars in card title", () => {
     {
       cards: [{ _key: "c1", title: "user_name [feature]" }],
     },
-    {}
+    {},
   );
   expect(result).toContain("### user\\_name \\[feature\\]");
 });
@@ -85,7 +85,7 @@ test("featureCardsIconToMarkdown emits no HTML or JSX tags", () => {
       title: "T",
       cards: [{ _key: "c1", title: "Card", richText: para("Body.") }],
     },
-    {}
+    {},
   );
   expect(result).not.toMatch(/<[A-Za-z]/);
 });

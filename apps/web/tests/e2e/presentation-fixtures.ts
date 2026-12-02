@@ -34,7 +34,7 @@ const token =
 
 if (!(projectId && dataset && token)) {
   throw new Error(
-    "Presentation e2e needs NEXT_PUBLIC_SANITY_PROJECT_ID, NEXT_PUBLIC_SANITY_DATASET and SANITY_E2E_SESSION_TOKEN (or SANITY_API_WRITE_TOKEN)"
+    "Presentation e2e needs NEXT_PUBLIC_SANITY_PROJECT_ID, NEXT_PUBLIC_SANITY_DATASET and SANITY_E2E_SESSION_TOKEN (or SANITY_API_WRITE_TOKEN)",
   );
 }
 
@@ -119,7 +119,7 @@ const RELEASE_MAX_AGE_SECONDS = 3600;
 const sweepStaleReleases = async () => {
   try {
     const stale = await releaseClient.fetch<ReleaseRef[]>(
-      `releases::all()[string::startsWith(metadata.title, "e2e-") && dateTime(_createdAt) < dateTime(now()) - ${RELEASE_MAX_AGE_SECONDS}]{name, state}`
+      `releases::all()[string::startsWith(metadata.title, "e2e-") && dateTime(_createdAt) < dateTime(now()) - ${RELEASE_MAX_AGE_SECONDS}]{name, state}`,
     );
     await Promise.allSettled(stale.map((release) => deleteRelease(release)));
   } catch {
@@ -184,11 +184,11 @@ export const settle = async (id: string, expected: string) => {
   await expect
     .poll(
       soft(async () =>
-        JSON.stringify(await cdn.fetch("*[_id == $id][0]", { id }))
+        JSON.stringify(await cdn.fetch("*[_id == $id][0]", { id })),
       ),
       {
         timeout: SYNC_TIMEOUT,
-      }
+      },
     )
     .toContain(expected);
   // Unsetting a missing field bumps `_rev` — a second event, no content change.
@@ -214,7 +214,7 @@ export const stamp = (target: Stampable) =>
 export const expectStamped = async (target: Stampable) =>
   expect(
     await target?.evaluate(() => (window as { __e2e?: boolean }).__e2e),
-    "page navigated instead of updating live"
+    "page navigated instead of updating live",
   ).toBe(true);
 
 /**
@@ -261,11 +261,11 @@ export const test = base.extend<
       // singleton published, and a half-seeded dataset otherwise fails deep in
       // that spec on whichever one is missing.
       const seeded = await client.fetch<number>(
-        `count(*[_id in ["navbar", "footer", "settings"]])`
+        `count(*[_id in ["navbar", "footer", "settings"]])`,
       );
       if (seeded < 3) {
         throw new Error(
-          `Sanity dataset "${dataset}" has no published navbar/footer/settings. Seed it from your content dataset: cd apps/studio && npx sanity dataset copy <source> ${dataset}`
+          `Sanity dataset "${dataset}" has no published navbar/footer/settings. Seed it from your content dataset: cd apps/studio && npx sanity dataset copy <source> ${dataset}`,
         );
       }
       // Own prefix (a re-run of the same run id) plus whatever a run that died
@@ -294,7 +294,7 @@ test.afterEach(async ({ browser, page }) => {
     browser
       .contexts()
       .filter((context) => context !== own)
-      .map((context) => context.close())
+      .map((context) => context.close()),
   );
 });
 

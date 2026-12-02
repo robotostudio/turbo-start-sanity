@@ -2,11 +2,11 @@ import { lucideIconPicker } from "@robotostudio/sanity-plugin-lucide-icon-picker
 import { assist } from "@sanity/assist";
 import { visionTool } from "@sanity/vision";
 import { defineConfig } from "sanity";
-import { presentationTool } from "sanity/presentation";
-import { structureTool } from "sanity/structure";
 import { unsplashImageAsset } from "sanity-plugin-asset-source-unsplash";
 import { media } from "sanity-plugin-media";
 import { muxInput } from "sanity-plugin-mux-input";
+import { presentationTool } from "sanity/presentation";
+import { structureTool } from "sanity/structure";
 
 import { Logo } from "@/components/logo";
 import { mainDocuments } from "@/documents";
@@ -72,7 +72,7 @@ export default defineConfig({
       const { type } = creationContext;
       if (type === "global") {
         return prev.filter(
-          (template) => !hiddenTemplateIds.has(template?.templateId)
+          (template) => !hiddenTemplateIds.has(template?.templateId),
         );
       }
       return prev;

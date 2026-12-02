@@ -105,10 +105,10 @@ export function ArticleJsonLd({
         : undefined,
     } as Organization,
     datePublished: new Date(
-      article.publishedAt || article._createdAt || new Date().toISOString()
+      article.publishedAt || article._createdAt || new Date().toISOString(),
     ).toISOString(),
     dateModified: new Date(
-      article.updatedAt || article._updatedAt || new Date().toISOString()
+      article.updatedAt || article._updatedAt || new Date().toISOString(),
     ).toISOString(),
     url: articleUrl,
     mainEntityOfPage: {

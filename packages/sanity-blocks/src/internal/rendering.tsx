@@ -146,7 +146,7 @@ export const IconBadge = ({ name }: { name?: string | null }) => {
 
 export const renderOptionalHeading = (
   content: string | null | undefined,
-  tag: "h2" | "h3" | "p"
+  tag: "h2" | "h3" | "p",
 ): ReactNode => {
   const normalized = content?.trim();
   if (!normalized) {

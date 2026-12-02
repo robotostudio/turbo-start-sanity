@@ -19,7 +19,7 @@ const useMounted = () =>
   useSyncExternalStore(
     emptySubscribe,
     () => true,
-    () => false
+    () => false,
   );
 
 export function FooterThemeToggle() {
@@ -41,11 +41,11 @@ export function FooterThemeToggle() {
       <span
         aria-hidden="true"
         className={cn(
-          "-translate-y-1/2 absolute top-1/2 h-8 rounded-full bg-accent-green-foreground",
+          "absolute top-1/2 h-8 -translate-y-1/2 rounded-full bg-accent-green-foreground",
           // `!` beats the transition kill from `disableTransitionOnChange`.
           "motion-safe:transition-[left,width]! motion-safe:duration-300! motion-safe:ease-[var(--ease-spring)]!",
           // hidden until placed so the pill doesn't fly in from the left.
-          !mounted && "hidden"
+          !mounted && "hidden",
         )}
         ref={pillRef}
       />
@@ -59,7 +59,7 @@ export function FooterThemeToggle() {
               "focus-ring-inset relative z-10 rounded-full p-2 transition-colors duration-150 ease-out",
               active
                 ? "focus-visible:outline-accent-green!"
-                : "hover:bg-accent-green-foreground/10 focus-visible:outline-accent-green-foreground!"
+                : "hover:bg-accent-green-foreground/10 focus-visible:outline-accent-green-foreground!",
             )}
             key={value}
             onClick={() => setTheme(value)}
@@ -69,7 +69,9 @@ export function FooterThemeToggle() {
             <Icon
               className={cn(
                 "size-4",
-                active ? "text-accent-green" : "text-accent-green-foreground/70"
+                active
+                  ? "text-accent-green"
+                  : "text-accent-green-foreground/70",
               )}
             />
           </button>

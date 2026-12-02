@@ -1,5 +1,4 @@
 import "@workspace/ui/globals.css";
-
 import { Analytics } from "@vercel/analytics/next";
 import {
   type DynamicFetchOptions,

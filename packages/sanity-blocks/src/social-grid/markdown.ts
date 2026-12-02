@@ -10,7 +10,7 @@ import { escapeMarkdown } from "../internal/portable-text-to-markdown";
 
 export function socialGridToMarkdown(
   block: MarkdownBlock,
-  options: MarkdownOptions
+  options: MarkdownOptions,
 ): string {
   const socials = (block.socials ?? [])
     .map((social) => {

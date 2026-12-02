@@ -64,7 +64,7 @@ test("nested: parent and template-made child publish and enter the sitemap", asy
   const preview = studio.frameLocator("iframe");
 
   await studio.goto(
-    `${STUDIO_URL}/presentation/page/${parent.id}?preview=${parent.slug}`
+    `${STUDIO_URL}/presentation/page/${parent.id}?preview=${parent.slug}`,
   );
   const parentTitle = studio.getByTestId("field-title").getByRole("textbox");
   await fillStable(parentTitle, parent.title);
@@ -72,7 +72,7 @@ test("nested: parent and template-made child publish and enter the sitemap", asy
   await expect
     .poll(
       soft(() => draftSlug(parent.id)),
-      { timeout: SYNC_TIMEOUT }
+      { timeout: SYNC_TIMEOUT },
     )
     .toBe(parent.slug);
   let visitor = await visit(browser, [parent.slug]);
@@ -80,7 +80,7 @@ test("nested: parent and template-made child publish and enter the sitemap", asy
   await expect
     .poll(
       soft(() => client.getDocument(parent.id)),
-      { timeout: SYNC_TIMEOUT }
+      { timeout: SYNC_TIMEOUT },
     )
     .toBeTruthy();
   await expect
@@ -93,17 +93,17 @@ test("nested: parent and template-made child publish and enter the sitemap", asy
   // create-intent encoding for template params could not be pinned down, and
   // what this test protects is the nested slug, not the form's initial value.
   await studio.goto(
-    `${STUDIO_URL}/presentation/page/${child.id}?preview=${child.slug}`
+    `${STUDIO_URL}/presentation/page/${child.id}?preview=${child.slug}`,
   );
   await fillStable(
     studio.getByTestId("field-title").getByRole("textbox"),
-    child.title
+    child.title,
   );
   await fillStable(studio.getByPlaceholder(slugInput), child.slug);
   await expect
     .poll(
       soft(() => draftSlug(child.id)),
-      { timeout: SYNC_TIMEOUT }
+      { timeout: SYNC_TIMEOUT },
     )
     .toBe(child.slug);
   // The preview 404'd before the draft existed, so one hard reload — and
@@ -120,7 +120,7 @@ test("nested: parent and template-made child publish and enter the sitemap", asy
       ?.evaluate(() => location.reload())
       .catch(() => undefined);
     await expect(
-      preview.getByRole("heading", { level: 1, name: child.title })
+      preview.getByRole("heading", { level: 1, name: child.title }),
     ).toBeVisible({ timeout: LIVE_TIMEOUT });
   }).toPass({ timeout: SYNC_TIMEOUT });
 
@@ -129,7 +129,7 @@ test("nested: parent and template-made child publish and enter the sitemap", asy
   await expect
     .poll(
       soft(() => client.getDocument(child.id)),
-      { timeout: SYNC_TIMEOUT }
+      { timeout: SYNC_TIMEOUT },
     )
     .toBeTruthy();
   await expect
@@ -154,7 +154,7 @@ test("rename: child moves to the new slug, old slug 404s, sitemap follows", asyn
   const visitor = await visit(browser, [parent.slug, child.slug]);
 
   await studio.goto(
-    `${STUDIO_URL}/presentation/page/${child.id}?preview=${child.slug}`
+    `${STUDIO_URL}/presentation/page/${child.id}?preview=${child.slug}`,
   );
   const slug = studio.getByPlaceholder(slugInput);
   await expect(slug).toHaveValue(child.slug, { timeout: 90_000 });
@@ -162,16 +162,16 @@ test("rename: child moves to the new slug, old slug 404s, sitemap follows", asyn
   await expect
     .poll(
       soft(() => draftSlug(child.id)),
-      { timeout: SYNC_TIMEOUT }
+      { timeout: SYNC_TIMEOUT },
     )
     .toBe(child.renamed);
   await studio.getByTestId("action-publish").click();
   await expect
     .poll(
       soft(() =>
-        client.fetch("*[_id == $id][0].slug.current", { id: child.id })
+        client.fetch("*[_id == $id][0].slug.current", { id: child.id }),
       ),
-      { timeout: SYNC_TIMEOUT }
+      { timeout: SYNC_TIMEOUT },
     )
     .toBe(child.renamed);
 
@@ -195,17 +195,17 @@ test("rename: the auto-redirect function records old → new", async () => {
   // is asserted — and only where the Sanity Function is deployed.
   test.skip(
     !process.env.SANITY_E2E_FUNCTIONS_DEPLOYED,
-    "SANITY_E2E_FUNCTIONS_DEPLOYED is unset"
+    "SANITY_E2E_FUNCTIONS_DEPLOYED is unset",
   );
   await expect
     .poll(
       soft(() =>
         client.fetch(
           `*[_type == "redirect" && source.current == $source][0].destination.current`,
-          { source: child.slug }
-        )
+          { source: child.slug },
+        ),
       ),
-      { timeout: SYNC_TIMEOUT }
+      { timeout: SYNC_TIMEOUT },
     )
     .toBe(child.renamed);
 });
@@ -233,7 +233,7 @@ test("redirect: Studio rejects a second redirect from the same source", async ({
   });
 
   await studio.goto(
-    `${STUDIO_URL}/intent/edit/id=${prefix}redirect-b;type=redirect/`
+    `${STUDIO_URL}/intent/edit/id=${prefix}redirect-b;type=redirect/`,
   );
   const source = studio.getByTestId("field-source").getByRole("textbox");
   await fillStable(source, redirectSource);
@@ -241,7 +241,7 @@ test("redirect: Studio rejects a second redirect from the same source", async ({
   // message lives in the collapsed validation panel, so it is attached rather
   // than visible until an editor opens it.
   await expect(
-    studio.getByText("a redirect already exists from the source").first()
+    studio.getByText("a redirect already exists from the source").first(),
   ).toBeAttached({ timeout: SYNC_TIMEOUT });
   await expect(studio.getByTestId("action-publish")).toBeDisabled();
 });
@@ -259,7 +259,7 @@ test("unpublish: parent 404s, child stays live, sitemap drops the parent", async
   // default — so open the pane on the published perspective, where an editor
   // reaching for it would be.
   await studio.goto(
-    `${STUDIO_URL}/presentation/page/${parent.id}?preview=${parent.slug}&perspective=published`
+    `${STUDIO_URL}/presentation/page/${parent.id}?preview=${parent.slug}&perspective=published`,
   );
   // On the published perspective Unpublish replaces Publish as the pane's
   // primary action; the "..." menu still holds only Duplicate and Delete.
@@ -273,7 +273,7 @@ test("unpublish: parent 404s, child stays live, sitemap drops the parent", async
   await expect
     .poll(
       soft(() => client.getDocument(parent.id)),
-      { timeout: SYNC_TIMEOUT }
+      { timeout: SYNC_TIMEOUT },
     )
     .toBeUndefined();
 

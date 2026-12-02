@@ -20,7 +20,7 @@ test("getHref handles empty, internal, and external URLs", () => {
           current: "/shared-blocks",
         },
       },
-    })
+    }),
   ).toBe("/shared-blocks");
   expect(
     getHref({
@@ -30,7 +30,7 @@ test("getHref handles empty, internal, and external URLs", () => {
           current: "shared-blocks",
         },
       },
-    })
+    }),
   ).toBe("/shared-blocks");
   expect(
     getHref({
@@ -40,7 +40,7 @@ test("getHref handles empty, internal, and external URLs", () => {
           current: "///shared-blocks",
         },
       },
-    })
+    }),
   ).toBe("/shared-blocks");
   expect(
     getHref({
@@ -50,18 +50,18 @@ test("getHref handles empty, internal, and external URLs", () => {
           current: null,
         },
       },
-    })
+    }),
   ).toBeUndefined();
   expect(
     getHref({
       type: "external",
       external: "https://example.com",
-    })
+    }),
   ).toBe("https://example.com");
   expect(
     getHref({
       type: "external",
-    })
+    }),
   ).toBeUndefined();
 });
 
@@ -95,7 +95,7 @@ test("portable text helpers flatten and render images, headings, and empty block
         _type: "block",
         children: null,
       },
-    ])
+    ]),
   ).toBe("Caption copy Alt copy Hello world");
 
   const html = renderToStaticMarkup(
@@ -128,11 +128,11 @@ test("portable text helpers flatten and render images, headings, and empty block
         _type: "block",
         children: null,
       },
-    ])
+    ]),
   );
 
   expect(html).toBe(
-    "<p>Inline image alt</p><h2>Heading copy</h2><p>Body copy</p>"
+    "<p>Inline image alt</p><h2>Heading copy</h2><p>Body copy</p>",
   );
 });
 
@@ -160,7 +160,7 @@ test("renderButtons handles empty, linked, and fallback button states", () => {
         },
       },
       {},
-    ])
+    ]),
   );
 
   expect(html).toContain('href="/features"');
@@ -182,7 +182,7 @@ test("renderOptionalHeading and IconBadge cover fallback output", () => {
       <IconBadge />
       <IconBadge name="boxes" />
       <TriangleAlert size={24} />
-    </>
+    </>,
   );
 
   expect(html).toContain("<h2>Section title</h2>");
@@ -209,7 +209,7 @@ test("icon mocks forward extra props", () => {
         name="boxes"
         size={20}
       />
-    </>
+    </>,
   );
 
   expect(html).toContain('aria-hidden="true"');

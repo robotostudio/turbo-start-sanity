@@ -21,7 +21,7 @@ test("FaqAccordion renders questions and optional link", () => {
           ],
         },
       ]}
-    />
+    />,
   );
 
   expect(html).toMatch(/FAQs/);
@@ -54,7 +54,7 @@ test("FaqAccordion renders subtitle and faq trigger titles", () => {
           ],
         },
       ]}
-    />
+    />,
   );
 
   expect(html).toMatch(/Helpful answers/);
@@ -78,7 +78,7 @@ test("FaqAccordion defaults to the first category", () => {
           faqs: [{ _id: "faq-2", title: "Second question" }],
         },
       ]}
-    />
+    />,
   );
 
   // Both category tabs are listed.
@@ -110,7 +110,7 @@ test("FaqAccordion ends with an ask-your-own-question row", () => {
           faqs: [{ _id: "faq-1", title: "How do I import schemas?" }],
         },
       ]}
-    />
+    />,
   );
 
   expect(html).toMatch(/Can&#x27;t find it\? Type your own question here…/);

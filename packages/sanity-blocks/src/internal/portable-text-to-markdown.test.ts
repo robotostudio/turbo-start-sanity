@@ -60,14 +60,14 @@ test("absolutizeUrl rewrites only root-relative internal paths", () => {
   expect(absolutizeUrl("/about", base)).toBe("https://example.com/about");
   // trailing slash on base is normalized
   expect(absolutizeUrl("/about", "https://example.com/")).toBe(
-    "https://example.com/about"
+    "https://example.com/about",
   );
   // already absolute / protocol-relative / scheme / anchor are untouched
   expect(absolutizeUrl("https://other.com/x", base)).toBe(
-    "https://other.com/x"
+    "https://other.com/x",
   );
   expect(absolutizeUrl("//cdn.example.com/x", base)).toBe(
-    "//cdn.example.com/x"
+    "//cdn.example.com/x",
   );
   expect(absolutizeUrl("mailto:a@b.com", base)).toBe("mailto:a@b.com");
   expect(absolutizeUrl("#section", base)).toBe("#section");
@@ -85,7 +85,7 @@ test("custom links become absolute when baseUrl is provided", () => {
         children: [{ _type: "span", text: "a link", marks: ["l"] }],
       },
     ],
-    { baseUrl: "https://example.com" }
+    { baseUrl: "https://example.com" },
   );
 
   expect(md).toBe("[a link](https://example.com/features)");
@@ -160,10 +160,10 @@ test("renders images via the resolver and falls back to text without one", () =>
         caption: "Figure 1",
       },
     ],
-    { resolveImageUrl: () => "https://cdn.example.com/img.webp" }
+    { resolveImageUrl: () => "https://cdn.example.com/img.webp" },
   );
   expect(withUrl).toBe(
-    "![A diagram](https://cdn.example.com/img.webp)\n\n_Figure 1_"
+    "![A diagram](https://cdn.example.com/img.webp)\n\n_Figure 1_",
   );
 
   const withoutUrl = portableTextToMarkdown([
@@ -180,7 +180,7 @@ test("keeps code-span text raw and fences embedded backticks", () => {
         style: "normal",
         children: [{ _type: "span", text: "a_b", marks: ["code"] }],
       },
-    ])
+    ]),
   ).toBe("`a_b`");
 
   expect(
@@ -190,7 +190,7 @@ test("keeps code-span text raw and fences embedded backticks", () => {
         style: "normal",
         children: [{ _type: "span", text: "a`b", marks: ["code"] }],
       },
-    ])
+    ]),
   ).toBe("``a`b``");
 });
 
@@ -271,7 +271,7 @@ test("block-leading: escapes bullet, plus, and star markers at paragraph start",
           style: "normal",
           children: [{ _type: "span", text }],
         },
-      ])
+      ]),
     ).toBe(expected);
   }
 });
@@ -289,7 +289,7 @@ test("block-leading: escapes ordered-list markers (period and paren) at paragrap
           style: "normal",
           children: [{ _type: "span", text }],
         },
-      ])
+      ]),
     ).toBe(expected);
   }
 });
@@ -302,7 +302,7 @@ test("block-leading: escapes blockquote marker at paragraph start", () => {
         style: "normal",
         children: [{ _type: "span", text: "> quoted" }],
       },
-    ])
+    ]),
   ).toBe("\\> quoted");
 });
 
@@ -319,7 +319,7 @@ test("block-leading: escapes ATX heading markers at paragraph start", () => {
           style: "normal",
           children: [{ _type: "span", text }],
         },
-      ])
+      ]),
     ).toBe(expected);
   }
 });
@@ -333,7 +333,7 @@ test("block-leading: escapes thematic break sequences in normal paragraphs", () 
           style: "normal",
           children: [{ _type: "span", text }],
         },
-      ])
+      ]),
     ).toMatch(/^\\/);
   }
 });
@@ -367,7 +367,7 @@ test("block-leading: inline underscores in normal paragraphs are not over-escape
         style: "normal",
         children: [{ _type: "span", text: "user_name_field" }],
       },
-    ])
+    ]),
   ).toBe("user_name_field");
 });
 

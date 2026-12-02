@@ -48,7 +48,7 @@ test.beforeAll(async () => {
     "muxAssetId": *[_type == "mux.videoAsset" && status != "errored" && defined(playbackId) && data.playback_ids[0].policy == "public"] | order(_id asc) [0]._id
   }`,
     {},
-    PUBLISHED
+    PUBLISHED,
   );
 
   await client.createOrReplace({
@@ -71,8 +71,8 @@ test("the fixture list covers every registered block", async () => {
   const schema = JSON.parse(
     await readFile(
       new URL("../../../../apps/studio/schema.json", import.meta.url),
-      "utf8"
-    )
+      "utf8",
+    ),
   ) as { name: string; value: { of: { of: { rest: { name: string } }[] } } }[];
   const registered = schema
     .find((type) => type.name === "pageBuilder")
@@ -80,7 +80,7 @@ test("the fixture list covers every registered block", async () => {
     .sort();
 
   expect(blockFixtures.map((fixture) => fixture.type).sort()).toEqual(
-    registered
+    registered,
   );
 });
 
@@ -100,7 +100,7 @@ test("the insert menu offers every block", async ({ page: studio }) => {
       menu
         .getByRole("menuitem", { name: fixture.title, exact: true })
         .or(menu.getByRole("button", { name: fixture.title, exact: true })),
-      `insert menu is missing "${fixture.title}"`
+      `insert menu is missing "${fixture.title}"`,
     ).toBeVisible();
   }
 });
@@ -112,27 +112,27 @@ for (const fixture of blockFixtures) {
   }) => {
     // Guards the studio's `sync-thumbnails` script.
     const thumbnail = await request.get(
-      `${STUDIO_URL}/static/thumbnails/preview-${kebab(fixture.type)}.png`
+      `${STUDIO_URL}/static/thumbnails/preview-${kebab(fixture.type)}.png`,
     );
     expect(
       thumbnail.status(),
-      `no insert-menu thumbnail for ${fixture.type}`
+      `no insert-menu thumbnail for ${fixture.type}`,
     ).toBe(200);
     // A dev server's SPA fallback answers a missing asset with 200 index.html.
     expect(
       thumbnail.headers()["content-type"],
-      `thumbnail for ${fixture.type} is not an image`
+      `thumbnail for ${fixture.type} is not an image`,
     ).toContain("image/");
 
     test.skip(
       Boolean(fixture.requiresImage) && !assets.imageId,
-      "dataset holds no image asset"
+      "dataset holds no image asset",
     );
     // The schema marks the video required, so without one the fixture is not a
     // publishable document and a green test would be meaningless.
     test.skip(
       Boolean(fixture.requiresMux) && !assets.muxAssetId,
-      "dataset holds no usable Mux asset"
+      "dataset holds no usable Mux asset",
     );
 
     await studio.goto(presentationUrl);
@@ -146,7 +146,7 @@ for (const fixture of blockFixtures) {
         .getByText(fixture.heading)
         .or(preview.getByAltText(fixture.heading))
         .first(),
-      `${fixture.type} does not render its copy in Presentation`
+      `${fixture.type} does not render its copy in Presentation`,
     ).toBeVisible({ timeout: LIVE_TIMEOUT });
 
     // `createDataAttribute` collapses `pageBuilder[_key=="hero"]` to
@@ -155,7 +155,7 @@ for (const fixture of blockFixtures) {
       preview
         .locator(`[data-sanity*="path=pageBuilder:${fixture.type}"]`)
         .first(),
-      `${fixture.type} is not wired for click-to-edit`
+      `${fixture.type} is not wired for click-to-edit`,
     ).toBeAttached();
   });
 }
@@ -169,12 +169,12 @@ test("videoFeature renders the facade, not the player", async ({
   const preview = studio.frameLocator("iframe");
   // Never pressed: Mux bills delivery, and the player chunk only loads on play.
   await expect(
-    preview.getByRole("button", { name: "Play video" }).first()
+    preview.getByRole("button", { name: "Play video" }).first(),
   ).toBeVisible({ timeout: LIVE_TIMEOUT });
   // The still behind it comes from Mux's image CDN; the poster is decorative
   // (`alt=""`), so it is matched on the source.
   await expect(
-    preview.locator('img[src*="image.mux.com"]').first()
+    preview.locator('img[src*="image.mux.com"]').first(),
   ).toBeAttached();
 });
 
@@ -190,7 +190,7 @@ test.describe("markdown", () => {
         soft(() => client.getDocument(pageDoc.id)),
         {
           timeout: SYNC_TIMEOUT,
-        }
+        },
       )
       .toBeTruthy();
     await expect
@@ -203,16 +203,16 @@ test.describe("markdown", () => {
     test(`${fixture.type} serializes`, () => {
       test.skip(
         Boolean(fixture.requiresImage) && !assets.imageId,
-        "dataset holds no image asset"
+        "dataset holds no image asset",
       );
       test.skip(
         Boolean(fixture.requiresMux) && !assets.muxAssetId,
-        "dataset holds no usable Mux asset"
+        "dataset holds no usable Mux asset",
       );
       // A block with no `blockToMarkdown` case returns "" and vanishes.
       expect(
         markdown,
-        `${fixture.type} is missing from the blockToMarkdown switch`
+        `${fixture.type} is missing from the blockToMarkdown switch`,
       ).toContain(fixture.heading);
     });
   }
@@ -254,11 +254,11 @@ test("insert a block from the Studio menu and watch the preview render it", asyn
   });
 
   await studio.goto(
-    `${STUDIO_URL}/presentation/page/${uiPage.id}?preview=${uiPage.slug}`
+    `${STUDIO_URL}/presentation/page/${uiPage.id}?preview=${uiPage.slug}`,
   );
   const preview = studio.frameLocator("iframe");
   await expect(
-    preview.getByRole("heading", { level: 1, name: uiPage.title })
+    preview.getByRole("heading", { level: 1, name: uiPage.title }),
   ).toBeVisible({ timeout: 90_000 });
 
   // Record from here: everything after this point must happen in place.
@@ -296,7 +296,7 @@ test("insert a block from the Studio menu and watch the preview render it", asyn
           (doc?.pageBuilder as { _key: string }[] | undefined)?.length ?? 0
         );
       }),
-      { timeout: SYNC_TIMEOUT }
+      { timeout: SYNC_TIMEOUT },
     )
     .toBe(1);
   const draft = await client.getDocument(`drafts.${uiPage.id}`);
@@ -308,23 +308,23 @@ test("insert a block from the Studio menu and watch the preview render it", asyn
     studio
       .getByTestId(`field-pageBuilder[_key=="${blockKey}"].title`)
       .getByRole("textbox"),
-    blockHeading
+    blockHeading,
   );
 
   // The block reaches the preview without a reload…
   await expect(
     preview.getByText(blockHeading).first(),
-    "the inserted block never rendered in the preview"
+    "the inserted block never rendered in the preview",
   ).toBeVisible({ timeout: SYNC_TIMEOUT });
   // …and click-to-edit is wired to the key the Studio just generated.
   await expect(
-    preview.locator(`[data-sanity*="path=pageBuilder:${blockKey}"]`).first()
+    preview.locator(`[data-sanity*="path=pageBuilder:${blockKey}"]`).first(),
   ).toBeAttached();
 
   // The preview never pointed at another route while any of that happened.
   expect(
     visited.filter((pathname) => pathname !== uiPage.slug),
-    `preview navigated away while editing: ${visited.join(" -> ")}`
+    `preview navigated away while editing: ${visited.join(" -> ")}`,
   ).toEqual([]);
 
   // And it never re-fetched its own route. `router.refresh()` refetches the
@@ -335,6 +335,6 @@ test("insert a block from the Studio menu and watch the preview render it", asyn
   // draft edit.
   expect(
     rsc.filter((pathname) => pathname === uiPage.slug),
-    "the preview refreshed its own route while editing — a draft edit must not trigger router.refresh()"
+    "the preview refreshed its own route while editing — a draft edit must not trigger router.refresh()",
   ).toEqual([]);
 });

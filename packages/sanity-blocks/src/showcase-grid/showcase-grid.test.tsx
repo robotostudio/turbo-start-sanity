@@ -4,7 +4,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 
 function item(
   key: string,
-  overrides: Partial<ShowcaseGridItem> = {}
+  overrides: Partial<ShowcaseGridItem> = {},
 ): ShowcaseGridItem {
   return {
     _key: key,
@@ -16,7 +16,7 @@ function item(
 
 test("ShowcaseGrid promotes the first item when nothing is flagged featured", () => {
   const html = renderToStaticMarkup(
-    <ShowcaseGrid items={[item("a"), item("b"), item("c")]} title="Showcase" />
+    <ShowcaseGrid items={[item("a"), item("b"), item("c")]} title="Showcase" />,
   );
 
   expect(html).toContain("Site a");
@@ -29,7 +29,7 @@ test("ShowcaseGrid honours an explicit featured flag", () => {
     <ShowcaseGrid
       items={[item("a"), item("b", { featured: true }), item("c")]}
       title="Showcase"
-    />
+    />,
   );
 
   expect(html).toContain("Site a");
@@ -42,7 +42,7 @@ test("ShowcaseGrid links a card out when it has a url", () => {
     <ShowcaseGrid
       items={[item("a", { url: "https://example.com" })]}
       title="Showcase"
-    />
+    />,
   );
 
   expect(html).toContain('href="https://example.com"');
@@ -54,7 +54,7 @@ test("ShowcaseGrid drops a javascript: url rather than rendering it", () => {
     <ShowcaseGrid
       items={[item("a", { url: "javascript:alert(1)" })]}
       title="Showcase"
-    />
+    />,
   );
 
   expect(html).not.toContain("javascript:");
@@ -62,7 +62,7 @@ test("ShowcaseGrid drops a javascript: url rather than rendering it", () => {
 
 test("ShowcaseGrid renders a heading-only section when there are no items", () => {
   const html = renderToStaticMarkup(
-    <ShowcaseGrid items={[]} title="Showcase" />
+    <ShowcaseGrid items={[]} title="Showcase" />,
   );
 
   expect(html).toContain("Showcase");

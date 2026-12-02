@@ -16,7 +16,7 @@ test("HeroBlock flags its heading and badge, and nothing else, for inline edits"
         },
       ]}
       title="Type here"
-    />
+    />,
   );
 
   expect(html).toMatch(/<h1[^>]*data-inline-edit[^>]*>Type here<\/h1>/);
@@ -45,7 +45,7 @@ test("HeroBlock renders the title and button content", () => {
           text: "Start now",
         },
       ]}
-    />
+    />,
   );
 
   expect(html).toMatch(/Ship shared Sanity blocks/);
@@ -65,7 +65,7 @@ test("HeroBlock renders without image when not provided", () => {
 // rather than the block makes that half refuse to drag.
 test("leading HeroBlock puts the visual editing attribute on both boxes", () => {
   const html = renderToStaticMarkup(
-    <HeroBlock dataSanity="drag-me" isFirst title="Pinned" />
+    <HeroBlock dataSanity="drag-me" isFirst title="Pinned" />,
   );
 
   expect(html.match(/data-sanity="drag-me"/g)).toHaveLength(2);
@@ -83,7 +83,7 @@ const READY_MUX = {
 
 test("HeroBlock falls back to the Mux still when no picture is set", () => {
   const html = renderToStaticMarkup(
-    <HeroBlock isFirst title="H" video={{ light: { mux: READY_MUX } }} />
+    <HeroBlock isFirst title="H" video={{ light: { mux: READY_MUX } }} />,
   );
   expect(html).toContain("https://image.mux.com/abc123/thumbnail.webp");
 });
@@ -94,7 +94,7 @@ test("HeroBlock renders one still per theme only when they differ", () => {
       isFirst
       title="H"
       video={{ light: { mux: READY_MUX }, dark: { mux: READY_MUX } }}
-    />
+    />,
   );
   expect(shared.match(/dark:hidden/g)).toBeNull();
 
@@ -106,7 +106,7 @@ test("HeroBlock renders one still per theme only when they differ", () => {
         light: { mux: READY_MUX },
         dark: { mux: { ...READY_MUX, playbackId: "def456" } },
       }}
-    />
+    />,
   );
   expect(split).toContain("dark:hidden");
   expect(split).toContain("def456");
@@ -129,7 +129,7 @@ test("a sanity-delivered hero does not borrow the Mux still", () => {
           webm: "https://cdn.sanity.io/files/p/d/hero.webm",
         },
       }}
-    />
+    />,
   );
 
   expect(html).not.toContain("image.mux.com");
@@ -141,7 +141,7 @@ test("a mux-delivered hero still falls back to the Mux still", () => {
       isFirst
       title="H"
       video={{ light: { mediaType: "mux", mux: READY_MUX } }}
-    />
+    />,
   );
 
   expect(html).toContain("https://image.mux.com/abc123/thumbnail.webp");
@@ -155,12 +155,12 @@ test("a hero with no mediaType keeps rendering from what it carries", () => {
       isFirst
       title="H"
       video={{ light: { webm: "https://cdn.sanity.io/files/p/d/hero.webm" } }}
-    />
+    />,
   );
   expect(files).not.toContain("image.mux.com");
 
   const mux = renderToStaticMarkup(
-    <HeroBlock isFirst title="H" video={{ light: { mux: READY_MUX } }} />
+    <HeroBlock isFirst title="H" video={{ light: { mux: READY_MUX } }} />,
   );
   expect(mux).toContain("image.mux.com");
 });

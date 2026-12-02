@@ -24,7 +24,7 @@ export function CopyButton({ code }: Readonly<{ code: string }>) {
       aria-label="Copy code to clipboard"
       className={cn(
         "focus-ring inline-flex shrink-0 items-center justify-center rounded-none p-1 text-muted-foreground transition-colors hover:text-foreground",
-        COPY_STATUS_CLASS[status]
+        COPY_STATUS_CLASS[status],
       )}
       onClick={copy}
       type="button"
@@ -34,14 +34,14 @@ export function CopyButton({ code }: Readonly<{ code: string }>) {
           className={cn(
             SWAP_LAYER,
             "size-4",
-            copied ? SWAP_SHOWN : SWAP_HIDDEN
+            copied ? SWAP_SHOWN : SWAP_HIDDEN,
           )}
         />
         <CopyIcon
           className={cn(
             SWAP_LAYER,
             "size-4",
-            copied ? SWAP_HIDDEN : SWAP_SHOWN
+            copied ? SWAP_HIDDEN : SWAP_SHOWN,
           )}
         />
       </span>

@@ -1,6 +1,7 @@
-import { Logger } from "@workspace/logger";
-import "dotenv/config";
 import path from "node:path";
+
+import "dotenv/config";
+import { Logger } from "@workspace/logger";
 import { defineCliConfig } from "sanity/cli";
 
 const logger = new Logger("SanityCLI");
@@ -15,12 +16,12 @@ const appId = process.env.SANITY_STUDIO_APP_ID || undefined;
 
 if (!projectId) {
   logger.warn(
-    "Missing or invalid SANITY_STUDIO_PROJECT_ID - some features may not work"
+    "Missing or invalid SANITY_STUDIO_PROJECT_ID - some features may not work",
   );
 }
 if (!dataset) {
   logger.warn(
-    "Missing or invalid SANITY_STUDIO_DATASET - some features may not work"
+    "Missing or invalid SANITY_STUDIO_DATASET - some features may not work",
   );
 }
 

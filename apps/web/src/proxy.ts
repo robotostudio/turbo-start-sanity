@@ -53,7 +53,7 @@ async function isDeadBlogPage(request: NextRequest): Promise<boolean> {
     const total = await client.fetch(
       queryBlogListTotal,
       { category: searchParams.get("category") ?? "" },
-      { signal: AbortSignal.timeout(2000) }
+      { signal: AbortSignal.timeout(2000) },
     );
     return page > calculateBlogPaginationMetadata(total, page).totalPages;
   } catch (error) {

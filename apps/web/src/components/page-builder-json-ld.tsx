@@ -18,7 +18,7 @@ export function PageBuilderJsonLd({
   const questions = pageBuilder.flatMap((block) => {
     if (block?._type !== "faqAccordion") return [];
     const data = faqAccordionToJsonLd(
-      stegaClean(block as PagebuilderType<"faqAccordion">)
+      stegaClean(block as PagebuilderType<"faqAccordion">),
     );
     return data?.mainEntity ?? [];
   });

@@ -35,7 +35,7 @@ function isRateLimited(ip: string) {
     if (now - (times.at(-1) ?? 0) >= WINDOW_MS) recentRequests.delete(key);
   }
   const recent = (recentRequests.get(ip) ?? []).filter(
-    (time) => now - time < WINDOW_MS
+    (time) => now - time < WINDOW_MS,
   );
   const limited = recent.length >= REQUESTS_PER_MINUTE;
   if (!limited) recent.push(now);
@@ -66,7 +66,7 @@ async function streamAnswer(
   config: AskConfig,
   question: string,
   signal: AbortSignal,
-  onText: (text: string) => void
+  onText: (text: string) => void,
 ): Promise<boolean> {
   const mcpClient = await createMCPClient({
     transport: {
@@ -127,7 +127,7 @@ export async function POST(req: NextRequest) {
         error:
           "Too many questions in a short time. Please wait a minute and try again.",
       },
-      { status: 429 }
+      { status: 429 },
     );
   }
 
@@ -135,7 +135,7 @@ export async function POST(req: NextRequest) {
   if (!question || question.length > MAX_QUESTION_LENGTH) {
     return new Response(
       `Ask a question of up to ${MAX_QUESTION_LENGTH} characters.`,
-      { status: 400 }
+      { status: 400 },
     );
   }
 
@@ -159,7 +159,7 @@ export async function POST(req: NextRequest) {
           { endpoint, token },
           question,
           req.signal,
-          send
+          send,
         );
         if (!finished) endEarly();
       } catch (error) {

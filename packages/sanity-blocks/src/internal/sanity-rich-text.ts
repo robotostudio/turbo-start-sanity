@@ -220,7 +220,7 @@ const richTextMembers = [
 ];
 
 export const portableTextMemberTypes = Object.values(
-  PORTABLE_TEXT_MEMBER_NAMES
+  PORTABLE_TEXT_MEMBER_NAMES,
 );
 
 export type PortableTextMemberType = (typeof portableTextMemberTypes)[number];
@@ -233,26 +233,26 @@ export const definePortableTextField = (
     hidden?: ConditionalProperty;
     name?: string;
     title?: string;
-  }
+  },
 ) => {
   if (memberTypes.length === 0) {
     throw new Error(
-      "definePortableTextField requires at least one member type"
+      "definePortableTextField requires at least one member type",
     );
   }
 
   const invalidMemberTypes = memberTypes.filter(
-    (type) => !portableTextMemberTypes.includes(type)
+    (type) => !portableTextMemberTypes.includes(type),
   );
   if (invalidMemberTypes.length > 0) {
     throw new Error(
-      `definePortableTextField received unsupported member types: ${invalidMemberTypes.join(", ")}`
+      `definePortableTextField received unsupported member types: ${invalidMemberTypes.join(", ")}`,
     );
   }
 
   const { description = "", hidden, name = "richText" } = options ?? {};
   const selectedMembers = richTextMembers.filter(
-    (member) => member.name && memberTypes.includes(member.name)
+    (member) => member.name && memberTypes.includes(member.name),
   );
 
   return defineField({

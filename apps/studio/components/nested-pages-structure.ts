@@ -60,7 +60,7 @@ const deduplicateDocuments = (documents: DocumentData[]): DocumentData[] => {
 // Each "/" in a slug becomes a folder level, so /a/b/c nests three deep.
 const processDocumentIntoStructure = (
   doc: DocumentData,
-  folderStructure: Record<string, FolderNode>
+  folderStructure: Record<string, FolderNode>,
 ): void => {
   if (!doc.slug) {
     return;
@@ -120,7 +120,7 @@ const processDocumentIntoStructure = (
 };
 
 const buildFolderStructure = (
-  documents: DocumentData[]
+  documents: DocumentData[],
 ): Record<string, FolderNode> => {
   const folderStructure: Record<string, FolderNode> = {};
 
@@ -143,21 +143,21 @@ const createUniqueId = (
   type: "folder" | "doc" | "main" | "single",
   parentPath: string,
   key: string,
-  depth: number
+  depth: number,
 ): string => `${type}-${parentPath}${key}-${depth}`;
 
 const createDocumentListItems = (
   S: StructureBuilder,
   documents: DocumentData[],
   schemaType: string,
-  uniqueId: string
+  uniqueId: string,
 ): ListItemBuilder[] =>
   documents.map((doc, docIndex) =>
     S.listItem()
       .id(`doc-${uniqueId}-${docIndex}`)
       .title(doc.title || "Untitled")
       .icon(File)
-      .child(S.document().documentId(doc._id).schemaType(schemaType))
+      .child(S.document().documentId(doc._id).schemaType(schemaType)),
   );
 
 // The page whose slug equals the folder path — shown as the folder's own page.
@@ -165,7 +165,7 @@ const createMainPageListItem = (
   S: StructureBuilder,
   mainPageDoc: DocumentData,
   schemaType: string,
-  uniqueId: string
+  uniqueId: string,
 ): ListItemBuilder =>
   S.listItem()
     .id(`main-${uniqueId}`)
@@ -178,7 +178,7 @@ const createFolderListItem = (
   S: StructureBuilder,
   folder: FolderNode,
   uniqueId: string,
-  listItems: SanityListItem[]
+  listItems: SanityListItem[],
 ): ListItemBuilder => {
   const pageSlug = friendlyWords();
   const pageTitle = getTitleCase(pageSlug);
@@ -205,14 +205,14 @@ const createFolderListItem = (
               ],
             },
           },
-        ])
+        ]),
     );
 };
 
 const createSingleDocumentListItem = (
   S: StructureBuilder,
   doc: DocumentData,
-  schemaType: string
+  schemaType: string,
 ): ListItemBuilder =>
   S.listItem()
     .id(`single-${doc._id}`)
@@ -229,7 +229,7 @@ type FolderProcessConfig = {
   schemaType: string;
   createListItemsFromStructure: (
     structure: Record<string, FolderNode>,
-    options?: StructureOptions
+    options?: StructureOptions,
   ) => SanityListItem[];
 };
 
@@ -264,7 +264,7 @@ const processFolderItem = (config: FolderProcessConfig): ListItemBuilder => {
   // separated by dividers only where both sides have content.
   if (otherDocs.length > 0) {
     listItems.push(
-      ...createDocumentListItems(S, otherDocs, schemaType, uniqueId)
+      ...createDocumentListItems(S, otherDocs, schemaType, uniqueId),
     );
   }
 
@@ -280,7 +280,7 @@ const processFolderItem = (config: FolderProcessConfig): ListItemBuilder => {
       listItems.push(S.divider());
     }
     listItems.push(
-      createMainPageListItem(S, mainPageDoc, schemaType, uniqueId)
+      createMainPageListItem(S, mainPageDoc, schemaType, uniqueId),
     );
   }
 
@@ -290,7 +290,7 @@ const processFolderItem = (config: FolderProcessConfig): ListItemBuilder => {
 const combineItemsWithDividers = (
   S: StructureBuilder,
   folders: ListItemBuilder[],
-  files: ListItemBuilder[]
+  files: ListItemBuilder[],
 ): SanityListItem[] => {
   const result: SanityListItem[] = [];
 
@@ -314,7 +314,7 @@ const combineItemsWithDividers = (
  */
 export const createSlugBasedStructure = (
   S: StructureBuilder,
-  schemaType: string
+  schemaType: string,
 ) => {
   if (!schemaType || typeof schemaType !== "string") {
     throw new Error("Schema type is required and must be a string");
@@ -336,7 +336,7 @@ export const createSlugBasedStructure = (
 
         const createListItemsFromStructure = (
           structure: Record<string, FolderNode>,
-          options: StructureOptions = {}
+          options: StructureOptions = {},
         ): SanityListItem[] => {
           const { depth = 0, parentPath = "" } = options;
           const folders: ListItemBuilder[] = [];
@@ -344,7 +344,7 @@ export const createSlugBasedStructure = (
 
           // Sort by path segment so folders render alphabetically
           const sortedEntries = Object.entries(structure).sort(([a], [b]) =>
-            compareAlpha(a, b)
+            compareAlpha(a, b),
           );
 
           for (const [key, folder] of sortedEntries) {
@@ -365,7 +365,7 @@ export const createSlugBasedStructure = (
                   parentPath,
                   schemaType,
                   createListItemsFromStructure,
-                })
+                }),
               );
             } else if (hasDocuments && folder.documents.length === 1) {
               looseDocs.push(folder.documents[0]);
@@ -375,7 +375,7 @@ export const createSlugBasedStructure = (
           // Loose pages sort by title (slug fallback), below the folders
           looseDocs.sort(byDocumentTitle);
           const files = looseDocs.map((doc) =>
-            createSingleDocumentListItem(S, doc, schemaType)
+            createSingleDocumentListItem(S, doc, schemaType),
           );
 
           return combineItemsWithDividers(S, folders, files);

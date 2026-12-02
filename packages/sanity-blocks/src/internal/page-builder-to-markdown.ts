@@ -4,8 +4,8 @@
 import { ctaToMarkdown } from "../cta/markdown";
 import { faqAccordionToMarkdown } from "../faq-accordion/markdown";
 import { featureCardsIconToMarkdown } from "../feature-cards-icon/markdown";
-import { heroToMarkdown } from "../hero/markdown";
 import { heroSplitToMarkdown } from "../hero-split/markdown";
+import { heroToMarkdown } from "../hero/markdown";
 import { logoCloudToMarkdown } from "../logo-cloud/markdown";
 import { richTextBlockToMarkdown } from "../rich-text-block/markdown";
 import { showcaseGridToMarkdown } from "../showcase-grid/markdown";
@@ -19,7 +19,7 @@ export type { MarkdownBlock };
 
 function blockToMarkdown(
   block: MarkdownBlock,
-  options: MarkdownOptions
+  options: MarkdownOptions,
 ): string {
   switch (block?._type) {
     case "hero":
@@ -51,7 +51,7 @@ function blockToMarkdown(
 
 export function pageBuilderToMarkdown(
   blocks: MarkdownBlock[] | null | undefined,
-  options: MarkdownOptions = {}
+  options: MarkdownOptions = {},
 ): string {
   if (!Array.isArray(blocks)) {
     return "";

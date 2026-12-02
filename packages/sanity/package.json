@@ -1,8 +1,14 @@
 {
   "name": "@workspace/sanity",
   "version": "0.0.1",
-  "type": "module",
   "private": true,
+  "type": "module",
+  "exports": {
+    "./client": "./src/client.ts",
+    "./query": "./src/query.ts",
+    "./live": "./src/live.ts",
+    "./types": "./src/sanity.types.ts"
+  },
   "scripts": {
     "check-types": "tsc --noEmit"
   },
@@ -22,11 +28,5 @@
     "next": "16.4.5",
     "sanity": "catalog:",
     "typescript": "catalog:"
-  },
-  "exports": {
-    "./client": "./src/client.ts",
-    "./query": "./src/query.ts",
-    "./live": "./src/live.ts",
-    "./types": "./src/sanity.types.ts"
   }
 }

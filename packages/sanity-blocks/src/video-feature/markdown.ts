@@ -13,12 +13,12 @@ import {
 
 export function videoFeatureToMarkdown(
   block: MarkdownBlock,
-  options: MarkdownOptions
+  options: MarkdownOptions,
 ): string {
   // `||`, not `??`: Sanity keeps "" for a cleared field, which would win.
   const still = muxVideoToMarkdown(
     block.video?.asset,
-    block.caption || block.title
+    block.caption || block.title,
   );
   const caption = block.caption?.trim();
 

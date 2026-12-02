@@ -1,7 +1,6 @@
 "use client";
 
 import "@workspace/ui/globals.css";
-
 import { Providers } from "@/components/providers";
 import { fontMono, fontSans } from "@/lib/fonts";
 

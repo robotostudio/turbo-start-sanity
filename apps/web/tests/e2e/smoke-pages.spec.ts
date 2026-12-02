@@ -55,7 +55,7 @@ test.describe("Smoke: dynamic slug pages", { tag: "@smoke" }, () => {
       }
 
       const hasContent = await page.evaluate(
-        () => document.body.innerText.trim().length > 0
+        () => document.body.innerText.trim().length > 0,
       );
       if (!hasContent) {
         failures.push({ slug, reason: "page has no visible content" });

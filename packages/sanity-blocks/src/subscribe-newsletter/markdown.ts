@@ -12,7 +12,7 @@ import {
 
 export function subscribeNewsletterToMarkdown(
   block: MarkdownBlock,
-  options: MarkdownOptions
+  options: MarkdownOptions,
 ): string {
   const { testimonial } = block;
   const attribution = [testimonial?.authorName, testimonial?.authorRole]

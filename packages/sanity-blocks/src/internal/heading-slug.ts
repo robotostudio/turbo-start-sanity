@@ -33,7 +33,7 @@ function textOf(child: unknown): string {
  * points at nothing.
  */
 export function headingChildrenToSlug(
-  children: readonly unknown[] | null | undefined
+  children: readonly unknown[] | null | undefined,
 ): string {
   if (!children) {
     return "";
@@ -71,7 +71,7 @@ export function headingTextToSlug(text: string): string {
  * a link to a repeated heading lands on that heading and not on the first.
  */
 export function getHeadingSlugs(
-  blocks: readonly HeadingBlock[] | null | undefined
+  blocks: readonly HeadingBlock[] | null | undefined,
 ): HeadingSlugs {
   const headings = (blocks ?? []).flatMap((block) => {
     if (

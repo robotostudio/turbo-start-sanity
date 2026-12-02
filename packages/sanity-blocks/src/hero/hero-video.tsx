@@ -263,7 +263,7 @@ export function HeroVideo({
   use(browser());
   const { resolvedTheme } = useTheme();
   const prefersReducedMotion = useMediaQuery(
-    "(prefers-reduced-motion: reduce)"
+    "(prefers-reduced-motion: reduce)",
   );
   // The clip that decoded a frame, not a boolean: a theme toggle mounts a
   // fresh element, so readiness expires with the source it was earned for.
@@ -283,7 +283,7 @@ export function HeroVideo({
   const shared = cn(
     BACKGROUND_CLASS,
     readyKey === sourceKey ? "opacity-100" : "opacity-0",
-    className
+    className,
   );
   const onReady = () => setReadyKey(sourceKey);
   const props = { className: shared, onReady, variant };

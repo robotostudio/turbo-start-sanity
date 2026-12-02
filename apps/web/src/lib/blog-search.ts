@@ -3,7 +3,7 @@ import { queryAllBlogDataForSearch } from "@workspace/sanity/query";
 import Fuse from "fuse.js";
 
 async function fetchSearchableBlogs(
-  perspective: DynamicFetchOptions["perspective"]
+  perspective: DynamicFetchOptions["perspective"],
 ) {
   "use cache";
   const { data } = await sanityFetch({
@@ -17,7 +17,7 @@ async function fetchSearchableBlogs(
 export async function searchBlogs(
   query: string,
   category: string,
-  perspective: DynamicFetchOptions["perspective"]
+  perspective: DynamicFetchOptions["perspective"],
 ) {
   const blogs = await fetchSearchableBlogs(perspective);
   const blogsInCategory = category

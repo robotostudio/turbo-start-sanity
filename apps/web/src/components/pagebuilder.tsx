@@ -5,8 +5,8 @@ import { env } from "@workspace/env/client";
 import { CTABlock } from "@workspace/sanity-blocks/cta/index";
 import { FaqAccordion } from "@workspace/sanity-blocks/faq-accordion/index";
 import { FeatureCardsWithIcon } from "@workspace/sanity-blocks/feature-cards-icon/index";
-import { HeroBlock } from "@workspace/sanity-blocks/hero/index";
 import { HeroSplit } from "@workspace/sanity-blocks/hero-split/index";
+import { HeroBlock } from "@workspace/sanity-blocks/hero/index";
 import { LogoCloud } from "@workspace/sanity-blocks/logo-cloud/index";
 import { RichTextBlock } from "@workspace/sanity-blocks/rich-text-block/index";
 import { ShowcaseGrid } from "@workspace/sanity-blocks/showcase-grid/index";
@@ -38,7 +38,7 @@ type SanityDataAttributeConfig = {
 function renderBlockComponent(
   block: PageBuilderBlock,
   isFirst: boolean,
-  dataSanity?: string
+  dataSanity?: string,
 ) {
   switch (block?._type) {
     case "cta":
@@ -108,7 +108,7 @@ function UnknownBlockError({
   return (
     <div
       aria-label={`Unknown block type: ${blockType}`}
-      className="flex items-center justify-center rounded-lg border-2 border-muted-foreground/20 border-dashed bg-muted p-8 text-center text-muted-foreground"
+      className="flex items-center justify-center rounded-lg border-2 border-dashed border-muted-foreground/20 bg-muted p-8 text-center text-muted-foreground"
       key={`${blockType}-${blockKey}`}
       role="alert"
     >
@@ -124,7 +124,7 @@ function UnknownBlockError({
 
 function useOptimisticPageBuilder(
   initialBlocks: PageBuilderBlock[],
-  documentId: string
+  documentId: string,
 ) {
   // biome-ignore lint/suspicious/noExplicitAny: <any is used to allow for dynamic component rendering>
   return useOptimistic<PageBuilderBlock[], any>(
@@ -144,7 +144,7 @@ function useOptimisticPageBuilder(
       // the resolved blocks. Keys with no resolved block (a just-inserted one)
       // are dropped until revalidation projects them.
       const resolved = new Map(
-        currentBlocks.map((block) => [block._key, block])
+        currentBlocks.map((block) => [block._key, block]),
       );
       const reordered: PageBuilderBlock[] = [];
       for (const raw of action.document.pageBuilder) {
@@ -154,7 +154,7 @@ function useOptimisticPageBuilder(
         }
       }
       return reordered;
-    }
+    },
   );
 }
 
@@ -178,7 +178,7 @@ function useBlockRenderer(id: string, type: string) {
       renderBlockComponent(
         block,
         index === 0,
-        isLeadingHero ? dataSanity : undefined
+        isLeadingHero ? dataSanity : undefined,
       );
 
     if (!content) {
@@ -195,7 +195,7 @@ function useBlockRenderer(id: string, type: string) {
       <div
         className={cn(
           "min-w-0",
-          isLeadingHero ? "contents" : "relative z-10 bg-background"
+          isLeadingHero ? "contents" : "relative z-10 bg-background",
         )}
         data-sanity={isLeadingHero ? undefined : dataSanity}
         key={`${block._type}-${block._key}`}

@@ -88,7 +88,7 @@ function useActiveHeading(headings: TocHeading[]) {
         : elements.findLast(
             (element) =>
               element.getBoundingClientRect().top <=
-              READING_LINE + READING_LINE_SLACK
+              READING_LINE + READING_LINE_SLACK,
           );
       setActiveSlug(current?.id ?? null);
     };
@@ -201,10 +201,10 @@ function TableOfContentAnchor({
       <a
         aria-current={isActive ? "location" : undefined}
         className={cn(
-          "block rounded-none px-2 py-1.5 text-base leading-6 outline-none tracking-[0.01em] focus-visible:[outline:2px_dotted_currentColor] focus-visible:[outline-offset:-3px]",
+          "block rounded-none px-2 py-1.5 text-base leading-6 tracking-[0.01em] outline-none focus-visible:[outline:2px_dotted_currentColor] focus-visible:[outline-offset:-3px]",
           isActive
             ? "bg-accent-green font-medium text-accent-green-foreground"
-            : "text-muted-foreground hover:text-foreground"
+            : "text-muted-foreground hover:text-foreground",
         )}
         href={href}
         id={`${idPrefix}${id}`}
@@ -332,7 +332,7 @@ function ShareOptions({
         aria-label="Copy link to clipboard"
         className={cn(
           "focus-ring-inset flex flex-col items-center justify-center gap-1 rounded-none px-3 py-1.5 text-muted-foreground transition-colors hover:text-foreground",
-          COPY_STATUS_CLASS[copyStatus]
+          COPY_STATUS_CLASS[copyStatus],
         )}
         onClick={copy}
         type="button"
@@ -342,14 +342,14 @@ function ShareOptions({
             className={cn(
               SWAP_LAYER,
               "size-4.5",
-              copied ? SWAP_SHOWN : SWAP_HIDDEN
+              copied ? SWAP_SHOWN : SWAP_HIDDEN,
             )}
           />
           <CopyIcon
             className={cn(
               SWAP_LAYER,
               "size-4.5",
-              copied ? SWAP_HIDDEN : SWAP_SHOWN
+              copied ? SWAP_HIDDEN : SWAP_SHOWN,
             )}
           />
         </span>
@@ -357,7 +357,7 @@ function ShareOptions({
           <span
             className={cn(
               SWAP_LAYER,
-              copied ? SWAP_TEXT_SHOWN : SWAP_TEXT_HIDDEN
+              copied ? SWAP_TEXT_SHOWN : SWAP_TEXT_HIDDEN,
             )}
           >
             Copied
@@ -365,7 +365,7 @@ function ShareOptions({
           <span
             className={cn(
               SWAP_LAYER,
-              copied ? SWAP_TEXT_HIDDEN : SWAP_TEXT_SHOWN
+              copied ? SWAP_TEXT_HIDDEN : SWAP_TEXT_SHOWN,
             )}
           >
             Copy
@@ -396,7 +396,7 @@ export function TableOfContent({
     <div
       className={cn(
         "bg-grid-dots p-6 text-zinc-800 dark:text-zinc-50",
-        className
+        className,
       )}
     >
       <aside
@@ -404,7 +404,7 @@ export function TableOfContent({
         className="flex flex-col gap-12 bg-background p-4"
       >
         <nav aria-labelledby="toc-heading">
-          <p className="text-foreground text-lg" id="toc-heading">
+          <p className="text-lg text-foreground" id="toc-heading">
             On this page
           </p>
           <ul className="mt-6 flex flex-col gap-2">
@@ -433,7 +433,7 @@ export function MobileTableOfContent({
 }: Readonly<TableOfContentProps>) {
   const { activeSlug, showClicked } = useActiveHeading(headings);
   const activeText = flattenHeadings(headings).find(
-    (heading) => heading.slug === activeSlug
+    (heading) => heading.slug === activeSlug,
   )?.text;
 
   if (headings.length === 0) {
@@ -443,11 +443,11 @@ export function MobileTableOfContent({
   return (
     <details
       className={cn(
-        "group disclosure bleed-x sticky top-0 z-30 border-border border-b bg-background p-2.5 text-zinc-800 lg:hidden dark:text-zinc-50",
-        className
+        "group disclosure sticky top-0 z-30 bleed-x border-b border-border bg-background p-2.5 text-zinc-800 lg:hidden dark:text-zinc-50",
+        className,
       )}
     >
-      <summary className="focus-ring-inset flex cursor-pointer list-none items-center justify-between gap-2 bg-background px-4 py-3 text-foreground text-lg [&::-webkit-details-marker]:hidden">
+      <summary className="focus-ring-inset flex cursor-pointer list-none items-center justify-between gap-2 bg-background px-4 py-3 text-lg text-foreground [&::-webkit-details-marker]:hidden">
         <span className="truncate">
           {activeText ? (
             <>

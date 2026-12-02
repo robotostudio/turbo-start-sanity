@@ -114,11 +114,11 @@ export function SubscribeNewsletter({
   // present when it actually carries content.
   const hasTestimonialContent = Boolean(
     testimonial &&
-      (testimonial.eyebrow ||
-        testimonial.authorName ||
-        testimonial.authorRole ||
-        testimonial.authorImage?.id ||
-        (Array.isArray(testimonial.quote) && testimonial.quote.length > 0))
+    (testimonial.eyebrow ||
+      testimonial.authorName ||
+      testimonial.authorRole ||
+      testimonial.authorImage?.id ||
+      (Array.isArray(testimonial.quote) && testimonial.quote.length > 0)),
   );
 
   return (
@@ -127,14 +127,14 @@ export function SubscribeNewsletter({
         <div
           className={cn(
             hasTestimonialContent &&
-              "grid items-start gap-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.35fr)] lg:items-stretch lg:gap-48"
+              "grid items-start gap-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.35fr)] lg:items-stretch lg:gap-48",
           )}
         >
           <div className="flex max-w-3xl flex-col items-start gap-8 pb-12">
             <div className="flex flex-col items-start gap-5">
               {title && (
                 <h2
-                  className="max-w-none text-balance font-normal text-4xl text-foreground leading-tight tracking-[-0.24px] sm:text-5xl"
+                  className="max-w-none text-4xl leading-tight font-normal tracking-[-0.24px] text-balance text-foreground sm:text-5xl"
                   data-inline-edit
                 >
                   {title}
@@ -142,7 +142,7 @@ export function SubscribeNewsletter({
               )}
               {subTitle && (
                 <RichText
-                  className="body-text max-w-[360px] text-muted-foreground"
+                  className="max-w-[360px] body-text text-muted-foreground"
                   richText={subTitle}
                 />
               )}
@@ -166,7 +166,7 @@ export function SubscribeNewsletter({
               </form>
               {helperText && (
                 <RichText
-                  className="text-muted-foreground text-sm leading-5 [&_a]:rounded-none [&_a]:font-medium [&_a]:text-foreground [&_a]:underline [&_a]:decoration-solid"
+                  className="text-sm leading-5 text-muted-foreground [&_a]:rounded-none [&_a]:font-medium [&_a]:text-foreground [&_a]:underline [&_a]:decoration-solid"
                   richText={helperText}
                 />
               )}

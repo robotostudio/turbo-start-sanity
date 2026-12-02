@@ -10,7 +10,7 @@ test("showcaseGridToMarkdown renders the title and description", () => {
       title: "Real sites. Real traffic.",
       description: "Every site here started from the same template.",
     },
-    {}
+    {},
   );
   expect(result).toContain("## Real sites. Real traffic.");
   expect(result).toContain("Every site here started from the same template.");
@@ -24,7 +24,7 @@ test("showcaseGridToMarkdown renders items as a linked list", () => {
         { _key: "i2", siteName: "No Link Site" },
       ],
     },
-    {}
+    {},
   );
   expect(result).toContain("- [Volvo Chile](https://volvo.cl)");
   // An item without a URL degrades to plain text, not a link.
@@ -40,7 +40,7 @@ test("showcaseGridToMarkdown links the site name and skips nameless items", () =
         { _key: "i2", url: "https://nameless.example.com" },
       ],
     },
-    {}
+    {},
   );
   expect(result).toContain("- [Roboto](https://roboto.studio)");
   expect(result).not.toContain("nameless.example.com");
@@ -59,10 +59,10 @@ test("showcaseGridToMarkdown appends the category after the link", () => {
         { _key: "i2", siteName: "Plain Site" },
       ],
     },
-    {}
+    {},
   );
   expect(result).toContain(
-    "- [Opera Group](https://opera.example.com) — Real Estate"
+    "- [Opera Group](https://opera.example.com) — Real Estate",
   );
   // An item without a category has no trailing dash.
   expect(result).toContain("- Plain Site");
@@ -82,7 +82,7 @@ test("showcaseGridToMarkdown emits no HTML or JSX tags", () => {
         },
       ],
     },
-    {}
+    {},
   );
   expect(result).not.toMatch(/<[A-Za-z]/);
 });

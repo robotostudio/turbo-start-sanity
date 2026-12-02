@@ -13,9 +13,7 @@
   "packageRules": [
     {
       "description": "Held at 7 to match the catalog: next-sanity 13 imports `unstable__adapter`, which @sanity/client 8 removed, and next build dies loading next.config.ts. Lift when next-sanity ships a v8-compatible release.",
-      "matchPackageNames": [
-        "@sanity/client"
-      ],
+      "matchPackageNames": ["@sanity/client"],
       "allowedVersions": "<8"
     }
   ]

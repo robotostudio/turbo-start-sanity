@@ -25,13 +25,13 @@ const saved = `${doc.heading} one two`;
 const heroTitle = () =>
   client.fetch<string | null>(
     `*[_id == $id][0].pageBuilder[_key == "hero"][0].title`,
-    { id: draftId }
+    { id: draftId },
   );
 
 const boldSpan = () =>
   client.fetch<{ text: string; marks: string[] } | null>(
     `*[_id == $id][0].pageBuilder[_key == "hero"][0].richText[_key == "p"][0].children[_key == "b"][0]{text, marks}`,
-    { id: draftId }
+    { id: draftId },
   );
 
 // A double-click before the text cursor marks the element armed opens the
@@ -137,7 +137,7 @@ test("Escape cancels without saving", async ({ page: studio }) => {
   // Long enough for a stray write to land before asserting there was none.
   await studio.waitForTimeout(2000);
   expect(
-    await client.fetch<string>("*[_id == $id][0]._rev", { id: draftId })
+    await client.fetch<string>("*[_id == $id][0]._rev", { id: draftId }),
   ).toBe(revBefore);
 });
 

@@ -91,7 +91,7 @@ const CONFIGS: Record<string, SlugValidationOptions> = {
           .filter(([prefix]) => slug.startsWith(prefix))
           .map(
             ([prefix, label]) =>
-              `Pages cannot use "${prefix}" prefix - reserved for ${label}`
+              `Pages cannot use "${prefix}" prefix - reserved for ${label}`,
           );
       },
     ],
@@ -133,7 +133,7 @@ function validateSegment(seg: string): SlugValidationResult {
 function validatePathStructure(
   slug: string,
   segments: string[],
-  options: SlugValidationOptions
+  options: SlugValidationOptions,
 ): string[] {
   const errors: string[] = [];
 
@@ -152,7 +152,7 @@ function validatePathStructure(
     segments.length !== options.segmentCount
   ) {
     errors.push(
-      `${options.documentType ?? "Document"} URLs must have ${options.segmentCount} segments`
+      `${options.documentType ?? "Document"} URLs must have ${options.segmentCount} segments`,
     );
   }
 
@@ -162,14 +162,14 @@ function validatePathStructure(
 /** Validate doc-type-specific rules (prefix, patterns, custom). */
 function validateDocTypeRules(
   slug: string,
-  options: SlugValidationOptions
+  options: SlugValidationOptions,
 ): string[] {
   const errors: string[] = [];
   const label = options.documentType ?? "this document type";
 
   if (options.requiredPrefix && !slug.startsWith(options.requiredPrefix)) {
     errors.push(
-      `${options.documentType ?? "Document"} URLs must start with "${options.requiredPrefix}"`
+      `${options.documentType ?? "Document"} URLs must start with "${options.requiredPrefix}"`,
     );
   }
 
@@ -188,7 +188,7 @@ function validateDocTypeRules(
 
 function validateSlug(
   slug: string | undefined | null,
-  options: SlugValidationOptions = {}
+  options: SlugValidationOptions = {},
 ): SlugValidationResult {
   if (!slug?.trim()) {
     return { errors: [SLUG_ERROR_MESSAGES.REQUIRED], warnings: [] };
@@ -221,7 +221,7 @@ export function getDocumentTypeConfig(docType: string): SlugValidationOptions {
 }
 
 export function createSlugErrorValidator(
-  options: SlugValidationOptions
+  options: SlugValidationOptions,
 ): (slug: { current?: string } | undefined) => string | true {
   return (slug) => {
     const { errors } = validateSlug(slug?.current, options);
@@ -237,7 +237,7 @@ export function createSlugErrorValidator(
  */
 export function createSlugUniqueValidator(): (
   slug: { current?: string } | undefined,
-  context: ValidationContext
+  context: ValidationContext,
 ) => Promise<string | true> {
   return async (slug, context) => {
     const current = slug?.current;
@@ -249,7 +249,7 @@ export function createSlugUniqueValidator(): (
       .getClient({ apiVersion: API_VERSION })
       .fetch<number>(
         `count(*[!(_id in [$draft, $published]) && !sanity::versionOf($published) && slug.current == $slug])`,
-        { draft: `drafts.${id}`, published: id, slug: current }
+        { draft: `drafts.${id}`, published: id, slug: current },
       );
     return taken > 0
       ? `“${current}” is already used by another document. URLs must be unique.`
@@ -258,7 +258,7 @@ export function createSlugUniqueValidator(): (
 }
 
 export function createSlugWarningValidator(
-  options: SlugValidationOptions
+  options: SlugValidationOptions,
 ): (slug: { current?: string } | undefined) => string | true {
   return (slug) => {
     const { warnings } = validateSlug(slug?.current, options);
@@ -275,7 +275,7 @@ function cleanSlug(slug: string): string {
 export function generateSlugFromTitle(
   title: string,
   documentType: string,
-  currentSlug?: string
+  currentSlug?: string,
 ): string {
   if (!title?.trim()) return "";
 

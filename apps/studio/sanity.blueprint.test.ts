@@ -13,7 +13,7 @@ const realArgv = process.argv;
 
 async function loadBlueprint(
   overrides: Record<string, string> = {},
-  argv = DEPLOY
+  argv = DEPLOY,
 ) {
   vi.resetModules();
   for (const [key, value] of Object.entries({ ...ENV, ...overrides })) {
@@ -47,7 +47,7 @@ describe("sanity.blueprint", () => {
 
   it("builds without SANITY_REVALIDATE_SECRET set", async () => {
     await expect(
-      loadBlueprint({ SANITY_REVALIDATE_SECRET: "" })
+      loadBlueprint({ SANITY_REVALIDATE_SECRET: "" }),
     ).resolves.toBeDefined();
   });
 
@@ -68,9 +68,9 @@ describe("sanity.blueprint", () => {
     "refuses to build with NEXT_PUBLIC_SITE_URL blank on %s",
     async (_command, argv) => {
       await expect(
-        loadBlueprint({ NEXT_PUBLIC_SITE_URL: "" }, argv)
+        loadBlueprint({ NEXT_PUBLIC_SITE_URL: "" }, argv),
       ).rejects.toThrow("NEXT_PUBLIC_SITE_URL");
-    }
+    },
   );
 
   it.each([
@@ -83,9 +83,9 @@ describe("sanity.blueprint", () => {
     "refuses to deploy a site URL a deployed Function cannot reach: %s",
     async (url) => {
       await expect(
-        loadBlueprint({ NEXT_PUBLIC_SITE_URL: url })
+        loadBlueprint({ NEXT_PUBLIC_SITE_URL: url }),
       ).rejects.toThrow("NEXT_PUBLIC_SITE_URL");
-    }
+    },
   );
 
   it.each([
@@ -97,7 +97,7 @@ describe("sanity.blueprint", () => {
     ],
   ])("refuses a localhost site URL on %s", async (_command, argv) => {
     await expect(
-      loadBlueprint({ NEXT_PUBLIC_SITE_URL: "http://localhost:3000" }, argv)
+      loadBlueprint({ NEXT_PUBLIC_SITE_URL: "http://localhost:3000" }, argv),
     ).rejects.toThrow("NEXT_PUBLIC_SITE_URL");
   });
 
@@ -105,21 +105,21 @@ describe("sanity.blueprint", () => {
     "refuses a site URL with a path, since the web app has no basePath: %s",
     async (url) => {
       await expect(
-        loadBlueprint({ NEXT_PUBLIC_SITE_URL: url })
+        loadBlueprint({ NEXT_PUBLIC_SITE_URL: url }),
       ).rejects.toThrow("NEXT_PUBLIC_SITE_URL");
-    }
+    },
   );
 
   it("refuses a URL without an http scheme on functions test", async () => {
     await expect(
-      loadBlueprint({ NEXT_PUBLIC_SITE_URL: "localhost:3000" }, FUNCTIONS_TEST)
+      loadBlueprint({ NEXT_PUBLIC_SITE_URL: "localhost:3000" }, FUNCTIONS_TEST),
     ).rejects.toThrow("NEXT_PUBLIC_SITE_URL");
   });
 
   it("accepts a localhost site URL outside deploy, for functions test and dev", async () => {
     const blueprint = await loadBlueprint(
       { NEXT_PUBLIC_SITE_URL: "http://localhost:3000" },
-      FUNCTIONS_TEST
+      FUNCTIONS_TEST,
     );
 
     expect(invalidateTags(blueprint)).toMatchObject({

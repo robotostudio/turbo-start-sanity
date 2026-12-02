@@ -26,8 +26,8 @@ export function Logo({
     return (
       <Link
         className={cn(
-          "focus-ring inline-block rounded-none font-semibold text-lg",
-          linkClassName
+          "focus-ring inline-block rounded-none text-lg font-semibold",
+          linkClassName,
         )}
         href="/"
       >

@@ -52,9 +52,9 @@ export function CopyMarkdownButton({
     <button
       aria-label={LABELS.idle}
       className={cn(
-        "-mr-2 focus-ring inline-flex min-h-10 items-center gap-2 px-2 uppercase font-light font-mono text-muted-foreground text-sm leading-5 tracking-[0.24px] transition-colors duration-150 ease-out hover:text-foreground motion-reduce:transition-none",
+        "focus-ring -mr-2 inline-flex min-h-10 items-center gap-2 px-2 font-mono text-sm leading-5 font-light tracking-[0.24px] text-muted-foreground uppercase transition-colors duration-150 ease-out hover:text-foreground motion-reduce:transition-none",
         COPY_STATUS_CLASS[status],
-        className
+        className,
       )}
       onClick={copy}
       type="button"
@@ -74,7 +74,7 @@ export function CopyMarkdownButton({
                 active ? SWAP_SHOWN : SWAP_HIDDEN,
                 active &&
                   s === "loading" &&
-                  "animate-spin motion-reduce:animate-none"
+                  "animate-spin motion-reduce:animate-none",
               )}
               key={s}
             />
@@ -82,7 +82,7 @@ export function CopyMarkdownButton({
         })}
       </span>
       <span className="grid text-left">
-        <span aria-hidden="true" className="col-start-1 row-start-1 invisible">
+        <span aria-hidden="true" className="invisible col-start-1 row-start-1">
           {LABELS.idle}
         </span>
         {STATUSES.map((s) => (
@@ -91,7 +91,7 @@ export function CopyMarkdownButton({
             className={cn(
               SWAP_LAYER,
               "truncate",
-              s === status ? SWAP_TEXT_SHOWN : SWAP_TEXT_HIDDEN
+              s === status ? SWAP_TEXT_SHOWN : SWAP_TEXT_HIDDEN,
             )}
             key={s}
           >

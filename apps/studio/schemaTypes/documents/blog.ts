@@ -53,12 +53,12 @@ export const blog = defineType({
         rule
           .min(140)
           .warning(
-            "The meta description should be at least 140 characters for optimal SEO visibility in search results"
+            "The meta description should be at least 140 characters for optimal SEO visibility in search results",
           ),
         rule
           .max(160)
           .warning(
-            "The meta description should not exceed 160 characters as it will be truncated in search results"
+            "The meta description should not exceed 160 characters as it will be truncated in search results",
           ),
       ],
     }),
@@ -112,7 +112,7 @@ export const blog = defineType({
       group: GROUP.MAIN_CONTENT,
       validation: (Rule) =>
         Rule.min(Rule.valueOfField("publishedAt")).error(
-          "The updated date can't be earlier than the published date"
+          "The updated date can't be earlier than the published date",
         ),
     }),
     defineField({

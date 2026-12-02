@@ -37,7 +37,7 @@ export interface HeroMediaSelection {
 const PATHS: readonly HeroMediaType[] = ["mux", "mux-mp4", "sanity"];
 
 export function mediaTypeOf(
-  variant?: HeroMediaSelection | null
+  variant?: HeroMediaSelection | null,
 ): HeroMediaType {
   const explicit = stegaClean(variant?.mediaType) as HeroMediaType;
   if (PATHS.includes(explicit)) {

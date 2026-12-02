@@ -47,7 +47,7 @@ export function BlogSearchLayout({
             "grid transition-[grid-template-rows,opacity] duration-300 ease-out in-data-filtered:hidden motion-reduce:transition-none",
             featuredOpen
               ? "grid-rows-[1fr] opacity-100"
-              : "grid-rows-[0fr] opacity-0"
+              : "grid-rows-[0fr] opacity-0",
           )}
           inert={!featuredOpen}
         >
@@ -73,7 +73,7 @@ export function BlogSearchLayout({
         <div
           className={cn(
             "grid text-foreground in-data-filtered:invisible",
-            isDeadEnd ? "lg:h-0 lg:min-h-full" : "content-start"
+            isDeadEnd ? "lg:h-0 lg:min-h-full" : "content-start",
           )}
         >
           <output className="sr-only">{searchStatus}</output>

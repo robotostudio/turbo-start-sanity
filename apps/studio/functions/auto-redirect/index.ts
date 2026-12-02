@@ -24,7 +24,7 @@ export const handler = documentEventHandler(async ({ context, event }) => {
   }
   const existingRedirect = await client.fetch(
     `*[_type == "redirect" && source.current == $beforeSlug][0]`,
-    { beforeSlug }
+    { beforeSlug },
   );
   if (existingRedirect) {
     logger.info(`Redirect already exists for source ${beforeSlug}`);
@@ -33,7 +33,7 @@ export const handler = documentEventHandler(async ({ context, event }) => {
   // A reverse redirect would bounce the two slugs forever.
   const loopRedirect = await client.fetch(
     `*[_type == "redirect" && source.current == $slug && destination.current == $beforeSlug][0]`,
-    { slug, beforeSlug }
+    { slug, beforeSlug },
   );
   if (loopRedirect) {
     logger.warn("Redirect loop detected");
@@ -44,7 +44,7 @@ export const handler = documentEventHandler(async ({ context, event }) => {
   // above already returned if one of them starts at the new slug.
   const chained: string[] = await client.fetch(
     `*[_type == "redirect" && status == "active" && destination.current == $beforeSlug]._id`,
-    { beforeSlug }
+    { beforeSlug },
   );
   const redirect = {
     _type: "redirect",
@@ -67,6 +67,6 @@ export const handler = documentEventHandler(async ({ context, event }) => {
     { create: redirect },
   ]);
   logger.info(
-    `Redirect from ${beforeSlug} to ${slug} created, ${chained.length} repointed`
+    `Redirect from ${beforeSlug} to ${slug} created, ${chained.length} repointed`,
   );
 });

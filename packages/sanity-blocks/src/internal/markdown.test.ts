@@ -97,7 +97,7 @@ test("headingToMarkdown escapes asterisks in title", () => {
 
 test("headingToMarkdown escapes angle brackets (prevents HTML injection)", () => {
   expect(headingToMarkdown("<script>alert(1)</script>", 2)).toBe(
-    "## \\<script\\>alert(1)\\</script\\>"
+    "## \\<script\\>alert(1)\\</script\\>",
   );
 });
 
@@ -112,13 +112,13 @@ test("buttonsToMarkdown returns empty for an empty array", () => {
 
 test("buttonsToMarkdown renders a valid button as a Markdown link list item", () => {
   expect(buttonsToMarkdown([{ text: "Get started", href: "/start" }])).toBe(
-    "- [Get started](/start)"
+    "- [Get started](/start)",
   );
 });
 
 test("buttonsToMarkdown renders plain text when href is '#'", () => {
   expect(buttonsToMarkdown([{ text: "Click me", href: "#" }])).toBe(
-    "- Click me"
+    "- Click me",
   );
 });
 
@@ -126,17 +126,17 @@ test("buttonsToMarkdown absolutizes internal hrefs when baseUrl is set", () => {
   expect(
     buttonsToMarkdown([{ text: "Get started", href: "/start" }], {
       baseUrl: "https://example.com",
-    })
+    }),
   ).toBe("- [Get started](https://example.com/start)");
 });
 
 test("mdLink absolutizes internal hrefs when baseUrl is set", () => {
   expect(mdLink("About", "/about", { baseUrl: "https://example.com" })).toBe(
-    "[About](https://example.com/about)"
+    "[About](https://example.com/about)",
   );
   // external href untouched
   expect(
-    mdLink("Ext", "https://other.com", { baseUrl: "https://example.com" })
+    mdLink("Ext", "https://other.com", { baseUrl: "https://example.com" }),
   ).toBe("[Ext](https://other.com)");
 });
 
@@ -156,13 +156,13 @@ test("buttonsToMarkdown filters buttons with no text and no actionable href", ()
 
 test("buttonsToMarkdown escapes markdown chars in button text", () => {
   expect(buttonsToMarkdown([{ text: "user_name [docs]", href: "/path" }])).toBe(
-    "- [user\\_name \\[docs\\]](/path)"
+    "- [user\\_name \\[docs\\]](/path)",
   );
 });
 
 test("buttonsToMarkdown wraps hrefs containing parentheses in angle brackets", () => {
   expect(buttonsToMarkdown([{ text: "See", href: "/docs/foo_(bar)" }])).toBe(
-    "- [See](</docs/foo_(bar)>)"
+    "- [See](</docs/foo_(bar)>)",
   );
 });
 
@@ -171,7 +171,7 @@ test("buttonsToMarkdown joins multiple buttons with a newline, not a blank line"
     buttonsToMarkdown([
       { text: "Primary", href: "/primary" },
       { text: "Secondary", href: "#" },
-    ])
+    ]),
   ).toBe("- [Primary](/primary)\n- Secondary");
 });
 
@@ -201,14 +201,14 @@ test("imageToMarkdown falls back to caption when alt is empty and there is no re
 test("imageToMarkdown emits image markdown when resolver returns a URL", () => {
   const img: MarkdownImage = { id: "abc123", alt: "A photo" };
   expect(imageToMarkdown(img, { resolveImageUrl })).toBe(
-    "![A photo](https://cdn.example.com/abc123.webp)"
+    "![A photo](https://cdn.example.com/abc123.webp)",
   );
 });
 
 test("imageToMarkdown escapes square brackets in alt text", () => {
   const img: MarkdownImage = { id: "abc123", alt: "A [diagram]" };
   expect(imageToMarkdown(img, { resolveImageUrl })).toBe(
-    "![A \\[diagram\\]](https://cdn.example.com/abc123.webp)"
+    "![A \\[diagram\\]](https://cdn.example.com/abc123.webp)",
   );
 });
 
@@ -220,14 +220,14 @@ test("imageToMarkdown escapes markdown chars in fallback alt text", () => {
 test("imageToMarkdown falls back to text when resolver returns null", () => {
   const img: MarkdownImage = { id: "abc123", alt: "Fallback" };
   expect(imageToMarkdown(img, { resolveImageUrl: () => null })).toBe(
-    "Fallback"
+    "Fallback",
   );
 });
 
 test("imageToMarkdown falls back to text when resolver returns undefined", () => {
   const img: MarkdownImage = { id: "abc123", alt: "Fallback" };
   expect(imageToMarkdown(img, { resolveImageUrl: () => undefined })).toBe(
-    "Fallback"
+    "Fallback",
   );
 });
 
@@ -236,7 +236,7 @@ test("imageToMarkdown wraps image URLs with spaces in angle brackets", () => {
   expect(
     imageToMarkdown(img, {
       resolveImageUrl: () => "https://cdn.example.com/my file.webp",
-    })
+    }),
   ).toBe("![Photo](<https://cdn.example.com/my file.webp>)");
 });
 
@@ -252,7 +252,7 @@ test("imageToMarkdown appends caption as italic paragraph when caption differs f
     caption: "Figure 1",
   };
   expect(imageToMarkdown(img, { resolveImageUrl })).toBe(
-    "![A diagram](https://cdn.example.com/abc123.webp)\n\n_Figure 1_"
+    "![A diagram](https://cdn.example.com/abc123.webp)\n\n_Figure 1_",
   );
 });
 
@@ -263,7 +263,7 @@ test("imageToMarkdown does not append caption when caption equals alt", () => {
     caption: "Same text",
   };
   expect(imageToMarkdown(img, { resolveImageUrl })).toBe(
-    "![Same text](https://cdn.example.com/abc123.webp)"
+    "![Same text](https://cdn.example.com/abc123.webp)",
   );
 });
 
@@ -274,7 +274,7 @@ test("imageToMarkdown escapes markdown chars in caption", () => {
     caption: "_Caption_",
   };
   expect(imageToMarkdown(img, { resolveImageUrl })).toBe(
-    "![Photo](https://cdn.example.com/abc123.webp)\n\n_\\_Caption\\__"
+    "![Photo](https://cdn.example.com/abc123.webp)\n\n_\\_Caption\\__",
   );
 });
 
@@ -300,7 +300,7 @@ test("mdLink returns escaped plain text for empty-string href", () => {
 
 test("mdLink escapes markdown metacharacters in the label", () => {
   expect(mdLink("user_name [tag]", "/path")).toBe(
-    "[user\\_name \\[tag\\]](/path)"
+    "[user\\_name \\[tag\\]](/path)",
   );
 });
 

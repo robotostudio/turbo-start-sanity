@@ -8,7 +8,7 @@ import {
 const projectId = process.env.SANITY_STUDIO_PROJECT_ID;
 if (!projectId) {
   throw new Error(
-    "SANITY_STUDIO_PROJECT_ID must be set to deploy the blueprint"
+    "SANITY_STUDIO_PROJECT_ID must be set to deploy the blueprint",
   );
 }
 const dataset = process.env.SANITY_STUDIO_DATASET ?? "production";
@@ -41,14 +41,14 @@ function siteUrl(): string {
     (url.protocol !== "https:" || LOCAL_HOSTS.has(url.hostname))
   ) {
     throw new Error(
-      "NEXT_PUBLIC_SITE_URL must be the deployed https web URL; localhost works only for `functions test` and `functions dev`"
+      "NEXT_PUBLIC_SITE_URL must be the deployed https web URL; localhost works only for `functions test` and `functions dev`",
     );
   }
   // The web app has no basePath, so a path here would make the Function POST
   // to <path>/api and 404. The origin also drops a bare trailing slash.
   if (url.pathname !== "/") {
     throw new Error(
-      "NEXT_PUBLIC_SITE_URL must be the site root, with no path: the web app has no basePath"
+      "NEXT_PUBLIC_SITE_URL must be the site root, with no path: the web app has no basePath",
     );
   }
   return url.origin;

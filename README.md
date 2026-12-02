@@ -97,28 +97,28 @@ cp apps/studio/.env.example apps/studio/.env
 `apps/web/.env` — validated by `@workspace/env`, so the app refuses to start if
 a required value is missing:
 
-| Variable | Required | Notes |
-| --- | --- | --- |
-| `NEXT_PUBLIC_SANITY_PROJECT_ID` | yes | From sanity.io/manage |
-| `NEXT_PUBLIC_SANITY_DATASET` | yes | Usually `production` |
-| `NEXT_PUBLIC_SANITY_API_VERSION` | no | Defaults to today's UTC date if unset |
-| `NEXT_PUBLIC_SANITY_STUDIO_URL` | yes | `http://localhost:3333` locally |
-| `SANITY_API_READ_TOKEN` | yes | Viewer token — drafts, live preview, Visual Editing |
-| `SANITY_API_WRITE_TOKEN` | yes | Editor token. Validation requires it even though no runtime code reads it yet, so it must be set for `pnpm dev` and `pnpm build` to start |
-| `SANITY_REVALIDATE_SECRET` | no | Shared secret for the `/api/revalidate-sync-tags` webhook. The route rejects all requests while unset |
+| Variable                         | Required | Notes                                                                                                                                     |
+| -------------------------------- | -------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| `NEXT_PUBLIC_SANITY_PROJECT_ID`  | yes      | From sanity.io/manage                                                                                                                     |
+| `NEXT_PUBLIC_SANITY_DATASET`     | yes      | Usually `production`                                                                                                                      |
+| `NEXT_PUBLIC_SANITY_API_VERSION` | no       | Defaults to today's UTC date if unset                                                                                                     |
+| `NEXT_PUBLIC_SANITY_STUDIO_URL`  | yes      | `http://localhost:3333` locally                                                                                                           |
+| `SANITY_API_READ_TOKEN`          | yes      | Viewer token — drafts, live preview, Visual Editing                                                                                       |
+| `SANITY_API_WRITE_TOKEN`         | yes      | Editor token. Validation requires it even though no runtime code reads it yet, so it must be set for `pnpm dev` and `pnpm build` to start |
+| `SANITY_REVALIDATE_SECRET`       | no       | Shared secret for the `/api/revalidate-sync-tags` webhook. The route rejects all requests while unset                                     |
 
 `apps/studio/.env` — read via plain `process.env`, no schema validation:
 
-| Variable | Required | Notes |
-| --- | --- | --- |
-| `SANITY_STUDIO_PROJECT_ID` | yes | Same project ID as the web app |
-| `SANITY_STUDIO_DATASET` | yes | Same dataset as the web app |
-| `SANITY_STUDIO_TITLE` | no | Studio display name |
-| `SANITY_STUDIO_API_VERSION` | no | Defaults to today's UTC date if unset |
-| `SANITY_STUDIO_PRESENTATION_URL` | non-dev | The deployed web URL. Only `NODE_ENV=development` gets the `http://localhost:3000` default; anything else (production, `test`, unset) throws when this is missing |
-| `SANITY_STUDIO_APP_ID` | no | Empty until your first `sanity deploy` returns one — see [Deploying](#sanity-studio) |
-| `NEXT_PUBLIC_SITE_URL` | blueprint | Web root URL (no path; the web app has no basePath) passed to the `invalidate-tags` Sanity Function. Every `sanity blueprints` and `sanity functions` command needs it, as the deployed `https` URL; only `functions test` and `functions dev` accept `localhost`. The Studio UI never reads it |
-| `SANITY_REVALIDATE_SECRET` | no | Never deployed from `.env`: set it on the deployed Function with `sanity functions env add` (see "Deploying the blueprint"). Must match the web app's value |
+| Variable                         | Required  | Notes                                                                                                                                                                                                                                                                                           |
+| -------------------------------- | --------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `SANITY_STUDIO_PROJECT_ID`       | yes       | Same project ID as the web app                                                                                                                                                                                                                                                                  |
+| `SANITY_STUDIO_DATASET`          | yes       | Same dataset as the web app                                                                                                                                                                                                                                                                     |
+| `SANITY_STUDIO_TITLE`            | no        | Studio display name                                                                                                                                                                                                                                                                             |
+| `SANITY_STUDIO_API_VERSION`      | no        | Defaults to today's UTC date if unset                                                                                                                                                                                                                                                           |
+| `SANITY_STUDIO_PRESENTATION_URL` | non-dev   | The deployed web URL. Only `NODE_ENV=development` gets the `http://localhost:3000` default; anything else (production, `test`, unset) throws when this is missing                                                                                                                               |
+| `SANITY_STUDIO_APP_ID`           | no        | Empty until your first `sanity deploy` returns one — see [Deploying](#sanity-studio)                                                                                                                                                                                                            |
+| `NEXT_PUBLIC_SITE_URL`           | blueprint | Web root URL (no path; the web app has no basePath) passed to the `invalidate-tags` Sanity Function. Every `sanity blueprints` and `sanity functions` command needs it, as the deployed `https` URL; only `functions test` and `functions dev` accept `localhost`. The Studio UI never reads it |
+| `SANITY_REVALIDATE_SECRET`       | no        | Never deployed from `.env`: set it on the deployed Function with `sanity functions env add` (see "Deploying the blueprint"). Must match the web app's value                                                                                                                                     |
 
 Notes:
 
@@ -187,15 +187,15 @@ pnpm --filter web test:e2e:presentation   # Studio → website loop, see Tests
 `pnpm --filter web test:e2e:presentation` drives a real Studio against a
 production build of the site. Run it before a demo. It covers:
 
-| Area | Checks |
-| --- | --- |
-| Pages | Draft renders in Presentation, 404s publicly, publishes, deletes |
-| Live updates | An open tab updates without a reload |
-| Releases | A release previews and publishes |
-| Singletons | Navbar, footer and settings reach every route |
-| Slugs | Nested pages, rename, unpublish, sitemap |
-| Blocks | Every page-builder block renders and serializes to Markdown |
-| Guardrails | Validation, SEO/noindex, the revalidate webhook |
+| Area         | Checks                                                           |
+| ------------ | ---------------------------------------------------------------- |
+| Pages        | Draft renders in Presentation, 404s publicly, publishes, deletes |
+| Live updates | An open tab updates without a reload                             |
+| Releases     | A release previews and publishes                                 |
+| Singletons   | Navbar, footer and settings reach every route                    |
+| Slugs        | Nested pages, rename, unpublish, sitemap                         |
+| Blocks       | Every page-builder block renders and serializes to Markdown      |
+| Guardrails   | Validation, SEO/noindex, the revalidate webhook                  |
 
 It needs ports 3000 and 3333 free, and `SANITY_E2E_SESSION_TOKEN` — an
 Editor-role token, though `SANITY_API_WRITE_TOKEN` works locally. The Releases
@@ -247,7 +247,7 @@ for adding a new page-builder block.
 
 ## Documenting your routes
 
-The Studio tells editors what fields exist, not what any document *does* or which
+The Studio tells editors what fields exist, not what any document _does_ or which
 URL it ends up at. [`sanity-plugin-md-notes`](https://www.npmjs.com/package/sanity-plugin-md-notes)
 fixes that: drop a `<schemaName>.help.md` next to a schema and editors get a Help
 panel inside the Studio, rendered from your markdown.
@@ -435,10 +435,10 @@ To use that workflow, configure these GitHub repository secrets:
 `apps/studio/sanity.blueprint.ts` declares two Sanity Functions. Neither runs
 until you deploy the blueprint, and `deploy-sanity.yml` does not deploy it.
 
-| Function | Runs on | Does |
-| --- | --- | --- |
-| `invalidate-tags` | Every sync-tag invalidation in this dataset | POSTs the tags to the web app's `/api/revalidate-sync-tags`, so published edits show up without a rebuild |
-| `auto-redirect` | Publishing a `page` or `blog` whose slug changed | Writes a `redirect` from the old slug to the new one, and repoints redirects that ended at the old slug |
+| Function          | Runs on                                          | Does                                                                                                      |
+| ----------------- | ------------------------------------------------ | --------------------------------------------------------------------------------------------------------- |
+| `invalidate-tags` | Every sync-tag invalidation in this dataset      | POSTs the tags to the web app's `/api/revalidate-sync-tags`, so published edits show up without a rebuild |
+| `auto-redirect`   | Publishing a `page` or `blog` whose slug changed | Writes a `redirect` from the old slug to the new one, and repoints redirects that ended at the old slug   |
 
 Deploy from `apps/studio`, with `NEXT_PUBLIC_SITE_URL` set to the deployed
 `https` web root (no path) in `apps/studio/.env` (or your shell), then give

@@ -9,7 +9,7 @@ type JsonLdAnswer = { "@type": string; text: unknown };
 
 const block = (
   _type: string,
-  children: Array<{ _type: string; text?: string }>
+  children: Array<{ _type: string; text?: string }>,
 ) => ({ _type, children });
 
 const span = (text: string) => ({ _type: "span", text });
@@ -24,7 +24,7 @@ const category = (faqs: FaqLike[]) => [
 ];
 
 function questions(
-  result: ReturnType<typeof faqAccordionToJsonLd>
+  result: ReturnType<typeof faqAccordionToJsonLd>,
 ): JsonLdQuestion[] {
   return result?.mainEntity as unknown as JsonLdQuestion[];
 }
@@ -43,7 +43,7 @@ test("returns null when no faq has both title and richText", () => {
         { title: "Q?", richText: null },
         { richText: [block("block", [span("no title")])] },
       ]),
-    })
+    }),
   ).toBeNull();
 });
 

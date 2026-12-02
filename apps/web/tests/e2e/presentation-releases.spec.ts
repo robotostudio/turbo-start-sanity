@@ -48,7 +48,7 @@ const hero = (title: string) => ({ _type: "hero", _key: "hero", title });
 const findRelease = () =>
   releaseClient.fetch<ReleaseRef | null>(
     "releases::all()[metadata.title == $title][0]{name, state}",
-    { title: releaseTitle }
+    { title: releaseTitle },
   );
 
 // A live update must land without a navigation; a reload would wipe the stamp.
@@ -78,16 +78,16 @@ test.beforeAll(async () => {
 test.afterAll(async () => {
   const releases = await releaseClient.fetch<ReleaseRef[]>(
     "releases::all()[string::startsWith(metadata.title, $prefix)]{name, state}",
-    { prefix: `e2e-${runId}-` }
+    { prefix: `e2e-${runId}-` },
   );
   // Settled, not a loop: one release that refuses to go must not take the
   // others' deletes with it.
   const results = await Promise.allSettled(releases.map(deleteRelease));
   const failed = results.flatMap((result) =>
-    result.status === "rejected" ? [String(result.reason)] : []
+    result.status === "rejected" ? [String(result.reason)] : [],
   );
   expect(failed, "release cleanup failed — delete these in the Studio").toEqual(
-    []
+    [],
   );
 });
 
@@ -136,11 +136,11 @@ test("release: created in the Studio, page version added to it", async ({
   await expect
     .poll(
       soft(() =>
-        releaseClient.getDocument(`versions.${releaseId}.${pageDoc.id}`)
+        releaseClient.getDocument(`versions.${releaseId}.${pageDoc.id}`),
       ),
       {
         timeout: SYNC_TIMEOUT,
-      }
+      },
     )
     .toBeTruthy();
 });
@@ -150,15 +150,15 @@ test("Presentation: the navbar perspective menu switches the preview between rel
 }) => {
   test.skip(
     !SUPPORTS_RELEASES,
-    `the web app is pinned to NEXT_PUBLIC_SANITY_API_VERSION=${appApiVersion}, which rejects a release perspective; unset it or use >= 2025-02-19`
+    `the web app is pinned to NEXT_PUBLIC_SANITY_API_VERSION=${appApiVersion}, which rejects a release perspective; unset it or use >= 2025-02-19`,
   );
   await studio.goto(
-    `${STUDIO_URL}/presentation/page/${pageDoc.id}?preview=${pageDoc.slug}`
+    `${STUDIO_URL}/presentation/page/${pageDoc.id}?preview=${pageDoc.slug}`,
   );
   const preview = studio.frameLocator("iframe");
   // Presentation text carries stega characters, so no `exact` in the iframe.
   await expect(
-    preview.getByRole("heading", { level: 1, name: pageDoc.heading })
+    preview.getByRole("heading", { level: 1, name: pageDoc.heading }),
   ).toBeVisible({ timeout: 90_000 });
 
   // Pin the release: Presentation posts the perspective to the iframe, the
@@ -168,20 +168,20 @@ test("Presentation: the navbar perspective menu switches the preview between rel
   await expect(releaseOption).toBeVisible({ timeout: SYNC_TIMEOUT });
   await releaseOption.click();
   await expect(
-    preview.getByRole("heading", { level: 1, name: pageDoc.releaseHeading })
+    preview.getByRole("heading", { level: 1, name: pageDoc.releaseHeading }),
   ).toBeVisible({ timeout: SYNC_TIMEOUT });
   await expect(
-    preview.getByRole("heading", { level: 1, name: pageDoc.heading })
+    preview.getByRole("heading", { level: 1, name: pageDoc.heading }),
   ).toBeHidden();
 
   // Back to published: the release version disappears from the preview.
   await studio.getByTestId("global-perspective-menu-button").click();
   await studio.getByTestId("release-published").click();
   await expect(
-    preview.getByRole("heading", { level: 1, name: pageDoc.heading })
+    preview.getByRole("heading", { level: 1, name: pageDoc.heading }),
   ).toBeVisible({ timeout: SYNC_TIMEOUT });
   await expect(
-    preview.getByRole("heading", { level: 1, name: pageDoc.releaseHeading })
+    preview.getByRole("heading", { level: 1, name: pageDoc.releaseHeading }),
   ).toBeHidden();
 });
 
@@ -211,7 +211,7 @@ test("publish release: fresh visitors see the new heading, an open tab updates l
       level: 1,
       name: pageDoc.heading,
       exact: true,
-    })
+    }),
   ).toBeVisible();
   await stamp(publicTab);
 
@@ -219,7 +219,7 @@ test("publish release: fresh visitors see the new heading, an open tab updates l
   await expect
     .poll(
       soft(async () => (await findRelease())?.state),
-      { timeout: SYNC_TIMEOUT }
+      { timeout: SYNC_TIMEOUT },
     )
     .toBe("published");
 
@@ -228,7 +228,7 @@ test("publish release: fresh visitors see the new heading, an open tab updates l
       level: 1,
       name: pageDoc.releaseHeading,
       exact: true,
-    })
+    }),
   ).toBeVisible({ timeout: SYNC_TIMEOUT });
   await expectStamped(publicTab);
 
@@ -239,7 +239,7 @@ test("publish release: fresh visitors see the new heading, an open tab updates l
       level: 1,
       name: pageDoc.releaseHeading,
       exact: true,
-    })
+    }),
   ).toBeVisible();
   await fresh.context().close();
 
@@ -248,7 +248,7 @@ test("publish release: fresh visitors see the new heading, an open tab updates l
       soft(async () => (await request.get(`${pageDoc.slug}.md`)).text()),
       {
         timeout: SYNC_TIMEOUT,
-      }
+      },
     )
     .toContain(pageDoc.releaseHeading);
   await visitor.close();

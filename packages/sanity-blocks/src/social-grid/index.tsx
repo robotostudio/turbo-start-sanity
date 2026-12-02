@@ -75,29 +75,29 @@ function SocialCard({ social }: Readonly<{ social: SocialGridItem }>) {
   );
 
   const card = (
-    <div className="group relative min-h-[260px] overflow-hidden text-foreground transition-colors hover:bg-accent-green sm:min-h-0 sm:aspect-[360/248]">
+    <div className="group relative min-h-[260px] overflow-hidden text-foreground transition-colors hover:bg-accent-green sm:aspect-[360/248] sm:min-h-0">
       <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
         <span className="relative flex size-[100px] items-center justify-center bg-background text-foreground transition-colors duration-200 group-hover:bg-black group-hover:text-white">
           <span
             aria-hidden="true"
-            className="-top-3 -left-3 absolute size-2 border-accent-green-foreground border-r border-b opacity-0 transition-opacity duration-200 group-hover:opacity-100"
+            className="absolute -top-3 -left-3 size-2 border-r border-b border-accent-green-foreground opacity-0 transition-opacity duration-200 group-hover:opacity-100"
           />
           <span
             aria-hidden="true"
-            className="-top-3 -right-3 absolute size-2 border-accent-green-foreground border-b border-l opacity-0 transition-opacity duration-200 group-hover:opacity-100"
+            className="absolute -top-3 -right-3 size-2 border-b border-l border-accent-green-foreground opacity-0 transition-opacity duration-200 group-hover:opacity-100"
           />
           <span
             aria-hidden="true"
-            className="-bottom-3 -left-3 absolute size-2 border-accent-green-foreground border-t border-r opacity-0 transition-opacity duration-200 group-hover:opacity-100"
+            className="absolute -bottom-3 -left-3 size-2 border-t border-r border-accent-green-foreground opacity-0 transition-opacity duration-200 group-hover:opacity-100"
           />
           <span
             aria-hidden="true"
-            className="-right-3 -bottom-3 absolute size-2 border-accent-green-foreground border-t border-l opacity-0 transition-opacity duration-200 group-hover:opacity-100"
+            className="absolute -right-3 -bottom-3 size-2 border-t border-l border-accent-green-foreground opacity-0 transition-opacity duration-200 group-hover:opacity-100"
           />
           {media}
         </span>
       </div>
-      <span className="absolute bottom-2 left-2 flex max-w-[calc(100%-1rem)] items-center bg-background px-[5px] py-[4px] font-light sm:py-[2.5px] font-mono text-foreground text-sm uppercase leading-none transition-colors duration-200 group-hover:bg-black group-hover:text-white dark:group-hover:bg-background dark:group-hover:text-foreground">
+      <span className="absolute bottom-2 left-2 flex max-w-[calc(100%-1rem)] items-center bg-background px-[5px] py-[4px] font-mono text-sm leading-none font-light text-foreground uppercase transition-colors duration-200 group-hover:bg-black group-hover:text-white sm:py-[2.5px] dark:group-hover:bg-background dark:group-hover:text-foreground">
         <span className="min-w-0 truncate">{displayLabel}</span>
         {href ? (
           <ArrowRight
@@ -140,12 +140,12 @@ export function SocialGrid({
       <div className="container">
         <BlockHeader eyebrow={eyebrow} title={title}>
           {subtitle ? (
-            <p className="body-text max-w-xl text-muted-foreground">
+            <p className="max-w-xl body-text text-muted-foreground">
               {subtitle}
             </p>
           ) : null}
         </BlockHeader>
-        <div className="bleed-x mt-12 grid grid-cols-1 bg-grid-dots bg-background bg-size-[5.7px_6px] text-zinc-800 sm:grid-cols-2 md:mt-16 lg:grid-cols-4 dark:text-zinc-50">
+        <div className="bleed-x mt-12 grid grid-cols-1 bg-background bg-grid-dots bg-size-[5.7px_6px] text-zinc-800 sm:grid-cols-2 md:mt-16 lg:grid-cols-4 dark:text-zinc-50">
           {socials.map((social) => (
             <SocialCard key={social._key} social={social} />
           ))}

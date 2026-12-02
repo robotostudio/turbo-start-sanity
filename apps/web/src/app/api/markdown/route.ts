@@ -88,7 +88,7 @@ type BlogIndexQuery = {
  */
 async function buildBlogIndexPageMarkdown(
   query: BlogIndexQuery,
-  options: DynamicFetchOptions
+  options: DynamicFetchOptions,
 ): Promise<string | null> {
   const currentPage = parseBlogPageParam(query.page);
   if (currentPage === null) {
@@ -106,7 +106,7 @@ async function buildBlogIndexPageMarkdown(
 
   const { totalPages } = calculateBlogPaginationMetadata(
     data.total,
-    currentPage
+    currentPage,
   );
   // Past the last page is a dead URL, not an empty document. `totalPages`
   // floors at 1, so page 1 of an empty category still renders.
@@ -123,7 +123,7 @@ async function buildBlogIndexPageMarkdown(
 
 async function buildBlogIndexMarkdown(
   query: BlogIndexQuery,
-  options: DynamicFetchOptions
+  options: DynamicFetchOptions,
 ): Promise<string | null> {
   // Bare `/blog.md` is the whole corpus in one document, so LLM consumers get
   // every post in a single fetch; `page`/`category` request a slice instead.
@@ -140,7 +140,7 @@ async function buildBlogIndexMarkdown(
   return index
     ? blogIndexToMarkdown(
         index as MarkdownDocument,
-        (posts as MarkdownBlogListItem[] | null) ?? []
+        (posts as MarkdownBlogListItem[] | null) ?? [],
       )
     : null;
 }
@@ -148,7 +148,7 @@ async function buildBlogIndexMarkdown(
 async function buildMarkdown(
   path: string,
   query: BlogIndexQuery,
-  options: DynamicFetchOptions
+  options: DynamicFetchOptions,
 ): Promise<string | null> {
   const segments = path.split("/").filter(Boolean);
 
@@ -170,7 +170,7 @@ async function buildMarkdown(
 }
 
 async function findRedirect(
-  path: string
+  path: string,
 ): Promise<{ destination: string; permanent: boolean } | null> {
   const data = await fetchRedirects();
   const match = (data ?? []).find((redirect) => redirect.source === path);
@@ -194,7 +194,7 @@ async function resolveFetchOptions(): Promise<DynamicFetchOptions> {
 function readForwarded(
   request: Request,
   url: URL,
-  name: string
+  name: string,
 ): string | null {
   const header = request.headers.get(`x-markdown-${name}`);
   if (header === null) {
@@ -225,7 +225,7 @@ function representationOf(path: string, query: BlogIndexQuery): string {
 export async function GET(request: Request): Promise<Response> {
   const url = new URL(request.url);
   const path = normalizeMarkdownPath(
-    readForwarded(request, url, "path") ?? "/"
+    readForwarded(request, url, "path") ?? "/",
   );
   const query: BlogIndexQuery = {
     page: readForwarded(request, url, "page"),

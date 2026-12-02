@@ -17,7 +17,7 @@ function extractPlainText(richText: RichTextBlock[]): string {
       (block.children ?? [])
         .filter((child) => child._type === "span")
         .map((child) => child.text ?? "")
-        .join("")
+        .join(""),
     )
     .join(" ")
     .trim();
@@ -33,30 +33,28 @@ function extractPlainText(richText: RichTextBlock[]): string {
  * (page-builder-json-ld.tsx) owns the cleaning.
  */
 export function faqAccordionToJsonLd(
-  block: FaqAccordionInput
+  block: FaqAccordionInput,
 ): WithContext<FAQPage> | null {
   // Serialize every question across all categories (that's what the UI shows).
   const sourceFaqs = (block.categories ?? []).flatMap(
-    (category) => category?.faqs ?? []
+    (category) => category?.faqs ?? [],
   );
   const validFaqs = sourceFaqs.filter(
     (faq): faq is FaqInput & { title: string; richText: RichTextBlock[] } =>
-      Boolean(faq.title && faq.richText)
+      Boolean(faq.title && faq.richText),
   );
   if (!validFaqs.length) return null;
 
   return {
     "@context": "https://schema.org",
     "@type": "FAQPage",
-    mainEntity: validFaqs.map(
-      (faq): Question => ({
-        "@type": "Question",
-        name: faq.title,
-        acceptedAnswer: {
-          "@type": "Answer",
-          text: extractPlainText(faq.richText),
-        } as Answer,
-      })
-    ),
+    mainEntity: validFaqs.map((faq): Question => ({
+      "@type": "Question",
+      name: faq.title,
+      acceptedAnswer: {
+        "@type": "Answer",
+        text: extractPlainText(faq.richText),
+      } as Answer,
+    })),
   };
 }

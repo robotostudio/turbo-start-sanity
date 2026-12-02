@@ -68,7 +68,7 @@ describe("getGithubStars when GitHub fails", () => {
       {
         repo: "fail/logged",
         status: 403,
-      }
+      },
     );
     expect(JSON.stringify(warn.mock.calls)).not.toContain("secret body");
   });
@@ -79,7 +79,7 @@ describe("getGithubStars when GitHub fails", () => {
     await getGithubStars("https://github.com/fail/thrown");
     expect(warn).toHaveBeenCalledWith(
       expect.stringContaining("request threw"),
-      { repo: "fail/thrown", error: "TypeError" }
+      { repo: "fail/thrown", error: "TypeError" },
     );
   });
 

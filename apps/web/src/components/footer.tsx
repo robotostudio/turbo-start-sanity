@@ -1,14 +1,4 @@
 import {
-  type DynamicFetchOptions,
-  getDynamicFetchOptions,
-  sanityFetch,
-} from "@workspace/sanity/live";
-import { queryFooterData } from "@workspace/sanity/query";
-import type {
-  QueryFooterDataResult,
-  QueryGlobalSeoSettingsResult,
-} from "@workspace/sanity/types";
-import {
   FacebookIcon,
   InstagramBrandIcon,
   LinkedinBrandIcon,
@@ -18,6 +8,16 @@ import {
 } from "@workspace/sanity-blocks/internal/icons";
 import { normalizedLogoHeight } from "@workspace/sanity-blocks/internal/logo-height";
 import { SanityImage } from "@workspace/sanity-blocks/internal/sanity-image";
+import {
+  type DynamicFetchOptions,
+  getDynamicFetchOptions,
+  sanityFetch,
+} from "@workspace/sanity/live";
+import { queryFooterData } from "@workspace/sanity/query";
+import type {
+  QueryFooterDataResult,
+  QueryGlobalSeoSettingsResult,
+} from "@workspace/sanity/types";
 import Link from "next/link";
 import { type CSSProperties, Fragment } from "react";
 
@@ -119,7 +119,7 @@ function SystemsOperationalPill() {
         aria-hidden="true"
         className="size-2 shrink-0 rounded-full bg-accent-green"
       />
-      <span className="font-mono text-accent-green text-xs uppercase leading-5 tracking-[0.3px]">
+      <span className="font-mono text-xs leading-5 tracking-[0.3px] text-accent-green uppercase">
         All systems operational
       </span>
     </div>
@@ -128,14 +128,14 @@ function SystemsOperationalPill() {
 
 function FooterTopBar() {
   return (
-    <div className="w-full shrink-0 bg-background [background-image:radial-gradient(circle,var(--color-zinc-500)_0.8px,transparent_1.3px)] [background-position:top] [background-repeat:repeat-x] [background-size:6.7px_1.4px]">
+    <div className="w-full shrink-0 bg-background [background-image:radial-gradient(circle,var(--color-zinc-500)_0.8px,transparent_1.3px)] [background-size:6.7px_1.4px] [background-position:top] [background-repeat:repeat-x]">
       <div className="container flex items-center justify-center py-4 sm:grid sm:grid-cols-3 sm:gap-4">
         <div className="flex items-center gap-2">
           <span
             aria-hidden="true"
             className="size-2 shrink-0 rounded-[1px] bg-accent-green"
           />
-          <p className="whitespace-nowrap font-light font-mono text-muted-foreground text-sm uppercase leading-5 tracking-[0.28px]">
+          <p className="font-mono text-sm leading-5 font-light tracking-[0.28px] whitespace-nowrap text-muted-foreground uppercase">
             <span>Engine: </span>
             <span className="text-muted-foreground dark:text-accent-green">
               Turbo Start
@@ -146,12 +146,12 @@ function FooterTopBar() {
           </p>
         </div>
         <div className="hidden items-center justify-center md:flex">
-          <p className="whitespace-nowrap font-light font-mono text-muted-foreground text-sm uppercase leading-5 tracking-[0.28px]">
+          <p className="font-mono text-sm leading-5 font-light tracking-[0.28px] whitespace-nowrap text-muted-foreground uppercase">
             [ Nitro: Armed ]
           </p>
         </div>
         <div className="hidden items-center justify-end sm:flex">
-          <p className="whitespace-nowrap font-light font-mono text-muted-foreground text-sm uppercase leading-5 tracking-[0.28px]">
+          <p className="font-mono text-sm leading-5 font-light tracking-[0.28px] whitespace-nowrap text-muted-foreground uppercase">
             [ Ready to Rip ]
           </p>
         </div>
@@ -241,7 +241,7 @@ function Footer({ data, settingsData }: Readonly<FooterProps>) {
                 />
               </span>
               {subtitle && (
-                <p className="text-accent-green-foreground/70 text-sm leading-5 tracking-[0.24px]">
+                <p className="text-sm leading-5 tracking-[0.24px] text-accent-green-foreground/70">
                   {subtitle}
                 </p>
               )}
@@ -255,17 +255,17 @@ function Footer({ data, settingsData }: Readonly<FooterProps>) {
             <div className="grid w-full grid-cols-2 gap-x-8 gap-y-10 sm:grid-cols-4 sm:gap-14 lg:w-auto">
               {columns.map((column, index) => (
                 <div key={`column-${column?._key}-${index}`}>
-                  <h3 className="mb-2 font-light font-mono text-accent-green-foreground/60 text-sm uppercase tracking-[0.28px]">
+                  <h3 className="mb-2 font-mono text-sm font-light tracking-[0.28px] text-accent-green-foreground/60 uppercase">
                     {column?.title}
                   </h3>
                   {column?.links && column?.links?.length > 0 && (
-                    <ul className="space-y-1 text-accent-green-foreground text-sm leading-6">
+                    <ul className="space-y-1 text-sm leading-6 text-accent-green-foreground">
                       {column?.links?.map((link, columnIndex) => (
                         <li
                           key={`${link?._key}-${columnIndex}-column-${column?._key}`}
                         >
                           <Link
-                            className="link-underline after:-bottom-0.5! rounded-sm focus-ring after:transition-none! outline-accent-green-foreground!"
+                            className="link-underline focus-ring rounded-sm outline-accent-green-foreground! after:-bottom-0.5! after:transition-none!"
                             href={link.href ?? "#"}
                             rel={
                               link.openInNewTab
@@ -285,14 +285,14 @@ function Footer({ data, settingsData }: Readonly<FooterProps>) {
             </div>
           )}
         </div>
-        <div className="container relative z-10 pt-6 pb-6 lg:my-12 lg:pt-8 lg:pb-8">
+        <div className="relative z-10 container pt-6 pb-6 lg:my-12 lg:pt-8 lg:pb-8">
           <div className="grid grid-cols-[1fr_auto] items-center gap-x-4 text-start lg:flex lg:flex-row lg:items-center lg:justify-between lg:gap-4">
-            <p className="row-start-2 text-accent-green-foreground/80 text-sm tracking-[0.24px] lg:row-auto">
+            <p className="row-start-2 text-sm tracking-[0.24px] text-accent-green-foreground/80 lg:row-auto">
               {copyright ?? `© ${year} ${siteTitle}. All rights reserved.`}
             </p>
             <div className="contents lg:flex lg:flex-row lg:items-center lg:gap-4">
               {credits && credits.length > 0 && (
-                <div className="col-span-2 row-start-1 flex flex-wrap items-center gap-x-4 gap-y-2 pb-10 text-accent-green-foreground/70 text-sm tracking-[0.24px] lg:col-auto lg:row-auto lg:flex-nowrap lg:pb-0">
+                <div className="col-span-2 row-start-1 flex flex-wrap items-center gap-x-4 gap-y-2 pb-10 text-sm tracking-[0.24px] text-accent-green-foreground/70 lg:col-auto lg:row-auto lg:flex-nowrap lg:pb-0">
                   {credits.map((item, index) => {
                     const logoHeight = normalizedLogoHeight(item.logo, {
                       base: 34,

@@ -27,11 +27,11 @@ function SearchResultsHeader({
 }>) {
   return (
     <div className="grid gap-1">
-      <h2 className="text-balance font-normal text-2xl tracking-tight">
+      <h2 className="text-2xl font-normal tracking-tight text-balance">
         Search results for <Term>{query}</Term>
         {categoryLabel ? ` in ${categoryLabel}` : null}
       </h2>
-      <p className="text-muted-foreground text-sm tabular-nums">
+      <p className="text-sm text-muted-foreground tabular-nums">
         {count === 0
           ? "No articles found"
           : `${count} article${count === 1 ? "" : "s"} found`}

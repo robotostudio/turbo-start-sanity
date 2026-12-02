@@ -1,8 +1,8 @@
 import { ctaSchema } from "./cta/cta.schema";
 import { faqAccordionSchema } from "./faq-accordion/faq-accordion.schema";
 import { featureCardsIconSchema } from "./feature-cards-icon/feature-cards-icon.schema";
-import { heroSchema } from "./hero/hero.schema";
 import { heroSplitSchema } from "./hero-split/hero-split.schema";
+import { heroSchema } from "./hero/hero.schema";
 import { logoCloudSchema } from "./logo-cloud/logo-cloud.schema";
 import { richTextBlockSchema } from "./rich-text-block/rich-text-block.schema";
 import { showcaseGridSchema } from "./showcase-grid/showcase-grid.schema";

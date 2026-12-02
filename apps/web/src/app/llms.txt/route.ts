@@ -1,10 +1,10 @@
 import { Logger } from "@workspace/logger";
+import { absolutizeUrl } from "@workspace/sanity-blocks/internal/portable-text-to-markdown";
 import { sanityFetch } from "@workspace/sanity/live";
 import {
   queryGlobalSeoSettings,
   querySitemapData,
 } from "@workspace/sanity/query";
-import { absolutizeUrl } from "@workspace/sanity-blocks/internal/portable-text-to-markdown";
 
 import { getBaseUrl } from "@/utils";
 
@@ -56,7 +56,7 @@ function slugToTitle(slug: string): string {
       segment
         .split("-")
         .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
-        .join(" ")
+        .join(" "),
     )
     .join(" / ");
 }
@@ -110,7 +110,7 @@ export async function GET(): Promise<Response> {
   const blogLines = posts.flatMap((post) =>
     post.slug
       ? [`- [${post.title ?? slugToTitle(post.slug)}](${mdHref(post.slug)})`]
-      : []
+      : [],
   );
 
   const body = [

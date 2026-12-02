@@ -58,7 +58,7 @@ export function muxAspectRatio(video?: MuxVideoData | null): string {
 export function muxThumbnailUrl(
   playbackId?: string | null,
   thumbTime?: number | null,
-  width?: number
+  width?: number,
 ): string | undefined {
   if (!playbackId) {
     return undefined;
@@ -90,7 +90,7 @@ export type MuxMp4Resolution = "1080p" | "720p" | "480p" | "270p";
  */
 export function muxMp4Url(
   playbackId?: string | null,
-  resolution: MuxMp4Resolution = "1080p"
+  resolution: MuxMp4Resolution = "1080p",
 ): string | undefined {
   if (!playbackId) {
     return undefined;

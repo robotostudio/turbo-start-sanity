@@ -81,14 +81,14 @@ function Disclosure({
         DISCLOSURE_BASE_CLASS,
         DISCLOSURE_ANIMATION_CLASS,
         // Open item is a settled surface: no hover wash, by design.
-        "disclosure not-open:hover-surface open:border-transparent open:bg-zinc-100 dark:open:bg-zinc-900"
+        "disclosure not-open:hover-surface open:border-transparent open:bg-zinc-100 dark:open:bg-zinc-900",
       )}
       name={name}
       open={defaultOpen}
       style={{ animationDelay }}
     >
       <summary className="flex cursor-pointer list-none items-center justify-between gap-2.5 py-4 outline-none [&::-webkit-details-marker]:hidden">
-        <h3 className="font-medium text-foreground text-lg leading-6">
+        <h3 className="text-lg leading-6 font-medium text-foreground">
           {title}
         </h3>
         <Plus className="pointer-events-none size-5 shrink-0 text-foreground transition-transform duration-300 ease-[cubic-bezier(0.4,0,0.2,1)] group-open:rotate-45 motion-reduce:transition-none dark:text-accent-green" />
@@ -128,7 +128,7 @@ async function readErrorMessage(response: Response) {
 
 async function readTextStream(
   response: Response,
-  onChunk: (chunk: string) => void
+  onChunk: (chunk: string) => void,
 ) {
   if (!response.body) {
     onChunk(await response.text());
@@ -171,7 +171,7 @@ function ArrowGlyph() {
             "size-[3px] rounded-full bg-current",
             dot.on ? "opacity-100" : "opacity-20",
             dot.blinkDelay &&
-              "animate-[arrow-dot_1280ms_linear_infinite] motion-reduce:animate-none"
+              "animate-[arrow-dot_1280ms_linear_infinite] motion-reduce:animate-none",
           )}
           key={index}
           style={
@@ -238,7 +238,7 @@ function AskButton({
           className={cn(
             iconClass,
             "transition-transform duration-300 ease-[cubic-bezier(0.4,0,0.2,1)] motion-reduce:transition-none",
-            expanded && "rotate-45"
+            expanded && "rotate-45",
           )}
         />
       ) : (
@@ -252,7 +252,7 @@ function AskButton({
 function focusInputFromPadding(
   event: ReactMouseEvent<HTMLDivElement>,
   form: HTMLFormElement | null,
-  input: HTMLInputElement | null
+  input: HTMLInputElement | null,
 ) {
   const onPadding =
     event.target === event.currentTarget || event.target === form;
@@ -344,7 +344,7 @@ function AskItem({ animationDelay }: Readonly<{ animationDelay: string }>) {
         DISCLOSURE_ANIMATION_CLASS,
         expanded
           ? "border-transparent bg-zinc-100 dark:bg-zinc-900"
-          : "hover-surface"
+          : "hover-surface",
       )}
       onMouseDown={(event) =>
         focusInputFromPadding(event, formRef.current, inputRef.current)
@@ -359,7 +359,7 @@ function AskItem({ animationDelay }: Readonly<{ animationDelay: string }>) {
         <input
           aria-label="Ask your own question"
           autoComplete="off"
-          className="w-0 min-w-0 flex-1 bg-transparent font-medium text-foreground text-lg leading-6 outline-none placeholder:font-normal placeholder:text-muted-foreground"
+          className="w-0 min-w-0 flex-1 bg-transparent text-lg leading-6 font-medium text-foreground outline-none placeholder:font-normal placeholder:text-muted-foreground"
           enterKeyHint="send"
           maxLength={ASK_MAX_LENGTH}
           name="question"
@@ -371,7 +371,7 @@ function AskItem({ animationDelay }: Readonly<{ animationDelay: string }>) {
         {question || hasAnswer ? (
           <>
             <button
-              className="focus-ring -my-2 shrink-0 rounded-none px-2 py-2 text-muted-foreground text-base leading-5 tracking-[0.28px] transition-colors duration-150 hover:text-foreground"
+              className="focus-ring -my-2 shrink-0 rounded-none px-2 py-2 text-base leading-5 tracking-[0.28px] text-muted-foreground transition-colors duration-150 hover:text-foreground"
               onClick={handleClear}
               type="button"
             >
@@ -398,14 +398,14 @@ function AskItem({ animationDelay }: Readonly<{ animationDelay: string }>) {
         aria-live="polite"
         className={cn(
           "grid transition-[grid-template-rows] duration-300 ease-[cubic-bezier(0.4,0,0.2,1)] motion-reduce:transition-none",
-          expanded ? "grid-rows-[1fr]" : "grid-rows-[0fr]"
+          expanded ? "grid-rows-[1fr]" : "grid-rows-[0fr]",
         )}
         id={answerId}
         inert={!expanded}
       >
         <div className="overflow-hidden">
           {hasAnswer ? (
-            <div className="body-text pb-4 text-muted-foreground">
+            <div className="pb-4 body-text text-muted-foreground">
               <AskAnswer answer={answer} error={error} isAsking={isAsking} />
             </div>
           ) : null}
@@ -463,20 +463,20 @@ function CategoryTabs({
               >
                 <span
                   className={cn(
-                    "shrink-0 px-1 py-px font-light font-mono text-sm uppercase leading-5 tracking-[0.28px]",
+                    "shrink-0 px-1 py-px font-mono text-sm leading-5 font-light tracking-[0.28px] uppercase",
                     isActive
                       ? "bg-accent-green text-accent-green-foreground"
-                      : "text-muted-foreground group-hover:bg-foreground group-hover:text-background"
+                      : "text-muted-foreground group-hover:bg-foreground group-hover:text-background",
                   )}
                 >
                   {number}
                 </span>
                 <span
                   className={cn(
-                    "font-light font-mono text-sm uppercase leading-5 tracking-[0.28px]",
+                    "font-mono text-sm leading-5 font-light tracking-[0.28px] uppercase",
                     isActive
                       ? "text-zinc-900 dark:text-zinc-100"
-                      : "text-muted-foreground group-hover:text-foreground"
+                      : "text-muted-foreground group-hover:text-foreground",
                   )}
                 >
                   {category.title}
@@ -506,7 +506,7 @@ function FaqHeader({
         <div className="flex flex-col gap-5">
           {title && (
             <h2
-              className="font-normal text-4xl text-foreground leading-tight tracking-[-0.24px] md:text-5xl"
+              className="text-4xl leading-tight font-normal tracking-[-0.24px] text-foreground md:text-5xl"
               data-inline-edit
             >
               {title}
@@ -514,7 +514,7 @@ function FaqHeader({
           )}
           {subtitle && (
             <p
-              className="body-text max-w-xl text-muted-foreground"
+              className="max-w-xl body-text text-muted-foreground"
               data-inline-edit
             >
               {subtitle}
@@ -544,7 +544,7 @@ function FaqContactLink({ link }: Readonly<{ link: FaqLink }>) {
         target={link.openInNewTab ? "_blank" : "_self"}
       >
         {link.description && (
-          <p className="font-normal text-base text-foreground leading-7">
+          <p className="text-base leading-7 font-normal text-foreground">
             {link.description}
           </p>
         )}
@@ -570,7 +570,7 @@ export function FaqAccordion({
   const [activeIndex, setActiveIndex] = useState(0);
 
   const validCategories = (categories ?? []).filter((category) =>
-    category?.faqs?.some((faq) => faq?.title)
+    category?.faqs?.some((faq) => faq?.title),
   );
 
   const hasCategories = validCategories.length > 0;
@@ -591,7 +591,7 @@ export function FaqAccordion({
           <div
             className={cn(
               "grid grid-cols-1 items-stretch gap-10 lg:gap-16",
-              hasCategories && "lg:grid-cols-[minmax(0,12rem)_1fr]"
+              hasCategories && "lg:grid-cols-[minmax(0,12rem)_1fr]",
             )}
           >
             {hasCategories && (

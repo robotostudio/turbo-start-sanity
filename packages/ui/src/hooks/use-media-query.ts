@@ -6,11 +6,11 @@ interface MediaQueryListLike {
   matches: boolean;
   addEventListener: (
     type: string,
-    listener: (event: MediaQueryListEvent) => void
+    listener: (event: MediaQueryListEvent) => void,
   ) => void;
   removeEventListener: (
     type: string,
-    listener: (event: MediaQueryListEvent) => void
+    listener: (event: MediaQueryListEvent) => void,
   ) => void;
   addListener?: (listener: (event: MediaQueryListEvent) => void) => void;
   removeListener?: (listener: (event: MediaQueryListEvent) => void) => void;
@@ -53,7 +53,7 @@ export function useMediaQuery(query: string) {
       media.addListener?.(onStoreChange);
       return () => media.removeListener?.(onStoreChange);
     },
-    [query]
+    [query],
   );
 
   const getSnapshot = () => getMediaQueryList(query)?.matches;

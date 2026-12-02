@@ -71,7 +71,7 @@ export type PortableTextValue = PortableTextNode[] | null | undefined;
 // and scheme links (`mailto:`) pass through; no-op without `baseUrl`.
 export function absolutizeUrl(
   href: string | null | undefined,
-  baseUrl: string | null | undefined
+  baseUrl: string | null | undefined,
 ): string {
   const url = (href ?? "").trim();
   if (!(url && baseUrl) || !url.startsWith("/") || url.startsWith("//")) {
@@ -117,7 +117,7 @@ type AnyBlock = { _type: string; [key: string]: unknown };
 function fenceCodeBlock(code: string, language?: string | null): string {
   const longestRun = (code.match(/`+/g) ?? []).reduce(
     (max, run) => Math.max(max, run.length),
-    0
+    0,
   );
   const fence = "`".repeat(Math.max(3, longestRun + 1));
   // Strip backticks and newlines so the info string can't break out of or
@@ -153,8 +153,8 @@ function renderTable(node: PortableTextNode, options: MarkdownOptions): string {
 
   const rowsMarkdown = rows.map((row) =>
     (row.cells ?? []).map((cell) =>
-      escapeTableCell(portableTextToMarkdown(cell.value, options))
-    )
+      escapeTableCell(portableTextToMarkdown(cell.value, options)),
+    ),
   );
   const columnCount = Math.max(0, ...rowsMarkdown.map((cells) => cells.length));
   if (columnCount === 0) {
@@ -180,7 +180,7 @@ function renderTable(node: PortableTextNode, options: MarkdownOptions): string {
  */
 export function portableTextToMarkdown(
   blocks: PortableTextValue,
-  options: MarkdownOptions = {}
+  options: MarkdownOptions = {},
 ): string {
   if (!Array.isArray(blocks)) {
     return "";

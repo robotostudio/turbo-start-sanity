@@ -10,7 +10,7 @@ test("HeroSplit renders the heading, subtitle and image", () => {
       isFirst
       subtitle="Change pages without a deploy."
       title="Build pages faster"
-    />
+    />,
   );
 
   expect(html).toMatch(/<h1[^>]*>Build pages faster<\/h1>/);
@@ -31,7 +31,7 @@ test("HeroSplit renders its buttons as links", () => {
         },
       ]}
       title="Build pages faster"
-    />
+    />,
   );
 
   expect(html).toMatch(/href="\/start"[^>]*>Get started/);
@@ -47,7 +47,7 @@ test("HeroSplit uses an h2 when it is not the first block", () => {
 
 test("HeroSplit drops the image column for a malformed asset id", () => {
   const html = renderToStaticMarkup(
-    <HeroSplit image={{ id: "not-an-asset" }} title="Build pages faster" />
+    <HeroSplit image={{ id: "not-an-asset" }} title="Build pages faster" />,
   );
 
   expect(html).not.toMatch(/aspect-video/);

@@ -1,4 +1,5 @@
 import { timingSafeEqual } from "node:crypto";
+
 import { env } from "@workspace/env/server";
 import { Logger } from "@workspace/logger";
 import { revalidateTag } from "next/cache";
@@ -46,7 +47,7 @@ export async function POST(req: NextRequest) {
   ) {
     return new Response(
       "Bad Request: syncTags must be a non-empty array of strings",
-      { status: 400 }
+      { status: 400 },
     );
   }
 

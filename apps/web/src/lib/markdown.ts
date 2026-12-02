@@ -1,9 +1,4 @@
 import { env } from "@workspace/env/client";
-import { urlFor } from "@workspace/sanity/client";
-import type {
-  QueryAllBlogDataForSearchResult,
-  QueryBlogSlugPageDataResult,
-} from "@workspace/sanity/types";
 import {
   imageToMarkdown,
   type MarkdownBlock,
@@ -17,6 +12,11 @@ import {
   type PortableTextValue,
   portableTextToMarkdown,
 } from "@workspace/sanity-blocks/internal/portable-text-to-markdown";
+import { urlFor } from "@workspace/sanity/client";
+import type {
+  QueryAllBlogDataForSearchResult,
+  QueryBlogSlugPageDataResult,
+} from "@workspace/sanity/types";
 
 // Site origin for absolutizing internal `.md`/page links (already protocol-prefixed).
 const BASE_URL = env.NEXT_PUBLIC_VERCEL_PROJECT_PRODUCTION_URL;
@@ -55,7 +55,7 @@ export type MarkdownBlogListItem = Partial<
 function pageBuilderMarkdown(doc: MarkdownDocument): string {
   return pageBuilderToMarkdown(
     doc.pageBuilder as MarkdownBlock[] | null | undefined,
-    markdownOptions
+    markdownOptions,
   );
 }
 
@@ -86,7 +86,7 @@ export function pageToMarkdown(doc: MarkdownDocument): string {
 export function blogPostToMarkdown(doc: MarkdownDocument): string {
   const cover = imageToMarkdown(
     doc.image as MarkdownImage | null,
-    markdownOptions
+    markdownOptions,
   );
 
   return withTrailingNewline([
@@ -99,7 +99,7 @@ export function blogPostToMarkdown(doc: MarkdownDocument): string {
 
 export function blogIndexToMarkdown(
   doc: MarkdownDocument,
-  posts: MarkdownBlogListItem[]
+  posts: MarkdownBlogListItem[],
 ): string {
   const list = posts
     .map((post) => {

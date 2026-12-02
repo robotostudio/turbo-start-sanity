@@ -15,7 +15,7 @@ async function loadHandler(env: Record<string, string>) {
 
 function invoke(
   handler: Awaited<ReturnType<typeof loadHandler>>,
-  done = vi.fn(() => Promise.resolve(new Response(null, { status: 200 })))
+  done = vi.fn(() => Promise.resolve(new Response(null, { status: 200 }))),
 ) {
   return handler({
     event: { data: { syncTags: ["s1:abc", "s1:def"] } },
@@ -49,11 +49,11 @@ describe("invalidate-tags", () => {
 
   it("posts the tags with the secret as a bearer token, then acks", async () => {
     const fetchMock = vi.fn(() =>
-      Promise.resolve(new Response(null, { status: 200 }))
+      Promise.resolve(new Response(null, { status: 200 })),
     );
     vi.stubGlobal("fetch", fetchMock);
     const done = vi.fn(() =>
-      Promise.resolve(new Response(null, { status: 200 }))
+      Promise.resolve(new Response(null, { status: 200 })),
     );
     const handler = await loadHandler({
       NEXT_PUBLIC_SITE_URL: SITE_URL,
@@ -70,7 +70,7 @@ describe("invalidate-tags", () => {
           Authorization: `Bearer ${SECRET}`,
         }),
         body: JSON.stringify({ syncTags: ["s1:abc", "s1:def"] }),
-      })
+      }),
     );
     expect(done).toHaveBeenCalledWith(["s1:abc", "s1:def"]);
   });
@@ -78,7 +78,7 @@ describe("invalidate-tags", () => {
   it("throws without acking when the webhook fails, so Sanity retries", async () => {
     vi.stubGlobal(
       "fetch",
-      vi.fn(() => Promise.resolve(new Response(null, { status: 401 })))
+      vi.fn(() => Promise.resolve(new Response(null, { status: 401 }))),
     );
     const done = vi.fn();
     const handler = await loadHandler({

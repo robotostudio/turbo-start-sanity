@@ -22,7 +22,7 @@ function get(path: string, cookie?: string) {
   return proxy(
     new NextRequest(`http://localhost:3000${path}`, {
       headers: cookie ? { cookie } : undefined,
-    })
+    }),
   );
 }
 

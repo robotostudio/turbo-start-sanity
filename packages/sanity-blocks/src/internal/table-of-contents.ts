@@ -29,7 +29,7 @@ export type TocBlock = {
 type FlatHeading = Omit<TocHeading, "children"> & { level: number };
 
 function getFlatHeadings(
-  richText: readonly TocBlock[] | null | undefined
+  richText: readonly TocBlock[] | null | undefined,
 ): FlatHeading[] {
   const headings: FlatHeading[] = [];
   const slugs = getHeadingSlugs(richText);
@@ -41,7 +41,7 @@ function getFlatHeadings(
     const level = HEADING_LEVELS[block.style ?? ""];
     const children = block.children ?? [];
     const allText = children.every(
-      (child) => child._type === "span" && typeof child.text === "string"
+      (child) => child._type === "span" && typeof child.text === "string",
     );
     if (!(level && children.length > 0 && allText)) {
       continue;
@@ -68,7 +68,7 @@ function getFlatHeadings(
 }
 
 export function getTableOfContents(
-  richText: readonly TocBlock[] | null | undefined
+  richText: readonly TocBlock[] | null | undefined,
 ): TocHeading[] {
   const headings: TocHeading[] = [];
   const parents: { level: number; heading: TocHeading }[] = [];

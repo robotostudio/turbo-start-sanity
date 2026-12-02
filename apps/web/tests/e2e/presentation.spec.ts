@@ -43,13 +43,13 @@ test("new page: draft renders in Presentation, 404s publicly", async ({
   request,
 }) => {
   await studio.goto(
-    `${STUDIO_URL}/presentation/page/${pageDoc.id}?preview=${pageDoc.slug}`
+    `${STUDIO_URL}/presentation/page/${pageDoc.id}?preview=${pageDoc.slug}`,
   );
   const title = studio.getByTestId("field-title").getByRole("textbox");
   await fillStable(title, pageDoc.title);
   await fillStable(
     studio.getByPlaceholder("e.g., /about-us or /blog/my-post"),
-    pageDoc.slug
+    pageDoc.slug,
   );
 
   // Next's router never leaves the not-found state it entered on first load,
@@ -60,9 +60,9 @@ test("new page: draft renders in Presentation, 404s publicly", async ({
       soft(() =>
         client.fetch("*[_id == $id][0].slug.current", {
           id: `drafts.${pageDoc.id}`,
-        })
+        }),
       ),
-      { timeout: SYNC_TIMEOUT }
+      { timeout: SYNC_TIMEOUT },
     )
     .toBe(pageDoc.slug);
   // `page.frame()` is a snapshot with no auto-wait, and Presentation navigates
@@ -79,14 +79,14 @@ test("new page: draft renders in Presentation, 404s publicly", async ({
 
   const preview = studio.frameLocator("iframe");
   await expect(
-    preview.getByRole("heading", { level: 1, name: pageDoc.title })
+    preview.getByRole("heading", { level: 1, name: pageDoc.title }),
   ).toBeVisible({ timeout: LIVE_TIMEOUT });
 
   await stamp(frame);
   const edited = `${pageDoc.title} edited`;
   await fillStable(title, edited);
   await expect(
-    preview.getByRole("heading", { level: 1, name: edited })
+    preview.getByRole("heading", { level: 1, name: edited }),
   ).toBeVisible({ timeout: LIVE_TIMEOUT });
   await expectStamped(frame);
 
@@ -100,7 +100,7 @@ test("new page: draft renders in Presentation, 404s publicly", async ({
   // preview iframe set, which no anonymous assertion above can reach.
   const draftMd = await studio.request.get(`${pageDoc.slug}.md`);
   expect(draftMd.status(), "the Markdown route 404s in a draft session").toBe(
-    200
+    200,
   );
   expect(await draftMd.text()).toContain(edited);
   // Draft Markdown must never be stored by a shared cache.
@@ -120,11 +120,11 @@ test("publish: public page goes live, updates live, keeps new drafts private", a
     .commit();
 
   await studio.goto(
-    `${STUDIO_URL}/presentation/page/${pageDoc.id}?preview=${pageDoc.slug}`
+    `${STUDIO_URL}/presentation/page/${pageDoc.id}?preview=${pageDoc.slug}`,
   );
   const preview = studio.frameLocator("iframe");
   await expect(
-    preview.getByRole("heading", { level: 1, name: pageDoc.heading })
+    preview.getByRole("heading", { level: 1, name: pageDoc.heading }),
   ).toBeVisible({ timeout: LIVE_TIMEOUT });
 
   await studio.getByTestId("action-publish").click();
@@ -133,7 +133,7 @@ test("publish: public page goes live, updates live, keeps new drafts private", a
       soft(() => client.getDocument(pageDoc.id)),
       {
         timeout: SYNC_TIMEOUT,
-      }
+      },
     )
     .toBeTruthy();
 
@@ -163,7 +163,7 @@ test("publish: public page goes live, updates live, keeps new drafts private", a
       level: 1,
       name: pageDoc.heading,
       exact: true,
-    })
+    }),
   ).toBeVisible();
 
   // SanityLive path: publish straight to the published document and the open
@@ -175,7 +175,7 @@ test("publish: public page goes live, updates live, keeps new drafts private", a
     .set({ 'pageBuilder[_key=="hero"].title': patched })
     .commit();
   await expect(
-    publicTab.getByRole("heading", { level: 1, name: patched, exact: true })
+    publicTab.getByRole("heading", { level: 1, name: patched, exact: true }),
   ).toBeVisible({ timeout: LIVE_TIMEOUT });
   await expectStamped(publicTab);
 
@@ -185,16 +185,16 @@ test("publish: public page goes live, updates live, keeps new drafts private", a
     studio
       .getByTestId('field-pageBuilder[_key=="hero"].title')
       .getByRole("textbox"),
-    drafted
+    drafted,
   );
   await expect(
-    preview.getByRole("heading", { level: 1, name: drafted })
+    preview.getByRole("heading", { level: 1, name: drafted }),
   ).toBeVisible({ timeout: LIVE_TIMEOUT });
   await expect(
-    publicTab.getByRole("heading", { level: 1, name: patched, exact: true })
+    publicTab.getByRole("heading", { level: 1, name: patched, exact: true }),
   ).toBeVisible();
   await expect(
-    publicTab.getByRole("heading", { level: 1, name: drafted, exact: true })
+    publicTab.getByRole("heading", { level: 1, name: drafted, exact: true }),
   ).toBeHidden();
   // Both assertions above resolve at t+0 — `patched` is already painted and
   // `drafted` never was. One fresh anonymous read, anchored on `patched` so an
@@ -238,7 +238,7 @@ test("blog: draft post shows in Presentation only, publish lists it", async ({
   });
   await studio.goto(`${STUDIO_URL}/presentation?preview=${postDoc.slug}`);
   await expect(
-    preview.getByRole("heading", { level: 1, name: postDoc.title })
+    preview.getByRole("heading", { level: 1, name: postDoc.title }),
   ).toBeVisible({ timeout: LIVE_TIMEOUT });
 
   const blogIndex = await request.get("/blog");
@@ -259,7 +259,7 @@ test("blog: draft post shows in Presentation only, publish lists it", async ({
     publishedId: postDoc.id,
   });
   await expect(
-    blogTab.getByRole("link", { name: postDoc.title, exact: true })
+    blogTab.getByRole("link", { name: postDoc.title, exact: true }),
   ).toBeVisible({
     timeout: LIVE_TIMEOUT,
   });
@@ -268,7 +268,7 @@ test("blog: draft post shows in Presentation only, publish lists it", async ({
       soft(async () => (await request.get("/blog")).text()),
       {
         timeout: SYNC_TIMEOUT,
-      }
+      },
     )
     .toContain(postDoc.title);
   await expect
@@ -296,7 +296,7 @@ test("cleanup: deleted documents 404 publicly again", async ({
       ids,
       draftIds: ids.map((id) => `drafts.${id}`),
     }),
-    "documents survived deleteOwn"
+    "documents survived deleteOwn",
   ).toBe(0);
 
   await expect

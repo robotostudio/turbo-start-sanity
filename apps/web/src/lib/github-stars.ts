@@ -74,7 +74,7 @@ async function requestGithubStars(repo: string): Promise<number | null> {
 }
 
 export async function getGithubStars(
-  gitHubUrl?: string | null
+  gitHubUrl?: string | null,
 ): Promise<number | null> {
   const repo = gitHubUrl ? parseRepo(gitHubUrl) : null;
   if (!repo) {

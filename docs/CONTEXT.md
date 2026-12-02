@@ -19,12 +19,13 @@ _Avoid_: markdown page, .md route — those name the mechanism, not the concept.
 ## Flagged ambiguities
 
 **SEO vs AEO** — kept distinct because they use opposite mechanisms:
-- **SEO** (search-engine optimization): ranking the *indexed HTML page* in Google. Mechanism here is semantic HTML + JSON-LD emitted **into** the page. The FAQ block already does this (native `<details>` + `FAQPage` JSON-LD).
+
+- **SEO** (search-engine optimization): ranking the _indexed HTML page_ in Google. Mechanism here is semantic HTML + JSON-LD emitted **into** the page. The FAQ block already does this (native `<details>` + `FAQPage` JSON-LD).
 - **AEO** (answer-engine optimization): being cleanly consumed by LLMs / answer engines (ChatGPT, Perplexity, Google AI). Mechanism here is the **Markdown** surface, served at `.md` or `Accept: text/markdown`.
 - A Markdown surface that is `noindex` contributes **nothing** to SEO. "Markdown for SEO" is a category error — Markdown serves AEO.
-_Avoid_: using "SEO" to mean "machine-readable" in general.
+  _Avoid_: using "SEO" to mean "machine-readable" in general.
 
 ## Example
 
 > **Dev:** "Let's add JSON-LD to the hero block's Markdown surface for SEO."
-> **Domain expert:** "Three things are crossed. JSON-LD and Markdown are different *surfaces* — JSON-LD goes inside the HTML page, Markdown is the separate `.md` twin. JSON-LD serves SEO; the Markdown twin serves AEO and is noindexed. And a hero has no schema.org type, so it has no JSON-LD surface at all — only HTML and Markdown."
+> **Domain expert:** "Three things are crossed. JSON-LD and Markdown are different _surfaces_ — JSON-LD goes inside the HTML page, Markdown is the separate `.md` twin. JSON-LD serves SEO; the Markdown twin serves AEO and is noindexed. And a hero has no schema.org type, so it has no JSON-LD surface at all — only HTML and Markdown."

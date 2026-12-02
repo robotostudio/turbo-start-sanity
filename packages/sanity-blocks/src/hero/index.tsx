@@ -52,7 +52,7 @@ function stillOf(variant?: HeroVideoVariant | null): HeroStill | null {
   const url = muxThumbnailUrl(
     muxPlaybackId(variant?.mux),
     variant?.mux?.thumbTime,
-    POSTER_WIDTH
+    POSTER_WIDTH,
   );
   return url ? { key: url, url } : null;
 }
@@ -69,7 +69,7 @@ function HeroPoster({
   const shared = cn(
     bannerFill,
     "rounded-none! object-cover object-[50%_45%]",
-    className
+    className,
   );
 
   if (still.url) {
@@ -159,20 +159,20 @@ export function HeroBlock({
       <div className="grid gap-5">
         <BlockEyebrow eyebrow={badge} />
         <h1
-          className="hero-enter max-w-[827px] text-pretty break-words font-normal text-4xl text-foreground leading-[1.1] tracking-[-0.24px] sm:text-5xl lg:text-[64px]"
+          className="max-w-[827px] hero-enter text-4xl leading-[1.1] font-normal tracking-[-0.24px] text-pretty break-words text-foreground sm:text-5xl lg:text-[64px]"
           data-inline-edit
         >
           {title}
         </h1>
         <RichText
-          className="body-text hero-enter max-w-[633px] text-muted-foreground [animation-delay:80ms]"
+          className="max-w-[633px] hero-enter body-text text-muted-foreground [animation-delay:80ms]"
           richText={richText}
         />
       </div>
       <SanityButtons
         buttonClassName="h-auto w-full px-5 py-2 text-xl leading-8 sm:w-auto"
         buttons={buttons}
-        className="hero-enter gap-3 sm:flex-row lg:justify-end [animation-delay:160ms]"
+        className="hero-enter gap-3 [animation-delay:160ms] sm:flex-row lg:justify-end"
       />
     </div>
   );
@@ -194,11 +194,11 @@ export function HeroBlock({
   return (
     <>
       <div
-        className="hero-park relative z-0 h-[calc(100svh-var(--hero-copy))] overflow-hidden bg-background lg:sticky lg:top-0"
+        className="relative z-0 h-[calc(100svh-var(--hero-copy))] overflow-hidden bg-background hero-park lg:sticky lg:top-0"
         data-sanity={dataSanity}
         id="hero"
       >
-        <div className="hero-blur absolute inset-0">{banner}</div>
+        <div className="absolute inset-0 hero-blur">{banner}</div>
       </div>
       <div
         className="relative z-10 bg-background pt-6 pb-8 md:pt-8 md:pb-12"

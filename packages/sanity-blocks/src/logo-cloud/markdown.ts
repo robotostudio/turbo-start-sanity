@@ -11,7 +11,7 @@ import {
 
 export function logoCloudToMarkdown(
   block: MarkdownBlock,
-  options: MarkdownOptions
+  options: MarkdownOptions,
 ): string {
   const logos = (block.logos ?? [])
     .map((logo) => {

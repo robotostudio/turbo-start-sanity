@@ -92,8 +92,8 @@ export function SearchInput({
         <Icon
           aria-hidden="true"
           className={cn(
-            "-translate-y-1/2 pointer-events-none absolute top-1/2 left-3 size-4 text-muted-foreground",
-            isSearching && "animate-spin motion-reduce:animate-none"
+            "pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground",
+            isSearching && "animate-spin motion-reduce:animate-none",
           )}
         />
 
@@ -112,7 +112,7 @@ export function SearchInput({
         {value ? (
           <button
             aria-label="Clear search"
-            className="focus-ring -translate-y-1/2 absolute top-1/2 right-2 rounded-sm p-1 text-muted-foreground transition-colors hover:text-foreground"
+            className="focus-ring absolute top-1/2 right-2 -translate-y-1/2 rounded-sm p-1 text-muted-foreground transition-colors hover:text-foreground"
             onClick={handleClear}
             type="button"
           >

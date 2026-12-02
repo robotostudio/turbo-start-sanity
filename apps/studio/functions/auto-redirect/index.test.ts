@@ -26,9 +26,10 @@ vi.mock("@sanity/client", () => ({
             .filter(
               (r) =>
                 r.destination.current === params.beforeSlug &&
-                (!query.includes('status == "active"') || r.status === "active")
+                (!query.includes('status == "active"') ||
+                  r.status === "active"),
             )
-            .map((r) => r._id)
+            .map((r) => r._id),
         );
       }
       if (query.includes("source.current == $slug")) {
@@ -36,13 +37,13 @@ vi.mock("@sanity/client", () => ({
           redirects.find(
             (r) =>
               r.source.current === params.slug &&
-              r.destination.current === params.beforeSlug
-          ) ?? null
+              r.destination.current === params.beforeSlug,
+          ) ?? null,
         );
       }
       if (query.includes("source.current == $beforeSlug")) {
         return Promise.resolve(
-          redirects.find((r) => r.source.current === params.beforeSlug) ?? null
+          redirects.find((r) => r.source.current === params.beforeSlug) ?? null,
         );
       }
       throw new Error(`Unexpected query: ${query}`);

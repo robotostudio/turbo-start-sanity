@@ -1,11 +1,11 @@
 import { Logger } from "@workspace/logger";
 import { cn } from "@workspace/tailwind-config/utils";
-import Link from "next/link";
 import {
   PortableText,
   type PortableTextBlock,
   type PortableTextReactComponents,
 } from "next-sanity";
+import Link from "next/link";
 
 import { CodeBlock } from "./code-block";
 import {
@@ -25,7 +25,7 @@ const logger = new Logger("RichText");
  * id matches its TOC link.
  */
 function headingBlocks(
-  slugs: HeadingSlugs
+  slugs: HeadingSlugs,
 ): Partial<PortableTextReactComponents>["block"] {
   return {
     // The Studio only offers H2–H6, but the schema doesn't police what's
@@ -38,7 +38,7 @@ function headingBlocks(
       const slug = headingSlug(slugs, value);
       return (
         <h2
-          className="mt-12 mb-8 scroll-m-20 font-medium text-4xl leading-[48px] tracking-[-0.24px] first:mt-0"
+          className="mt-12 mb-8 scroll-m-20 text-4xl leading-[48px] font-medium tracking-[-0.24px] first:mt-0"
           id={slug}
         >
           {children}
@@ -49,7 +49,7 @@ function headingBlocks(
       const slug = headingSlug(slugs, value);
       return (
         <h2
-          className="mt-12 mb-8 scroll-m-20 font-medium text-4xl leading-[48px] tracking-[-0.24px] first:mt-0"
+          className="mt-12 mb-8 scroll-m-20 text-4xl leading-[48px] font-medium tracking-[-0.24px] first:mt-0"
           id={slug}
         >
           {children}
@@ -60,7 +60,7 @@ function headingBlocks(
       const slug = headingSlug(slugs, value);
       return (
         <h3
-          className="scroll-m-20 font-medium text-3xl leading-10 tracking-[-0.24px]"
+          className="scroll-m-20 text-3xl leading-10 font-medium tracking-[-0.24px]"
           id={slug}
         >
           {children}
@@ -71,7 +71,7 @@ function headingBlocks(
       const slug = headingSlug(slugs, value);
       return (
         <h4
-          className="scroll-m-20 font-medium text-2xl leading-8 tracking-[-0.24px]"
+          className="scroll-m-20 text-2xl leading-8 font-medium tracking-[-0.24px]"
           id={slug}
         >
           {children}
@@ -81,7 +81,7 @@ function headingBlocks(
     h5: ({ children, value }) => {
       const slug = headingSlug(slugs, value);
       return (
-        <h5 className="scroll-m-20 font-medium text-xl leading-7" id={slug}>
+        <h5 className="scroll-m-20 text-xl leading-7 font-medium" id={slug}>
           {children}
         </h5>
       );
@@ -89,7 +89,7 @@ function headingBlocks(
     h6: ({ children, value }) => {
       const slug = headingSlug(slugs, value);
       return (
-        <h6 className="scroll-m-20 font-medium text-lg leading-7" id={slug}>
+        <h6 className="scroll-m-20 text-lg leading-7 font-medium" id={slug}>
           {children}
         </h6>
       );
@@ -206,8 +206,8 @@ export function RichText<T extends RichTextValue>({
       className={cn(
         // `strong` is the design's highlight treatment: foreground ink at
         // normal weight, not bold.
-        "prose prose-zinc dark:prose-invert max-w-none prose-headings:scroll-m-24 prose-a:decoration-dotted prose-strong:font-normal prose-strong:text-foreground prose-h2:first:mt-0 dark:prose-headings:text-zinc-100",
-        className
+        "prose max-w-none prose-zinc dark:prose-invert prose-headings:scroll-m-24 dark:prose-headings:text-zinc-100 prose-h2:first:mt-0 prose-a:decoration-dotted prose-strong:font-normal prose-strong:text-foreground",
+        className,
       )}
     >
       <PortableText

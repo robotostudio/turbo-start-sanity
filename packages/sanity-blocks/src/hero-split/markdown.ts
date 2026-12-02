@@ -10,7 +10,7 @@ import { escapeMarkdown } from "../internal/portable-text-to-markdown";
 
 export function heroSplitToMarkdown(
   block: MarkdownBlock,
-  options: MarkdownOptions
+  options: MarkdownOptions,
 ): string {
   return joinSections([
     headingToMarkdown(block.title, 2),

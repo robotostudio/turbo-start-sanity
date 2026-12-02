@@ -48,7 +48,7 @@ export function formatDate(value?: string | null): string | null {
 type Response<T> = [T, undefined] | [undefined, string];
 
 export async function handleErrors<T>(
-  promise: Promise<T>
+  promise: Promise<T>,
 ): Promise<Response<T>> {
   try {
     const data = await promise;
@@ -88,7 +88,7 @@ export type PaginationMetadata = {
  */
 export function calculateBlogPaginationMetadata(
   totalItems: number,
-  currentPage: number
+  currentPage: number,
 ): PaginationMetadata {
   const totalPages = Math.max(1, Math.ceil(totalItems / BLOG_LIST_PAGE_SIZE));
 
@@ -111,7 +111,7 @@ const MAX_BLOG_PAGE = 1000;
  * pulling in the cached fetch.
  */
 export function parseBlogPageParam(
-  page: string | null | undefined
+  page: string | null | undefined,
 ): number | null {
   if (page === null || page === undefined || page === "") {
     return 1;

@@ -44,17 +44,17 @@ export function BlogCategoryFilter({
           <Link
             aria-current={isActive ? "page" : undefined}
             className={cn(
-              "focus-ring inline-flex w-max items-center rounded-none px-1 py-px font-mono text-sm uppercase tracking-wide transition-colors",
+              "focus-ring inline-flex w-max items-center rounded-none px-1 py-px font-mono text-sm tracking-wide uppercase transition-colors",
               isActive
                 ? "bg-accent-green text-accent-green-foreground"
-                : "text-muted-foreground hover:text-foreground"
+                : "text-muted-foreground hover:text-foreground",
             )}
             href={href}
             key={value || "all"}
             onNavigate={(event) => {
               event.preventDefault();
               const query = new URLSearchParams(window.location.search).get(
-                "q"
+                "q",
               );
               startTransition(() => {
                 setShownCategory(value);

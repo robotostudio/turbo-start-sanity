@@ -52,7 +52,7 @@ test.describe("table of contents", () => {
         // and polling scrollY for stability reports "settled" before it starts.
         if (!(await becomesActive(link))) {
           failures.push(
-            `${slug} — clicked "${label}", highlighted "${await activeLabel(page)}"`
+            `${slug} — clicked "${label}", highlighted "${await activeLabel(page)}"`,
           );
         }
       }
@@ -60,7 +60,7 @@ test.describe("table of contents", () => {
 
     expect(
       checked,
-      "no blog post rendered a multi-heading TOC"
+      "no blog post rendered a multi-heading TOC",
     ).toBeGreaterThan(0);
     expect(failures).toEqual([]);
   });
@@ -92,7 +92,7 @@ test.describe("table of contents", () => {
       const last = links.nth(count - 1);
       if (!(await becomesActive(last))) {
         failures.push(
-          `${slug} — at page bottom, highlighted "${await activeLabel(page)}" instead of the last heading`
+          `${slug} — at page bottom, highlighted "${await activeLabel(page)}" instead of the last heading`,
         );
       }
     }

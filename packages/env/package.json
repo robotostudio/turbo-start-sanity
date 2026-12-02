@@ -1,8 +1,13 @@
 {
   "name": "@workspace/env",
   "version": "0.1.0",
-  "type": "module",
   "private": true,
+  "type": "module",
+  "exports": {
+    "./client": "./src/client.ts",
+    "./constants": "./src/constants.ts",
+    "./server": "./src/server.ts"
+  },
   "scripts": {
     "check-types": "tsc --noEmit"
   },
@@ -14,10 +19,5 @@
     "@types/node": "catalog:",
     "@workspace/typescript-config": "workspace:*",
     "typescript": "catalog:"
-  },
-  "exports": {
-    "./client": "./src/client.ts",
-    "./constants": "./src/constants.ts",
-    "./server": "./src/server.ts"
   }
 }

@@ -34,20 +34,20 @@ export function PathnameFieldComponent(props: ObjectFieldProps<SlugValue>) {
       ...new Set(
         validation
           .filter((v) => v.level === "error")
-          .flatMap((v) => v.message.split("; "))
+          .flatMap((v) => v.message.split("; ")),
       ),
     ],
-    [validation]
+    [validation],
   );
   const warnings = useMemo(
     () => [
       ...new Set(
         validation
           .filter((v) => v.level === "warning")
-          .flatMap((v) => v.message.split("; "))
+          .flatMap((v) => v.message.split("; ")),
       ),
     ],
-    [validation]
+    [validation],
   );
 
   const localizedPathname = currentSlug.startsWith("/")
@@ -67,14 +67,14 @@ export function PathnameFieldComponent(props: ObjectFieldProps<SlugValue>) {
         // Validation will show user-friendly messages
       }
     },
-    [onChange]
+    [onChange],
   );
 
   const handleSlugChange = useCallback(
     (e: ChangeEvent<HTMLInputElement>) => {
       handleChange(e.target.value);
     },
-    [handleChange]
+    [handleChange],
   );
 
   const handleGenerate = useCallback(() => {
@@ -89,7 +89,7 @@ export function PathnameFieldComponent(props: ObjectFieldProps<SlugValue>) {
       const generatedSlug = generateSlugFromTitle(
         documentTitle,
         documentType,
-        currentSlug
+        currentSlug,
       );
 
       if (generatedSlug) {

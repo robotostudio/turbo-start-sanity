@@ -2,8 +2,8 @@ import { BlockHeader } from "@workspace/sanity-blocks/internal/block-header";
 import type { RichTextValue } from "@workspace/sanity-blocks/internal/rich-text";
 import { RichText } from "@workspace/sanity-blocks/internal/rich-text";
 
-import { MuxVideo, type MuxVideoOptions } from "../internal/mux-video";
 import { type MuxVideoData, muxPlaybackId } from "../internal/mux";
+import { MuxVideo, type MuxVideoOptions } from "../internal/mux-video";
 
 export interface VideoFeatureVideo extends MuxVideoOptions {
   asset?: MuxVideoData | null;
@@ -34,7 +34,7 @@ export function VideoFeature({
       <div className="container grid gap-10">
         <BlockHeader eyebrow={eyebrow} title={title}>
           <RichText
-            className="body-text max-w-2xl text-muted-foreground"
+            className="max-w-2xl body-text text-muted-foreground"
             richText={richText}
           />
         </BlockHeader>
@@ -43,7 +43,7 @@ export function VideoFeature({
             <MuxVideo options={video} title={title} video={video?.asset} />
             {caption && (
               <figcaption
-                className="text-muted-foreground text-sm"
+                className="text-sm text-muted-foreground"
                 data-inline-edit
               >
                 {caption}

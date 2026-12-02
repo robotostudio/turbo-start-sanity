@@ -110,7 +110,7 @@ export function MobileMenu({
           <DrawerPopup
             className={cn(
               "w-full pb-[env(safe-area-inset-bottom)]",
-              POPUP_SLIDE[side]
+              POPUP_SLIDE[side],
             )}
             finalFocus={finalFocus}
           >
@@ -152,7 +152,7 @@ export function MobileMenu({
                       }
                       return (
                         <NavLink
-                          className="hover-surface focus-ring-inset -mx-3 flex items-center rounded-none px-3 py-3 font-light font-mono text-foreground text-sm uppercase tracking-normal"
+                          className="focus-ring-inset -mx-3 flex items-center rounded-none hover-surface px-3 py-3 font-mono text-sm font-light tracking-normal text-foreground uppercase"
                           href={column.href}
                           key={column._key}
                           onClick={closeMenu}
@@ -169,11 +169,11 @@ export function MobileMenu({
                           key={column._key}
                           value={column._key}
                         >
-                          <AccordionTrigger className="hover-surface focus-ring-inset -mx-3 rounded-none px-3 py-3 font-light font-mono text-foreground text-sm uppercase tracking-normal hover:no-underline">
+                          <AccordionTrigger className="focus-ring-inset -mx-3 rounded-none hover-surface px-3 py-3 font-mono text-sm font-light tracking-normal text-foreground uppercase hover:no-underline">
                             {column.title}
                           </AccordionTrigger>
                           <AccordionContent>
-                            <div className="ml-1 grid gap-1 border-border border-l-2 pl-4">
+                            <div className="ml-1 grid gap-1 border-l-2 border-border pl-4">
                               {column.links?.map(
                                 (link: Readonly<ColumnLink>) => (
                                   <MenuLink
@@ -184,7 +184,7 @@ export function MobileMenu({
                                     name={link.name || ""}
                                     onClick={closeMenu}
                                   />
-                                )
+                                ),
                               )}
                             </div>
                           </AccordionContent>

@@ -1,4 +1,5 @@
 import { getBlogPaginationRange } from "@/utils";
+
 import {
   client,
   expect,
@@ -50,7 +51,7 @@ test("validation: publish stays disabled until title and slug are filled", async
   page: studio,
 }) => {
   await studio.goto(
-    `${STUDIO_URL}/presentation/page/${invalidPage.id}?preview=/`
+    `${STUDIO_URL}/presentation/page/${invalidPage.id}?preview=/`,
   );
   // A document with no edits does not exist yet, and an empty form carries no
   // validation markers; one keystroke creates the draft and validates it.
@@ -64,7 +65,7 @@ test("validation: publish stays disabled until title and slug are filled", async
       soft(() => client.getDocument(`drafts.${invalidPage.id}`)),
       {
         timeout: SYNC_TIMEOUT,
-      }
+      },
     )
     .toBeTruthy();
 
@@ -75,26 +76,26 @@ test("validation: publish stays disabled until title and slug are filled", async
   // card (a button) per marker: field breadcrumb plus message.
   await studio.getByRole("button", { name: "Validation" }).click();
   await expect(
-    studio.getByRole("button", { name: "A page title is required" })
+    studio.getByRole("button", { name: "A page title is required" }),
   ).toBeVisible();
   await expect(
-    studio.getByRole("button", { name: "Slug must have a value" })
+    studio.getByRole("button", { name: "Slug must have a value" }),
   ).toBeVisible();
 
   await fillStable(
     studio.getByTestId("field-title").getByRole("textbox"),
-    invalidPage.title
+    invalidPage.title,
   );
   await fillStable(
     studio.getByPlaceholder("e.g., /about-us or /blog/my-post"),
-    invalidPage.slug
+    invalidPage.slug,
   );
   // Slug validation includes an async uniqueness query.
   await expect(
-    studio.getByRole("button", { name: "A page title is required" })
+    studio.getByRole("button", { name: "A page title is required" }),
   ).toBeHidden({ timeout: SYNC_TIMEOUT });
   await expect(
-    studio.getByRole("button", { name: "Slug must have a value" })
+    studio.getByRole("button", { name: "Slug must have a value" }),
   ).toBeHidden({ timeout: SYNC_TIMEOUT });
   await expect(publish).toBeEnabled({ timeout: SYNC_TIMEOUT });
 });
@@ -109,12 +110,12 @@ test("seo: overrides reach the metadata, noindex hides the page from the sitemap
   const fallback = await client.fetch<string | null>(
     `*[_type == "settings"][0].ogImage.asset._ref`,
     {},
-    PUBLISHED
+    PUBLISHED,
   );
   const asset = await client.fetch<{ _id: string; url: string } | null>(
     `*[_type == "sanity.imageAsset" && _id != $fallback][0]{_id, url}`,
     { fallback: fallback ?? "" },
-    PUBLISHED
+    PUBLISHED,
   );
   await client.createOrReplace({
     _id: seoPage.id,
@@ -143,13 +144,13 @@ test("seo: overrides reach the metadata, noindex hides the page from the sitemap
   await expect(publicTab).toHaveTitle(new RegExp(seoPage.seoTitle));
   await expect(publicTab.locator('meta[name="description"]')).toHaveAttribute(
     "content",
-    seoPage.seoDescription
+    seoPage.seoDescription,
   );
   // Annotated rather than skipped: `test.skip` here would abandon the robots
   // and sitemap assertions below, which have nothing to do with the image.
   if (asset) {
     await expect(
-      publicTab.locator('meta[property="og:image"]').first()
+      publicTab.locator('meta[property="og:image"]').first(),
     ).toHaveAttribute("content", new RegExp(`^${asset.url}`));
   } else {
     test.info().annotations.push({
@@ -160,7 +161,7 @@ test("seo: overrides reach the metadata, noindex hides the page from the sitemap
 
   await expect(publicTab.locator('meta[name="robots"]')).toHaveAttribute(
     "content",
-    /index, follow/
+    /index, follow/,
   );
 
   const sitemapLocs = html(request, "/sitemap.xml");
@@ -177,7 +178,7 @@ test("seo: overrides reach the metadata, noindex hides the page from the sitemap
   await expect(publicTab.locator('meta[name="robots"]')).toHaveAttribute(
     "content",
     /noindex/,
-    { timeout: SYNC_TIMEOUT }
+    { timeout: SYNC_TIMEOUT },
   );
 
   await client.patch(seoPage.id).set({ seoNoIndex: false }).commit();
@@ -225,7 +226,7 @@ test("blog index: drafts filter by category and paginate in Presentation only", 
   const published = await client.fetch<number>(
     `count(*[_type == "blog" && defined(slug.current) && seoHideFromLists != true && featured != true])`,
     {},
-    PUBLISHED
+    PUBLISHED,
   );
   // Land the total one item past the current last page, so the drafts must
   // add a page: a pagination control that ignored them would keep the old
@@ -262,7 +263,7 @@ test("blog index: drafts filter by category and paginate in Presentation only", 
   const preview = studio.frameLocator("iframe");
   const categoryPath = `/blog?category=${BLOG_CATEGORY}`;
   await studio.goto(
-    `${STUDIO_URL}/presentation?preview=${encodeURIComponent(categoryPath)}`
+    `${STUDIO_URL}/presentation?preview=${encodeURIComponent(categoryPath)}`,
   );
   // Presentation text carries stega characters, so no `exact` in the iframe.
   for (const post of posts.slice(0, 3)) {
@@ -291,7 +292,7 @@ test("blog index: drafts filter by category and paginate in Presentation only", 
       {
         message: `drafts did not push the listing past ${basePages} pages`,
         timeout: LIVE_TIMEOUT,
-      }
+      },
     )
     .toBeGreaterThanOrEqual(expectedPages);
 

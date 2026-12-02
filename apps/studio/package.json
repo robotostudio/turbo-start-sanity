@@ -1,9 +1,12 @@
 {
   "name": "studio",
-  "private": true,
   "version": "1.0.0",
-  "main": "package.json",
+  "private": true,
+  "keywords": [
+    "sanity"
+  ],
   "license": "MIT",
+  "main": "package.json",
   "scripts": {
     "dev": "sanity dev",
     "start": "sanity start",
@@ -17,9 +20,6 @@
     "sync-thumbnails": "node --experimental-strip-types ../../packages/sanity-blocks/scripts/sync-thumbnails.ts --target-root ../../apps/studio/static/thumbnails --file-prefix preview-",
     "postinstall": "sanity exec scripts/cli-alert-for-data.ts && bun run sync-thumbnails"
   },
-  "keywords": [
-    "sanity"
-  ],
   "dependencies": {
     "@robotostudio/sanity-plugin-lucide-icon-picker": "^1.0.2",
     "@sanity/assist": "^6.3.0",

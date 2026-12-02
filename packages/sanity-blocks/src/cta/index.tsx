@@ -59,13 +59,13 @@ export function CTABlock({
             <BlockEyebrow eyebrow={eyebrow} />
             <div className="flex flex-col items-start gap-4">
               <h2
-                className="font-normal text-3xl text-foreground leading-tight tracking-[-0.24px] md:text-4xl lg:text-5xl"
+                className="text-3xl leading-tight font-normal tracking-[-0.24px] text-foreground md:text-4xl lg:text-5xl"
                 data-inline-edit
               >
                 {title}
               </h2>
               <RichText
-                className="body-text prose-p:text-base prose-p:leading-6 text-muted-foreground sm:prose-p:text-lg sm:prose-p:leading-7"
+                className="body-text text-muted-foreground prose-p:text-base prose-p:leading-6 sm:prose-p:text-lg sm:prose-p:leading-7"
                 richText={richText}
               />
             </div>
@@ -77,7 +77,7 @@ export function CTABlock({
             <div className="bleed-x flex flex-col items-start gap-2 lg:mx-0 lg:w-[557px] lg:shrink-0">
               {usedByTeams?.title && (
                 <p
-                  className="px-4 font-light font-mono text-sm text-zinc-600 uppercase leading-6 tracking-[0.24px] lg:px-0 dark:text-zinc-300"
+                  className="px-4 font-mono text-sm leading-6 font-light tracking-[0.24px] text-zinc-600 uppercase lg:px-0 dark:text-zinc-300"
                   data-inline-edit
                 >
                   {usedByTeams.title}

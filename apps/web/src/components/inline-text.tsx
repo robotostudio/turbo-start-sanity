@@ -72,7 +72,7 @@ function placeCaret(element: HTMLElement, offset: number) {
 function startEditing(
   element: HTMLElement,
   save: (text: string) => Promise<unknown>,
-  onEnter: () => void
+  onEnter: () => void,
 ) {
   const own = element.firstChild;
   if (!(own instanceof Text)) {
@@ -256,7 +256,7 @@ function startEditing(
     }
     // Newlines to spaces: `textContent` drops line breaks and glues the words.
     const pasted = element.ownerDocument.createTextNode(
-      text.replace(/\s+/g, " ")
+      text.replace(/\s+/g, " "),
     );
     const range = selection.getRangeAt(0);
     range.deleteContents();
@@ -353,7 +353,7 @@ export const InlineText: OverlayComponent = ({ element, node }) => {
       cancelPending();
       for (const type of ["mouseenter", "click", "mouseleave"]) {
         target.dispatchEvent(
-          new MouseEvent(type, { bubbles: type === "click" })
+          new MouseEvent(type, { bubbles: type === "click" }),
         );
       }
     };
@@ -387,7 +387,7 @@ export const InlineText: OverlayComponent = ({ element, node }) => {
               logger.error(`patch failed for ${path}`, error);
               throw error;
             }),
-        openInStudio
+        openInStudio,
       );
     };
 

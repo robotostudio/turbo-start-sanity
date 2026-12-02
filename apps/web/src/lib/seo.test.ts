@@ -40,7 +40,7 @@ describe("seoFromDocument", () => {
   it("titles an existing document from its own fields", async () => {
     const metadata = await seoFromDocument(
       { title: "About", seoNoIndex: false },
-      { slug: "/about" }
+      { slug: "/about" },
     );
 
     expect(metadata.title).toBe("About / Turbo Start Sanity");
@@ -71,7 +71,7 @@ describe("getNotFoundMetadata", () => {
     expect(metadata.title).toBe("Page not found / Acme");
     expect(metadata.description).toBe("Acme builds rockets");
     expect(sanityFetchMetadata).toHaveBeenCalledWith(
-      expect.objectContaining({ perspective: "published" })
+      expect.objectContaining({ perspective: "published" }),
     );
   });
 

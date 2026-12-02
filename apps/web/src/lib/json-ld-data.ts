@@ -12,7 +12,7 @@ export async function getJsonLdSettings() {
       query: querySettingsData,
       perspective: "published",
       stega: false,
-    })
+    }),
   );
   return res?.data;
 }

@@ -1,16 +1,16 @@
 {
   "name": "@workspace/logger",
   "version": "0.0.0",
-  "type": "module",
   "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
   "scripts": {
     "check-types": "tsc --noEmit"
   },
   "devDependencies": {
     "@workspace/typescript-config": "workspace:*",
     "typescript": "catalog:"
-  },
-  "exports": {
-    ".": "./src/index.ts"
   }
 }

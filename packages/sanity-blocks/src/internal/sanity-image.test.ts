@@ -13,7 +13,7 @@ test("resolveAssetId returns the id for a valid canonical asset id", () => {
 
 test("resolveAssetId normalizes a stray drafts. prefix to canonical form", () => {
   expect(resolveAssetId({ id: "drafts.image-abc123-200x80-png" })).toBe(
-    "image-abc123-200x80-png"
+    "image-abc123-200x80-png",
   );
 });
 
@@ -60,7 +60,7 @@ test("no-JS fallback carries the authored crop/hotspot framing in its src", () =
         hotspot: { x: 0.5, y: 0.5 },
       },
       width: 400,
-    })
+    }),
   );
   // The lib hides the real <img> until JS reveals it, so a <noscript> plain
   // <img> is the no-JS fallback — and it must reuse the same crop, or a cropped
@@ -75,7 +75,7 @@ test("no fallback <img> is emitted when the image has no preview", () => {
     createElement(SanityImage, {
       image: { id: "image-abc123def456-1000x1000-png" },
       width: 400,
-    })
+    }),
   );
   expect(html).not.toContain("<noscript>");
 });

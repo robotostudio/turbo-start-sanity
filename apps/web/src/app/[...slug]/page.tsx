@@ -153,7 +153,7 @@ function SlugPageContent({
   if (!Array.isArray(pageBuilder) || pageBuilder.length === 0) {
     return (
       <div className="flex min-h-[50vh] flex-col items-center justify-center p-4 text-center">
-        <h1 className="mb-4 font-semibold text-2xl capitalize">{title}</h1>
+        <h1 className="mb-4 text-2xl font-semibold capitalize">{title}</h1>
         <p className="mb-6 text-muted-foreground">
           This page has no content blocks yet.
         </p>

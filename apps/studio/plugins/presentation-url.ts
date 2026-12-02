@@ -18,7 +18,7 @@ type PresentationUrlAction = {
 
 function getDocumentSlug(
   draft?: SanityDocument<{ slug?: SlugValue }> | null,
-  published?: SanityDocument<{ slug?: SlugValue }> | null
+  published?: SanityDocument<{ slug?: SlugValue }> | null,
 ) {
   if (draft?.slug?.current) return draft.slug.current;
   if (published?.slug?.current) return published.slug.current;

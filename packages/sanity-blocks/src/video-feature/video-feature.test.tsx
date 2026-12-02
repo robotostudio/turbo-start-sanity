@@ -22,7 +22,7 @@ test("VideoFeature renders the copy and a poster to press", () => {
   expect(html).toMatch(/Recorded live/);
   expect(html).toMatch(/aria-label="Play video: The tour"/);
   expect(html).toMatch(
-    /https:\/\/image\.mux\.com\/abc123\/thumbnail\.webp\?width=1200/
+    /https:\/\/image\.mux\.com\/abc123\/thumbnail\.webp\?width=1200/,
   );
 });
 
@@ -65,7 +65,7 @@ test.each([
     expect(html).toMatch(/Recorded live/);
     expect(html).not.toMatch(/Play video/);
     expect(html).not.toMatch(/image\.mux\.com/);
-  }
+  },
 );
 
 test("VideoFeature posters from the editor's chosen frame", () => {
@@ -75,7 +75,7 @@ test("VideoFeature posters from the editor's chosen frame", () => {
   });
 
   expect(html).toContain(
-    "https://image.mux.com/abc123/thumbnail.webp?time=12.5&amp;width=1200"
+    "https://image.mux.com/abc123/thumbnail.webp?time=12.5&amp;width=1200",
   );
 });
 

@@ -49,7 +49,7 @@ export async function generateMetadata({
   // `totalPages` floors at 1, so page 1 of an empty blog or category survives.
   const { totalPages } = calculateBlogPaginationMetadata(
     data.total,
-    currentPage
+    currentPage,
   );
   if (currentPage > totalPages) {
     notFound();
@@ -150,7 +150,7 @@ async function BlogIndexView({ searchParams }: BlogPageProps) {
   // real 404 status; this covers what it lets through (drafts, a failed count).
   const { totalPages } = calculateBlogPaginationMetadata(
     data.total,
-    currentPage
+    currentPage,
   );
   if (currentPage > totalPages) {
     notFound();
@@ -185,7 +185,7 @@ function BlogIndexBody({
 }>) {
   const paginationMetadata = calculateBlogPaginationMetadata(
     data.total,
-    currentPage
+    currentPage,
   );
 
   return (

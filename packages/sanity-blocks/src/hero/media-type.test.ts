@@ -29,10 +29,10 @@ test("an absent mediaType is inferred from what is actually there", () => {
 // Mux path to render — inferring "mux" there would blank the hero.
 test("an unplayable Mux asset infers the file path, not Mux", () => {
   expect(mediaTypeOf({ mux: { ...READY_MUX, policy: "signed" } })).toBe(
-    "sanity"
+    "sanity",
   );
   expect(mediaTypeOf({ mux: { ...READY_MUX, status: "errored" } })).toBe(
-    "sanity"
+    "sanity",
   );
 });
 
@@ -44,7 +44,7 @@ test("an unrecognised mediaType falls back to inference", () => {
 test("the progressive-MP4 path is recognised and counts as Mux", () => {
   expect(mediaTypeOf({ mediaType: "mux-mp4", mux: READY_MUX })).toBe("mux-mp4");
   expect(isMuxPath(mediaTypeOf({ mediaType: "mux-mp4", mux: READY_MUX }))).toBe(
-    true
+    true,
   );
   expect(isMuxPath("mux")).toBe(true);
   expect(isMuxPath("sanity")).toBe(false);

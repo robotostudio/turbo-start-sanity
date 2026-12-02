@@ -9,7 +9,7 @@ import { escapeMarkdown } from "../internal/portable-text-to-markdown";
 
 export function showcaseGridToMarkdown(
   block: MarkdownBlock,
-  options: MarkdownOptions
+  options: MarkdownOptions,
 ): string {
   const items = (block.items ?? [])
     .map((item) => {

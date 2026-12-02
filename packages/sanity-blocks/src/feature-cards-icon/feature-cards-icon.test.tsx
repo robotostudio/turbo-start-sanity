@@ -19,7 +19,7 @@ test("FeatureCardsWithIcon renders the card list", () => {
           ],
         },
       ]}
-    />
+    />,
   );
 
   expect(html).toMatch(/Highlights/);
@@ -29,7 +29,7 @@ test("FeatureCardsWithIcon renders the card list", () => {
 
 test("FeatureCardsWithIcon renders with no cards", () => {
   const html = renderToStaticMarkup(
-    <FeatureCardsWithIcon title="No cards yet" />
+    <FeatureCardsWithIcon title="No cards yet" />,
   );
 
   expect(html).toMatch(/No cards yet/);

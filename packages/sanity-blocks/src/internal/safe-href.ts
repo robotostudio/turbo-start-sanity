@@ -12,7 +12,7 @@ export function isSafeHref(href: string): boolean {
 }
 
 export function sanitizeHref(
-  href?: string | null | undefined
+  href?: string | null | undefined,
 ): string | undefined {
   const trimmed = href?.trim();
   if (!trimmed) {
@@ -33,7 +33,7 @@ export function sanitizeHref(
  */
 export function internalPathOnly(
   path: string | null | undefined,
-  base: string | URL
+  base: string | URL,
 ): string {
   if (!path) {
     return "/";

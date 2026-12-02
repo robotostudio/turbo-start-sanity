@@ -82,13 +82,13 @@ export function Breadcrumbs({
       <BreadcrumbsJsonLd crumbs={trail} />
       <div
         className={cn(
-          "border-b-[0.75px] border-zinc-200 dark:border-zinc-900 bg-background",
-          className
+          "border-b-[0.75px] border-zinc-200 bg-background dark:border-zinc-900",
+          className,
         )}
       >
         <div className="container flex min-h-13 items-center gap-2.5 pt-6 pb-2">
           <nav aria-label="Breadcrumb" className="min-w-0 flex-1">
-            <ol className="flex min-w-0 items-center gap-1.5 font-light uppercase font-mono text-muted-foreground text-sm leading-5 tracking-[0.24px]">
+            <ol className="flex min-w-0 items-center gap-1.5 font-mono text-sm leading-5 font-light tracking-[0.24px] text-muted-foreground uppercase">
               {trail.map((crumb, index) => {
                 const isCurrent = index === trail.length - 1;
                 return (

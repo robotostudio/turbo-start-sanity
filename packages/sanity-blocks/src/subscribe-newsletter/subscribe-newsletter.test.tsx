@@ -14,7 +14,7 @@ test("SubscribeNewsletter renders text sections", () => {
           children: [{ _type: "span", text: "Product updates." }],
         },
       ]}
-    />
+    />,
   );
 
   expect(html).toMatch(/Subscribe/);
