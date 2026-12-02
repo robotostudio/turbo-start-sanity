@@ -58,8 +58,8 @@ export const handler = documentEventHandler(async ({ context, event }) => {
     permanent: "true",
   };
 
-  // One transaction, and no catch: a failure throws, so Sanity retries the
-  // event instead of leaving /a repointed with no /b redirect.
+  // One transaction, so /a is never repointed without the /b redirect. No
+  // catch: a failed write errors the invocation and shows in the Function logs.
   await client.mutate([
     ...chained.map((id) => ({
       patch: { id, set: { "destination.current": slug } },

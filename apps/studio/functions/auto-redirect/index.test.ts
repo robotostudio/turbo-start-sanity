@@ -127,7 +127,7 @@ describe("auto-redirect", () => {
     expect(store.mutations).toEqual([]);
   });
 
-  it("throws when the write fails, so Sanity retries", async () => {
+  it("throws when the write fails, instead of swallowing it", async () => {
     store.failWrites = true;
 
     await expect(rename("/a", "/b")).rejects.toThrow("write rejected");
