@@ -5,6 +5,7 @@ import {
   queryGlobalSeoSettings,
   querySitemapData,
 } from "@workspace/sanity/query";
+import type { QuerySitemapDataResult } from "@workspace/sanity/types";
 
 import { getBaseUrl } from "@/utils";
 
@@ -66,6 +67,29 @@ function slugToTitle(slug: string): string {
     .join(" / ");
 }
 
+function pageLines(slugs: QuerySitemapDataResult["slugPages"]): string[] {
+  return [
+    `- [Home](${mdHref("/index")})`,
+    // A singleton, not a `page`, so it is absent from the slug list above.
+    `- [Blog](${mdHref("/blog")})`,
+    ...slugs.flatMap(({ slug }) => {
+      if (!slug) {
+        return [];
+      }
+
+      const path = slug.startsWith("/") ? slug : `/${slug}`;
+
+      return [`- [${slugToTitle(path)}](${mdHref(path)})`];
+    }),
+  ];
+}
+
+function blogLines(posts: QuerySitemapDataResult["blogPages"]): string[] {
+  return posts.flatMap((post) =>
+    post.slug ? [`- [${post.title}](${mdHref(post.slug)})`] : [],
+  );
+}
+
 export async function GET(): Promise<Response> {
   const [settingsResult, indexResult] = await Promise.allSettled([
     fetchSettings(),
@@ -95,40 +119,19 @@ export async function GET(): Promise<Response> {
     settingsResult.status === "fulfilled" ? settingsResult.value : null;
 
   const index = indexResult.value;
-  const slugs = index.slugPages;
-  const posts = index.blogPages;
 
   const siteTitle = settings?.siteTitle || "Turbo Start Sanity";
   const siteDescription = settings?.siteDescription || "";
-
-  const pageLines = [
-    `- [Home](${mdHref("/index")})`,
-    // A singleton, not a `page`, so it is absent from the slug list above.
-    `- [Blog](${mdHref("/blog")})`,
-    ...slugs.flatMap(({ slug }) => {
-      if (!slug) {
-        return [];
-      }
-
-      const path = slug.startsWith("/") ? slug : `/${slug}`;
-
-      return [`- [${slugToTitle(path)}](${mdHref(path)})`];
-    }),
-  ];
-
-  const blogLines = posts.flatMap((post) =>
-    post.slug ? [`- [${post.title}](${mdHref(post.slug)})`] : [],
-  );
 
   const body = [
     `# ${siteTitle}`,
     ...(siteDescription ? [`> ${siteDescription}`] : []),
     "",
     "## Pages",
-    ...pageLines,
+    ...pageLines(index.slugPages),
     "",
     "## Blog",
-    ...blogLines,
+    ...blogLines(index.blogPages),
   ].join("\n");
 
   return new Response(`${body}\n`, { headers: HEADERS });
