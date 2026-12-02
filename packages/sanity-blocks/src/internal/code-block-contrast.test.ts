@@ -10,6 +10,9 @@ const css = readFileSync(
 
 function block(selector: string) {
   const start = css.indexOf(`\n${selector} {`);
+  if (start === -1) {
+    throw new Error(`${selector} not found in globals.css`);
+  }
   return css.slice(start, css.indexOf("\n}", start));
 }
 
