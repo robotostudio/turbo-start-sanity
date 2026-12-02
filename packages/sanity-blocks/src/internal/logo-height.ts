@@ -9,7 +9,7 @@ function aspectRatioFromId(
 ): number | null {
   const id = image?.id;
 
-  if (typeof id !== "string") {
+  if (!id) {
     return null;
   }
 
@@ -33,9 +33,9 @@ export function normalizedLogoHeight(
   image: { id?: string | null } | null | undefined,
   { base, min, max }: NormalizeOptions,
 ): number {
-  const aspectRatio = aspectRatioFromId(image);
+  const aspectRatio = aspectRatioFromId(image) ?? 0;
 
-  if (!aspectRatio) {
+  if (aspectRatio <= 0) {
     return base;
   }
 

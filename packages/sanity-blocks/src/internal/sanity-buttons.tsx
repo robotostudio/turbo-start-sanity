@@ -43,7 +43,7 @@ const VALID_VARIANTS = [
 function isValidVariant(
   v: string | null | undefined,
 ): v is Exclude<ButtonVariant, null | undefined> {
-  return v != null && (VALID_VARIANTS as readonly string[]).includes(v);
+  return VALID_VARIANTS.some((variant) => variant === v);
 }
 
 function SanityButton({
@@ -60,23 +60,23 @@ function SanityButton({
     return <Button>Link Broken</Button>;
   }
 
+  const newTab = openInNewTab === true;
+
   return (
     <Button
       asChild
       className={cn("rounded-full", className)}
       size={size || "default"}
-      variant={variant || "default"}
+      variant={variant}
     >
       <Link
         href={safeHref}
         prefetch
-        rel={openInNewTab ? "noopener noreferrer" : undefined}
-        target={openInNewTab ? "_blank" : "_self"}
+        rel={newTab ? "noopener noreferrer" : undefined}
+        target={newTab ? "_blank" : "_self"}
       >
         {text}
-        {openInNewTab ? (
-          <span className="sr-only"> (opens in a new tab)</span>
-        ) : null}
+        {newTab ? <span className="sr-only"> (opens in a new tab)</span> : null}
       </Link>
     </Button>
   );
@@ -88,7 +88,7 @@ export function SanityButtons({
   buttonClassName,
   size = "default",
 }: Readonly<SanityButtonsProps>): JSX.Element | null {
-  if (!buttons?.length) {
+  if (!buttons || buttons.length === 0) {
     return null;
   }
 

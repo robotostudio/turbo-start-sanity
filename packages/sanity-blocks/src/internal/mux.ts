@@ -68,13 +68,13 @@ export function muxThumbnailUrl(
 
   const params = new URLSearchParams();
 
-  // `time=0` is a real frame choice, hence the type check.
-  if (typeof thumbTime === "number") {
+  // `time=0` is a real frame choice, hence no truthiness check.
+  if (Number.isFinite(thumbTime)) {
     params.set("time", String(thumbTime));
   }
 
   // Unasked, Mux serves the still at the source resolution — 4K for a poster.
-  if (width) {
+  if ((width ?? 0) > 0) {
     params.set("width", String(width));
   }
 

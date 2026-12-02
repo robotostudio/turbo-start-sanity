@@ -3,15 +3,15 @@ import type { JSX } from "react";
 import { CopyButton } from "./copy-button";
 
 // Short label shown in the language tile.
-const BADGE_MAP: Record<string, string> = {
-  ts: "TS",
-  tsx: "TSX",
-  js: "JS",
-  groq: "GRQ",
-  bash: "SH",
-  json: "{ }",
-  css: "CSS",
-};
+const BADGE_MAP = new Map([
+  ["ts", "TS"],
+  ["tsx", "TSX"],
+  ["js", "JS"],
+  ["groq", "GRQ"],
+  ["bash", "SH"],
+  ["json", "{ }"],
+  ["css", "CSS"],
+]);
 
 export interface CodeBlockValue {
   code?: string | null;
@@ -28,7 +28,7 @@ export function CodeBlock({
     return null;
   }
 
-  const badge = (language && BADGE_MAP[language]) || "TXT";
+  const badge = (language && BADGE_MAP.get(language)) || "TXT";
 
   // Line numbers are rendered as a fixed gutter column beside the scrolling
   // code, so they stay put during horizontal scroll and are excluded from copy.

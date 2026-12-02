@@ -27,7 +27,9 @@ export function CopyButton({ code }: Readonly<{ code: string }>): JSX.Element {
         "focus-ring inline-flex shrink-0 items-center justify-center rounded-none p-1 text-muted-foreground transition-colors hover:text-foreground",
         COPY_STATUS_CLASS[status],
       )}
-      onClick={copy}
+      onClick={() => {
+        void copy();
+      }}
       type="button"
     >
       <span aria-hidden="true" className="grid size-4 place-items-center">

@@ -11,7 +11,9 @@ type IconProps = Omit<ComponentProps<"svg">, "src"> & {
 
 const ICON_SIZE = 24;
 
-const FallbackIcon = () => <TriangleAlert size={ICON_SIZE} />;
+function FallbackIcon() {
+  return <TriangleAlert size={ICON_SIZE} />;
+}
 
 export function SanityIcon({
   icon,
@@ -31,6 +33,7 @@ export function SanityIcon({
       role={alt ? "img" : undefined}
       className={cn("flex size-12 items-center justify-center", className)}
       fallback={FallbackIcon}
+      // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- SAFETY: the lucide-icon field stores a lucide name, and DynamicIcon renders `fallback` for one it does not know.
       name={icon as IconName}
       size={ICON_SIZE}
     />

@@ -63,8 +63,8 @@ export function LogoLinkCell({
       <Link
         className={cn("focus-ring-inset", cellClassName)}
         href={safeHref}
-        rel={openInNewTab ? "noopener noreferrer" : undefined}
-        target={openInNewTab ? "_blank" : undefined}
+        rel={openInNewTab === true ? "noopener noreferrer" : undefined}
+        target={openInNewTab === true ? "_blank" : undefined}
       >
         {media}
       </Link>

@@ -33,10 +33,16 @@ export const SWAP_TEXT_SHOWN = "opacity-100 blur-0";
 
 export const SWAP_TEXT_HIDDEN = "opacity-0 blur-xs";
 
+export interface CopyToClipboard {
+  status: CopyStatus;
+  /** Never rejects: a failed copy resolves to "error". */
+  copy: () => Promise<"copied" | "error">;
+}
+
 export function useCopyToClipboard(
   getText: () => string | Promise<string>,
   resetMs: number = COPY_RESET_MS,
-): { status: CopyStatus; copy: () => Promise<"copied" | "error"> } {
+): CopyToClipboard {
   const [status, setStatus] = useState<CopyStatus>("idle");
   const timeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
