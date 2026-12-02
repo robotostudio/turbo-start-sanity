@@ -1,6 +1,5 @@
 import { copyFile, mkdir, readdir, rm, stat } from "node:fs/promises";
-import { dirname, isAbsolute, join, relative, resolve } from "node:path";
-import { fileURLToPath } from "node:url";
+import { isAbsolute, join, relative, resolve } from "node:path";
 import { parseArgs } from "node:util";
 
 const scriptDir = import.meta.dirname;
@@ -23,17 +22,15 @@ const options = parseArgs({
 
 const targetRootArg = options.values["target-root"]?.trim();
 
-const rawFilePrefix = options.values["file-prefix"];
+const filePrefix = options.values["file-prefix"]?.trim();
 
 if (!targetRootArg) {
   throw new Error("sync-thumbnails requires --target-root");
 }
 
-if (typeof rawFilePrefix !== "string" || rawFilePrefix.trim() === "") {
+if (!filePrefix) {
   throw new Error("sync-thumbnails requires --file-prefix");
 }
-
-const filePrefix = rawFilePrefix.trim();
 
 if (/[/\\]/u.test(filePrefix) || filePrefix.includes("..")) {
   throw new Error(
@@ -78,7 +75,7 @@ const syncThumbnails = async () => {
       .filter((entry) => entry.isDirectory())
       .map(async (entry) => {
         if (
-          entry.name.trim() === "" ||
+          !entry.name.trim() ||
           /[/\\]/u.test(entry.name) ||
           /^\.+$/u.test(entry.name)
         ) {
@@ -94,7 +91,11 @@ const syncThumbnails = async () => {
             return;
           }
         } catch (error) {
-          if ((error as NodeJS.ErrnoException).code === "ENOENT") {
+          if (
+            error instanceof Error &&
+            "code" in error &&
+            error.code === "ENOENT"
+          ) {
             return;
           }
 

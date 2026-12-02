@@ -9,45 +9,48 @@ export default defineConfig({
     alias: [
       {
         find: /^@workspace\/sanity-blocks$/u,
-        replacement: path.resolve(__dirname, "src/sanity-blocks.ts"),
+        replacement: path.resolve(import.meta.dirname, "src/sanity-blocks.ts"),
       },
       {
         find: /^@workspace\/sanity-blocks\/(.*)$/u,
-        replacement: `${path.resolve(__dirname, "src")}/$1`,
+        replacement: `${path.resolve(import.meta.dirname, "src")}/$1`,
       },
       {
         find: /^@workspace\/env\/client$/u,
         replacement: path.resolve(
-          __dirname,
+          import.meta.dirname,
           "src/internal/testing/env.mock.ts",
         ),
       },
       {
         find: /^@workspace\/ui\/(.*)$/u,
-        replacement: `${path.resolve(__dirname, "../ui/src")}/$1`,
+        replacement: `${path.resolve(import.meta.dirname, "../ui/src")}/$1`,
       },
       {
         find: "@workspace/logger",
-        replacement: path.resolve(__dirname, "../logger/src/index.ts"),
+        replacement: path.resolve(
+          import.meta.dirname,
+          "../logger/src/index.ts",
+        ),
       },
       {
         find: "lucide-react/dynamic",
         replacement: path.resolve(
-          __dirname,
+          import.meta.dirname,
           "src/internal/testing/lucide-react-dynamic.mock.tsx",
         ),
       },
       {
         find: "lucide-react",
         replacement: path.resolve(
-          __dirname,
+          import.meta.dirname,
           "src/internal/testing/lucide-react.mock.tsx",
         ),
       },
       {
         find: "next/link",
         replacement: path.resolve(
-          __dirname,
+          import.meta.dirname,
           "src/internal/testing/next-link.mock.tsx",
         ),
       },
