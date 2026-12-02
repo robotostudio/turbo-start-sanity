@@ -3668,7 +3668,13 @@ export type QueryBlogIndexPageResult = {
         description: string | null;
         slug: string;
         category:
-          "aeo" | "changelog" | "nextjs" | "sanity" | "seo" | "skills" | null;
+          | "aeo"
+          | "changelog"
+          | "nextjs"
+          | "sanity"
+          | "seo"
+          | "skills"
+          | null;
         image: {
           id: string | null;
           preview: string | null;
@@ -3714,7 +3720,13 @@ export type QueryBlogIndexPageResult = {
     description: string | null;
     slug: string;
     category:
-      "aeo" | "changelog" | "nextjs" | "sanity" | "seo" | "skills" | null;
+      | "aeo"
+      | "changelog"
+      | "nextjs"
+      | "sanity"
+      | "seo"
+      | "skills"
+      | null;
     image: {
       id: string | null;
       preview: string | null;
