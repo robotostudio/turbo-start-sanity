@@ -68,57 +68,26 @@ const processDocumentIntoStructure = (
   }
 
   const segments = doc.slug.split("/").filter(Boolean);
+  let level = folderStructure;
+  let path = "";
 
-  if (segments.length === 0) {
-    return;
-  }
-
-  const firstSegment = segments[0];
-
-  if (!folderStructure[firstSegment]) {
-    folderStructure[firstSegment] = {
-      title: getTitleCase(firstSegment),
-      path: firstSegment,
+  for (const [index, segment] of segments.entries()) {
+    path = path ? `${path}/${segment}` : segment;
+    const node = (level[segment] ??= {
+      title: getTitleCase(segment),
+      path,
       count: 0,
       documents: [],
       children: {},
-    };
-  }
-
-  folderStructure[firstSegment].count++;
-
-  // A single segment means the doc lives directly at "/parent".
-  if (segments.length === 1) {
-    folderStructure[firstSegment].documents.push(doc);
-
-    return;
-  }
-
-  let currentLevel = folderStructure[firstSegment].children;
-  let currentPath = firstSegment;
-
-  for (let i = 1; i < segments.length; i++) {
-    const segment = segments[i];
-    currentPath = `${currentPath}/${segment}`;
-
-    if (!currentLevel[segment]) {
-      currentLevel[segment] = {
-        title: getTitleCase(segment),
-        path: currentPath,
-        count: 0,
-        documents: [],
-        children: {},
-      };
-    }
-
-    currentLevel[segment].count++;
+    });
+    node.count += 1;
 
     // The last segment is the document itself, not another folder.
-    if (i === segments.length - 1) {
-      currentLevel[segment].documents.push(doc);
+    if (index === segments.length - 1) {
+      node.documents.push(doc);
     }
 
-    currentLevel = currentLevel[segment].children;
+    level = node.children;
   }
 };
 
@@ -377,7 +346,7 @@ export const createSlugBasedStructure = (
                 }),
               );
             } else if (hasDocuments && folder.documents.length === 1) {
-              looseDocs.push(folder.documents[0]);
+              looseDocs.push(...folder.documents);
             }
           }
 

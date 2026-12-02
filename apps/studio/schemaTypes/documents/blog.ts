@@ -100,7 +100,8 @@ export const blog = defineType({
       title: "Published At",
       description:
         "The date when your blog post will appear to have been published",
-      initialValue: () => new Date().toISOString().split("T")[0],
+      // YYYY-MM-DD from an ISO timestamp.
+      initialValue: () => new Date().toISOString().slice(0, 10),
       group: GROUP.MAIN_CONTENT,
     }),
     defineField({
