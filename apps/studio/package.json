@@ -15,6 +15,7 @@
     "deploy-graphql": "sanity graphql deploy",
     "extract": "sanity schema extract --force",
     "check-types": "tsc --noEmit",
+    "test": "vitest run",
     "type": "sanity typegen generate && biome format --write ../../packages/sanity/src/sanity.types.ts",
     "sync-thumbnails": "node --experimental-strip-types ../../packages/sanity-blocks/scripts/sync-thumbnails.ts --target-root ../../apps/studio/static/thumbnails --file-prefix preview-",
     "postinstall": "sanity exec scripts/cli-alert-for-data.ts && pnpm sync-thumbnails"
@@ -50,6 +51,7 @@
     "@sanity/blueprints": "^0.24.0",
     "@types/react": "catalog:",
     "typescript": "catalog:",
-    "vite": "^8.3.8"
+    "vite": "^8.3.8",
+    "vitest": "catalog:"
   }
 }
