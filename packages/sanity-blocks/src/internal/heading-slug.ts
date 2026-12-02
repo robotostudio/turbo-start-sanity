@@ -42,50 +42,65 @@ export function headingChildrenToSlug(
 }
 
 /**
- * Keeps any script's letters, digits and combining marks. slugify still
- * transliterates what its charmap knows (Cyrillic, Arabic, accented Latin), so
- * an ASCII heading gets the same slug it always had and a CJK one keeps its
- * own characters instead of losing all of them.
+ * Keeps any script's letters, digits and the marks that combine with them
+ * (Devanagari vowel signs, say). slugify still transliterates what its charmap
+ * knows (Cyrillic, Arabic, accented Latin), so an ASCII heading gets the same
+ * slug it always had and a CJK one keeps its own characters instead of losing
+ * all of them. Variation selectors are marks too, but they only style the
+ * emoji before them (the U+FE0F in "❤️"), so they go with the emoji.
  */
 export function headingTextToSlug(text: string): string {
   return slugify(text.trim(), {
     lower: true,
-    remove: /[^\p{L}\p{M}\p{N} ]/gu,
+    remove: /[^\p{L}\p{Mn}\p{Mc}\p{N} ]|[\uFE00-\uFE0F\u{E0100}-\u{E01EF}]/gu,
   });
 }
 
 /**
- * Gives every heading in one document a unique slug, in document order: the
- * first heading keeps its plain slug, and later ones with the same slug get
- * `-1`, `-2` and so on, skipping any slug another heading already holds. The
- * renderer and the table of contents both read this one map, so a link to a
- * repeated heading lands on that heading and not on the first one.
+ * Gives every heading in one document a unique slug. A heading keeps its plain
+ * slug when it is the first to have it; a repeat gets `-1`, `-2` and so on,
+ * skipping any slug another heading has as its plain one, so a real "Intro 1"
+ * is never renamed for a second "Intro". Headings with no text of their own
+ * take the fallback last, so they never push a heading titled "Heading" off
+ * its slug. The renderer and the table of contents both read this one map, so
+ * a link to a repeated heading lands on that heading and not on the first.
  */
 export function getHeadingSlugs(
   blocks: readonly HeadingBlock[] | null | undefined
 ): HeadingSlugs {
-  const slugs = new Map<string, string>();
-  const used = new Set<string>();
-  const nextSuffix = new Map<string, number>();
-
-  for (const block of blocks ?? []) {
+  const headings = (blocks ?? []).flatMap((block) => {
     if (
       block._type !== "block" ||
       !HEADING_STYLES.has(block.style ?? "") ||
       !block._key
     ) {
-      continue;
+      return [];
     }
-    const base = headingChildrenToSlug(block.children) || FALLBACK_SLUG;
-    let suffix = nextSuffix.get(base) ?? 0;
-    let slug = suffix === 0 ? base : `${base}-${suffix}`;
-    while (used.has(slug)) {
-      suffix += 1;
+    const base = headingChildrenToSlug(block.children);
+    return [{ key: block._key, base: base || FALLBACK_SLUG, named: !!base }];
+  });
+  const ordered = [
+    ...headings.filter((heading) => heading.named),
+    ...headings.filter((heading) => !heading.named),
+  ];
+  const reserved = new Set(ordered.map((heading) => heading.base));
+  const used = new Set<string>();
+  const nextSuffix = new Map<string, number>();
+  const slugs = new Map<string, string>();
+
+  for (const { key, base } of ordered) {
+    let slug = base;
+    if (used.has(base)) {
+      let suffix = nextSuffix.get(base) ?? 1;
       slug = `${base}-${suffix}`;
+      while (used.has(slug) || reserved.has(slug)) {
+        suffix += 1;
+        slug = `${base}-${suffix}`;
+      }
+      nextSuffix.set(base, suffix + 1);
     }
-    nextSuffix.set(base, suffix + 1);
     used.add(slug);
-    slugs.set(block._key, slug);
+    slugs.set(key, slug);
   }
 
   return slugs;
