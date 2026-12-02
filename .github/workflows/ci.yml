@@ -71,10 +71,10 @@ jobs:
         run: bun run check-types
 
       - name: Unit Tests
-        run: bunx turbo run test --filter='!@workspace/sanity-blocks'
+        run: bun run turbo run test --filter='!@workspace/sanity-blocks'
 
       - name: Unit Tests with coverage (sanity-blocks)
-        run: bunx turbo run test:coverage --filter=@workspace/sanity-blocks
+        run: bun run turbo run test:coverage --filter=@workspace/sanity-blocks
 
       - name: Build Studio
         # apps/web is built by Vercel on every PR; apps/studio is not, so a
