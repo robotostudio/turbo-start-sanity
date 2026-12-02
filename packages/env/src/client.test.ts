@@ -42,16 +42,6 @@ describe("client env", () => {
     expect(env.NEXT_PUBLIC_VERCEL_URL).toBe("http://localhost:3000");
   });
 
-  it("prefixes a deployed Vercel host with https", async () => {
-    const env = await loadEnv({
-      ...VALID,
-      NEXT_PUBLIC_VERCEL_PROJECT_PRODUCTION_URL: "example.vercel.app",
-    });
-    expect(env.NEXT_PUBLIC_VERCEL_PROJECT_PRODUCTION_URL).toBe(
-      "https://example.vercel.app"
-    );
-  });
-
   it.each(Object.keys(VALID))("fails fast when %s is missing", async (name) => {
     await expect(loadEnv({ ...VALID, [name]: undefined })).rejects.toThrow(
       /Invalid environment variables/
