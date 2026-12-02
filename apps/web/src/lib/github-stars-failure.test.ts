@@ -29,7 +29,8 @@ describe("getGithubStars when GitHub fails", () => {
     [
       "a 403 rate limit",
       "fail/forbidden",
-      () => new Response("{}", { status: 403 }),
+      // A count in the body: only the status check can reject it.
+      () => Response.json({ stargazers_count: 5 }, { status: 403 }),
     ],
     ["a missing count", "fail/no-count", () => Response.json({})],
     ["a non-JSON body", "fail/html", () => new Response("<html>")],
