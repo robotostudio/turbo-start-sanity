@@ -3,7 +3,6 @@
 import { at, set } from "@sanity/mutate";
 import { useDocuments } from "@sanity/visual-editing/react";
 import type { OverlayComponentProps } from "@sanity/visual-editing/react";
-import { Logger } from "@workspace/logger";
 import { useEffect } from "react";
 
 import {
@@ -17,12 +16,11 @@ import {
 } from "@/components/inline-text-input";
 import {
   createSession,
+  trySave,
   onBlur,
   placeCaret,
   show,
 } from "@/components/inline-text-session";
-
-const logger = new Logger("inline-text");
 
 const EDIT_ATTR = "data-inline-edit";
 
@@ -60,7 +58,7 @@ export function isInlineEditable(element: Element, path: string): boolean {
  */
 function startEditing(
   element: HTMLElement,
-  save: (text: string) => boolean,
+  save: (text: string) => Promise<boolean>,
   onEnter: () => void,
 ) {
   const own = element.firstChild;
@@ -152,7 +150,7 @@ function holdClicks(target: HTMLElement): HeldClick {
 function armDoubleClick(
   target: HTMLElement,
   clicks: HeldClick,
-  save: (text: string) => boolean,
+  save: (text: string) => Promise<boolean>,
   signal: AbortSignal,
 ) {
   const onDoubleClick = (event: Event) => {
@@ -213,7 +211,7 @@ function armClickCapture(
 /** Arms double-click to type on `target`, and returns the cleanup. */
 function armInlineText(
   target: HTMLElement,
-  save: (text: string) => boolean,
+  save: (text: string) => Promise<boolean>,
 ): () => void {
   const clicks = holdClicks(target);
   const listeners = new AbortController();
@@ -246,18 +244,9 @@ export function InlineText({ element, node }: OverlayComponentProps): null {
     }
 
     // oxlint-disable-next-line typescript/consistent-return -- a React effect returns a cleanup only once it subscribes; the bare early `return` is React's "nothing to clean up"
-    return armInlineText(element, (text) => {
-      // `getDocument` can throw for an untracked id.
-      try {
-        getDocument(id).patch([at(path, set(text))]);
-
-        return true;
-      } catch (error) {
-        logger.error(`patch failed for ${path}`, error);
-
-        return false;
-      }
-    });
+    return armInlineText(element, async (text) =>
+      trySave(() => getDocument(id).patch([at(path, set(text))]), path),
+    );
   }, [element, id, path, getDocument]);
 
   return null;

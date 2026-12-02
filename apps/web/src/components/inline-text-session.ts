@@ -1,13 +1,16 @@
 "use client";
 
+import { Logger } from "@workspace/logger";
 import { stegaClean } from "next-sanity";
+
+const logger = new Logger("inline-text");
 
 /** One edit's state, shared by its listeners. */
 export interface EditSession {
   readonly element: HTMLElement;
   /** React's text node, rewritten in place for the whole edit. */
   readonly own: Text;
-  readonly save: (text: string) => boolean;
+  readonly save: (text: string) => Promise<boolean>;
   readonly onEnter: () => void;
   readonly listeners: AbortController;
   readonly observer: MutationObserver;
@@ -147,7 +150,7 @@ function onMutation(session: EditSession): void {
 export function createSession(
   element: HTMLElement,
   own: Text,
-  save: (text: string) => boolean,
+  save: (text: string) => Promise<boolean>,
   onEnter: () => void,
 ): EditSession {
   const rendered = own.data;
@@ -191,7 +194,7 @@ export function endSession({
 
 export function onBlur(session: EditSession): void {
   endSession(session);
-  const { element, own } = session;
+  const { element } = session;
 
   // A removed element (block deleted, field cleared elsewhere) never saves.
   if (session.aborted || !element.isConnected) {
@@ -214,9 +217,43 @@ export function onBlur(session: EditSession): void {
 
   show(session, text);
 
-  // Only a local failure returns false; the Studio's own write is
+  void restoreIfUnsaved(session, text);
+}
+
+/** Puts the rendered text back when a save fails and the typed text still shows. */
+async function restoreIfUnsaved(
+  session: EditSession,
+  text: string,
+): Promise<void> {
+  // Only a local failure resolves false; the Studio's own write is
   // fire-and-forget.
-  if (!session.save(text) && element.contains(own) && own.data === text) {
+  if (await session.save(text)) {
+    return;
+  }
+
+  const { element, own } = session;
+
+  if (element.contains(own) && own.data === text) {
     own.textContent = session.rendered;
+  }
+}
+
+/**
+ * Runs one save and resolves whether it went through. `getDocument` throws for
+ * an untracked id, and `patch` rejects when its snapshot is missing: both
+ * resolve false, so the caller puts the rendered text back.
+ */
+export async function trySave(
+  patch: () => void | Promise<void>,
+  path: string,
+): Promise<boolean> {
+  try {
+    await patch();
+
+    return true;
+  } catch (error) {
+    logger.error(`patch failed for ${path}`, error);
+
+    return false;
   }
 }
