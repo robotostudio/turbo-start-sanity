@@ -19,15 +19,17 @@ const singletonFilters = Object.entries(queries).flatMap(([name, query]) =>
     ? [...query.matchAll(TYPE_FILTER)]
         .filter(([, type]) => SINGLETON_TYPES.includes(type ?? ""))
         .map(([filter, type, rest]) => ({
+          type,
           label: `${name}: ${filter}`,
-          pinned: (rest ?? "").includes(`_id == "${type}"`),
+          pinned: (rest ?? "").includes(`&& _id == "${type}"`),
         }))
     : []
 );
 
 describe("singleton queries", () => {
-  it("finds the singleton filters it guards", () => {
-    expect(singletonFilters.length).toBeGreaterThanOrEqual(5);
+  it("finds a query for every singleton type", () => {
+    const found = new Set(singletonFilters.map(({ type }) => type));
+    expect([...found].sort()).toEqual([...SINGLETON_TYPES].sort());
   });
 
   it("pin every singleton filter to its canonical _id", () => {
