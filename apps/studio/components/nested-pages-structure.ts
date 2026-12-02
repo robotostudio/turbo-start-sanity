@@ -1,24 +1,17 @@
 import { friendlyWords } from "friendlier-words";
 import { File, Folder } from "lucide-react";
-import { getPublishedId } from "sanity";
 import type { ListItemBuilder, StructureBuilder } from "sanity/structure";
 
+import {
+  buildFolderStructure,
+  byDocumentTitle,
+  compareAlpha,
+  deduplicateDocuments,
+  DOCUMENTS_QUERY,
+} from "@/components/page-folder-tree";
+import type { DocumentData, FolderNode } from "@/components/page-folder-tree";
 import { API_VERSION } from "@/utils/constant";
 import { getTitleCase } from "@/utils/helper";
-
-interface DocumentData {
-  _id: string;
-  title: string;
-  slug: string;
-}
-
-interface FolderNode {
-  title: string;
-  path: string;
-  count: number;
-  documents: DocumentData[];
-  children: Record<string, FolderNode>;
-}
 
 interface StructureOptions {
   depth?: number;
@@ -26,90 +19,6 @@ interface StructureOptions {
 }
 
 type SanityListItem = ListItemBuilder | ReturnType<StructureBuilder["divider"]>;
-
-const DOCUMENTS_QUERY = `
-  *[_type == $schemaType && defined(slug.current)] {
-      _id,
-      title,
-      "slug": slug.current
-    }
-`;
-
-// Drafts and published docs both come back from the query; collapse to one row.
-const deduplicateDocuments = (documents: DocumentData[]): DocumentData[] => {
-  const documentMap = new Map<string, DocumentData>();
-
-  for (const doc of documents) {
-    if (!(doc._id && doc.slug)) {
-      continue;
-    }
-
-    const normalizedId = getPublishedId(doc._id);
-
-    // Prefer the published version when both exist.
-    if (!(documentMap.has(normalizedId) && doc._id.startsWith("drafts."))) {
-      documentMap.set(normalizedId, {
-        ...doc,
-        _id: normalizedId,
-      });
-    }
-  }
-
-  return [...documentMap.values()];
-};
-
-// Each "/" in a slug becomes a folder level, so /a/b/c nests three deep.
-const processDocumentIntoStructure = (
-  doc: DocumentData,
-  folderStructure: Record<string, FolderNode>,
-): void => {
-  if (!doc.slug) {
-    return;
-  }
-
-  const segments = doc.slug.split("/").filter(Boolean);
-  let level = folderStructure;
-  let path = "";
-
-  for (const [index, segment] of segments.entries()) {
-    path = path ? `${path}/${segment}` : segment;
-
-    const node = level[segment] || {
-      title: getTitleCase(segment),
-      path,
-      count: 0,
-      documents: [],
-      children: {},
-    };
-
-    level[segment] = node;
-    node.count += 1;
-
-    // The last segment is the document itself, not another folder.
-    if (index === segments.length - 1) {
-      node.documents.push(doc);
-    }
-
-    level = node.children;
-  }
-};
-
-const buildFolderStructure = (documents: DocumentData[]) => {
-  const folderStructure: Record<string, FolderNode> = {};
-
-  for (const doc of documents) {
-    processDocumentIntoStructure(doc, folderStructure);
-  }
-
-  return folderStructure;
-};
-
-// Case-insensitive alphabetical compare for deterministic ordering
-const compareAlpha = (a: string, b: string): number =>
-  a.localeCompare(b, undefined, { sensitivity: "base" });
-
-const byDocumentTitle = (a: DocumentData, b: DocumentData): number =>
-  compareAlpha(a.title || a.slug, b.title || b.slug);
 
 // Studio requires stable, unique list item ids across the recursive tree.
 const createUniqueId = (
@@ -286,6 +195,58 @@ const combineItemsWithDividers = (
   return result;
 };
 
+const createListItemsFromStructure = (
+  S: StructureBuilder,
+  schemaType: string,
+  structure: Record<string, FolderNode>,
+  options: StructureOptions = {},
+): SanityListItem[] => {
+  const { depth = 0, parentPath = "" } = options;
+  const folders: ListItemBuilder[] = [];
+  const looseDocs: DocumentData[] = [];
+
+  // Sort by path segment so folders render alphabetically
+  const sortedEntries = Object.entries(structure).toSorted(([a], [b]) =>
+    compareAlpha(a, b),
+  );
+
+  for (const [key, folder] of sortedEntries) {
+    const hasChildren = Object.keys(folder.children).length > 0;
+    const hasDocuments = folder.documents.length > 0;
+
+    const totalItems =
+      Object.keys(folder.children).length + folder.documents.length;
+
+    // A path only earns a folder once it holds more than one thing;
+    // otherwise it renders as a plain page at this level.
+    if (totalItems > 1 || hasChildren) {
+      folders.push(
+        processFolderItem({
+          S,
+          key,
+          folder,
+          depth,
+          parentPath,
+          schemaType,
+          createListItemsFromStructure: (children, childOptions) =>
+            createListItemsFromStructure(S, schemaType, children, childOptions),
+        }),
+      );
+    } else if (hasDocuments && folder.documents.length === 1) {
+      looseDocs.push(...folder.documents);
+    }
+  }
+
+  // Loose pages sort by title (slug fallback), below the folders
+  looseDocs.sort(byDocumentTitle);
+
+  const files = looseDocs.map((doc) =>
+    createSingleDocumentListItem(S, doc, schemaType),
+  );
+
+  return combineItemsWithDividers(S, folders, files);
+};
+
 /**
  * Creates a dynamic folder structure based on document slugs/paths
  */
@@ -311,60 +272,15 @@ export const createSlugBasedStructure = (
         const uniqueDocuments = deduplicateDocuments(documents);
         const folderStructure = buildFolderStructure(uniqueDocuments);
 
-        const createListItemsFromStructure = (
-          structure: Record<string, FolderNode>,
-          options: StructureOptions = {},
-        ): SanityListItem[] => {
-          const { depth = 0, parentPath = "" } = options;
-          const folders: ListItemBuilder[] = [];
-          const looseDocs: DocumentData[] = [];
-
-          // Sort by path segment so folders render alphabetically
-          const sortedEntries = Object.entries(structure).toSorted(([a], [b]) =>
-            compareAlpha(a, b),
-          );
-
-          for (const [key, folder] of sortedEntries) {
-            const hasChildren = Object.keys(folder.children).length > 0;
-            const hasDocuments = folder.documents.length > 0;
-
-            const totalItems =
-              Object.keys(folder.children).length + folder.documents.length;
-
-            // A path only earns a folder once it holds more than one thing;
-            // otherwise it renders as a plain page at this level.
-            if (totalItems > 1 || hasChildren) {
-              folders.push(
-                processFolderItem({
-                  S,
-                  key,
-                  folder,
-                  depth,
-                  parentPath,
-                  schemaType,
-                  createListItemsFromStructure,
-                }),
-              );
-            } else if (hasDocuments && folder.documents.length === 1) {
-              looseDocs.push(...folder.documents);
-            }
-          }
-
-          // Loose pages sort by title (slug fallback), below the folders
-          looseDocs.sort(byDocumentTitle);
-
-          const files = looseDocs.map((doc) =>
-            createSingleDocumentListItem(S, doc, schemaType),
-          );
-
-          return combineItemsWithDividers(S, folders, files);
-        };
-
         const allDocumentsItem = S.documentTypeListItem(schemaType)
           .id(`all-${schemaType}s-list`)
           .title(`All ${getTitleCase(schemaType)}s`);
 
-        const dynamicItems = createListItemsFromStructure(folderStructure);
+        const dynamicItems = createListItemsFromStructure(
+          S,
+          schemaType,
+          folderStructure,
+        );
 
         return S.list()
           .title(`${getTitleCase(schemaType)}s`)
