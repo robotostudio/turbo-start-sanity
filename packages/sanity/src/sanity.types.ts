@@ -103,7 +103,7 @@ export type SeoImage = {
 };
 
 export type Light = {
-  mediaType: "mux" | "mux-mp4" | "sanity";
+  mediaType?: "mux" | "mux-mp4" | "sanity";
   mux?: MuxVideo;
   webm?: Webm;
   hevc?: Hevc;
@@ -145,7 +145,7 @@ export type Poster = {
 };
 
 export type Dark = {
-  mediaType: "mux" | "mux-mp4" | "sanity";
+  mediaType?: "mux" | "mux-mp4" | "sanity";
   mux?: MuxVideo;
   webm?: DarkWebm;
   hevc?: DarkHevc;
@@ -1805,7 +1805,7 @@ export type QueryHomePageDataResult = {
         }> | null;
         video: {
           light: {
-            mediaType: "mux-mp4" | "mux" | "sanity";
+            mediaType: "mux-mp4" | "mux" | "sanity" | null;
             mux: {
               playbackId: string | null;
               policy: string | null;
@@ -1834,7 +1834,7 @@ export type QueryHomePageDataResult = {
             } | null;
           } | null;
           dark: {
-            mediaType: "mux-mp4" | "mux" | "sanity";
+            mediaType: "mux-mp4" | "mux" | "sanity" | null;
             mux: {
               playbackId: string | null;
               policy: string | null;
@@ -2502,7 +2502,7 @@ export type QuerySlugPageDataResult = {
         }> | null;
         video: {
           light: {
-            mediaType: "mux-mp4" | "mux" | "sanity";
+            mediaType: "mux-mp4" | "mux" | "sanity" | null;
             mux: {
               playbackId: string | null;
               policy: string | null;
@@ -2531,7 +2531,7 @@ export type QuerySlugPageDataResult = {
             } | null;
           } | null;
           dark: {
-            mediaType: "mux-mp4" | "mux" | "sanity";
+            mediaType: "mux-mp4" | "mux" | "sanity" | null;
             mux: {
               playbackId: string | null;
               policy: string | null;
@@ -3202,7 +3202,7 @@ export type QueryBlogIndexPageResult = {
         }> | null;
         video: {
           light: {
-            mediaType: "mux-mp4" | "mux" | "sanity";
+            mediaType: "mux-mp4" | "mux" | "sanity" | null;
             mux: {
               playbackId: string | null;
               policy: string | null;
@@ -3231,7 +3231,7 @@ export type QueryBlogIndexPageResult = {
             } | null;
           } | null;
           dark: {
-            mediaType: "mux-mp4" | "mux" | "sanity";
+            mediaType: "mux-mp4" | "mux" | "sanity" | null;
             mux: {
               playbackId: string | null;
               policy: string | null;
