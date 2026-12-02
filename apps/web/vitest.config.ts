@@ -8,7 +8,7 @@ export default defineConfig({
     // so a `vi.mock` from a test here would miss the copy they import.
     dedupe: ["next", "next-sanity"],
     alias: {
-      "@": path.resolve(__dirname, "src"),
+      "@": path.resolve(import.meta.dirname, "src"),
     },
   },
   test: {

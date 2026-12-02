@@ -28,11 +28,11 @@ export const metadata: Metadata = {
   description: FALLBACK_SITE_CONFIG.description,
 };
 
-export default async function RootLayout({
+export default function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
-}>): Promise<JSX.Element> {
+}>): JSX.Element {
   preconnect("https://cdn.sanity.io");
   prefetchDNS("https://cdn.sanity.io");
 

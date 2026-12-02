@@ -34,8 +34,7 @@ export function BlogPageContent({
 }: BlogPageContentProps): JSX.Element {
   const { title, description } = indexPageData;
 
-  const showFeatured =
-    paginationMetadata.currentPage === 1 && activeCategory === "";
+  const showFeatured = paginationMetadata.currentPage === 1 && !activeCategory;
 
   return (
     <main className="bg-background">

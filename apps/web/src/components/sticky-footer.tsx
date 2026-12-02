@@ -77,6 +77,7 @@ export function StickyFooter({
     observer.observe(el);
     window.addEventListener("resize", update);
 
+    // oxlint-disable-next-line typescript/consistent-return -- a React effect returns a cleanup only once it subscribes; the bare early `return` is React's "nothing to clean up"
     return () => {
       observer.disconnect();
       window.removeEventListener("resize", update);
@@ -121,6 +122,7 @@ export function StickyFooter({
     const { schedule, cancel } = rafThrottle(update);
     window.addEventListener("scroll", schedule, { passive: true });
 
+    // oxlint-disable-next-line typescript/consistent-return -- a React effect returns a cleanup only once it subscribes; the bare early `return` is React's "nothing to clean up"
     return () => {
       cancel();
       window.removeEventListener("scroll", schedule);

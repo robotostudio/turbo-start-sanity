@@ -39,12 +39,21 @@ export const FALLBACK_SITE_CONFIG: SiteConfig = {
   keywords: ["roboto", "studio", "demo", "sanity", "next", "react", "template"],
 };
 
+/** The request's own perspective: drafts in a draft-mode preview. */
+async function requestPerspective(): Promise<
+  DynamicFetchOptions["perspective"]
+> {
+  const { perspective } = await getDynamicFetchOptions();
+
+  return perspective;
+}
+
 async function resolveSiteConfig(
   perspective?: DynamicFetchOptions["perspective"],
 ): Promise<SiteConfig> {
   const { data: settings } = await sanityFetchMetadata({
     query: queryGlobalSeoSettings,
-    perspective: perspective ?? (await getDynamicFetchOptions()).perspective,
+    perspective: perspective ?? (await requestPerspective()),
   });
 
   const twitter = settings?.socialLinks?.twitter?.split("/").findLast(Boolean);
@@ -178,7 +187,7 @@ export async function getSEOMetadata(
   const allKeywords = [...siteConfig.keywords, ...pageKeywords];
 
   // Per-page image wins, else the Settings default; neither = no OG image.
-  const ogImage = pageOgImage ?? siteConfig.ogImage ?? undefined;
+  const ogImage = pageOgImage ?? siteConfig.ogImage;
 
   const ogImages = ogImage
     ? [
@@ -241,7 +250,7 @@ export async function getSEOMetadata(
       types: markdownTypes,
     },
     openGraph: {
-      type: pageType || "website",
+      type: pageType,
       countryName: "UK",
       description: socialDescription,
       title: socialTitle,

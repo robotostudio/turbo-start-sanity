@@ -9,7 +9,7 @@ import type { Blog } from "@/types";
 interface BlogSearchLayoutProps {
   activeCategory: string;
   categoryFilter: ReactNode;
-  featured: ReactNode;
+  featured: JSX.Element[] | null;
   list: ReactNode;
   searchQuery: string;
   searchResults: Blog[];

@@ -60,7 +60,7 @@ async function CachedHome({ perspective, stega }: DynamicFetchOptions) {
     return <div>No home page data</div>;
   }
 
-  const { _id, _type, pageBuilder } = homePageData ?? {};
+  const { _id, _type, pageBuilder } = homePageData;
 
   return (
     <>

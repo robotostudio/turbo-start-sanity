@@ -40,6 +40,7 @@ export default function ErrorPage({
             size="sm"
             variant="outline"
           >
+            {/* oxlint-disable-next-line nextjs/no-html-link-for-pages -- a full page load on purpose: it leaves the errored client state behind, which a client-side Link would keep */}
             <a href="/">Return home</a>
           </Button>
         </div>

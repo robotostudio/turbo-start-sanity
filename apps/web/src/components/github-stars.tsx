@@ -21,6 +21,7 @@ export function GithubStars({
   gitHubUrl?: string | null;
   stars?: number | null;
 }>): JSX.Element | null {
+  // oxlint-disable-next-line roboto/no-long-missing-check -- 0 stars is a real count to show; only a missing count hides the link
   if (!gitHubUrl || stars === null || stars === undefined) {
     return null;
   }

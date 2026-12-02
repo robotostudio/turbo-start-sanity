@@ -59,7 +59,7 @@ export function BlogCategoryFilter({
             onNavigate={(event) => {
               event.preventDefault();
 
-              const query = new URLSearchParams(window.location.search).get(
+              const query = new URLSearchParams(globalThis.location.search).get(
                 "q",
               );
 
