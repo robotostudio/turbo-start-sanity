@@ -56,7 +56,18 @@ const footerSubtitle = `E2E footer ${runId}`;
 
 const siteTitle = `E2E site ${runId}`;
 
-type SanityDoc = Record<string, unknown> & { _id: string; _type: string };
+/**
+ * A singleton as read from the dataset. Only the fields this suite touches are
+ * typed; the rest ride along untouched through `strip` and the snapshot.
+ */
+interface SanityDoc {
+  _id: string;
+  _type: string;
+  _rev?: string;
+  _createdAt?: string;
+  _updatedAt?: string;
+  columns?: unknown[];
+}
 
 type Snapshot = [string, SanityDoc | null][];
 
@@ -114,6 +125,9 @@ test.beforeAll(async () => {
     const live: SanityDoc[] = await client.fetch("*[_id in $ids]", { ids });
 
     if (E2E_CONTENT.test(JSON.stringify(live))) {
+      // SAFETY: only `writeSnapshot` writes this document, as
+      // `JSON.stringify([...before])` of a Snapshot.
+      // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- JSON.parse returns any; the SAFETY line above is the invariant
       await restore(JSON.parse(rescue.json) as Snapshot);
       // Only once the restore landed: dropping it on the other branch destroys
       // the one copy that can undo a leak this run failed to recognise.
@@ -151,6 +165,15 @@ test.beforeAll(async () => {
   });
 });
 
+// A public route's cache is only invalidated while a SanityLive tab is open
+// on it, so every route under test gets a visitor before the publish.
+const visit = async (context: BrowserContext, path: string) => {
+  const tab = await openListening(context, path);
+  await stamp(tab);
+
+  return tab;
+};
+
 test.afterAll(async ({ browser }) => {
   if (before.size === 0) {
     return;
@@ -163,19 +186,18 @@ test.afterAll(async ({ browser }) => {
     // listening, so restoring before they open leaves this run's navbar served
     // to real editors. Failure-tolerant: a site that is down is exactly the run
     // whose singletons must still be restored.
-    const opened = await Promise.all(
-      ["/", "/blog"].map(async (route) =>
-        visit(visitor, route).then(
-          (tab) => tab,
-          () => null,
-        ),
-      ),
+    const visits = await Promise.allSettled(
+      ["/", "/blog"].map(async (route) => visit(visitor, route)),
+    );
+
+    const opened = visits.flatMap((result) =>
+      result.status === "fulfilled" ? [result.value] : [],
     );
 
     await restore([...before]);
     await client.delete(SINGLETON_SNAPSHOT_ID);
 
-    for (const tab of opened.filter((tab) => tab !== null)) {
+    for (const tab of opened) {
       await expect
         .poll(html(tab.request, new URL(tab.url()).pathname), {
           timeout: SYNC_TIMEOUT,
@@ -193,15 +215,6 @@ const mainNav = (scope: Page | FrameLocator) =>
   scope.getByRole("navigation", { name: "Main" });
 
 // A live update must land without a navigation; a reload would wipe the stamp.
-
-// A public route's cache is only invalidated while a SanityLive tab is open
-// on it, so every route under test gets a visitor before the publish.
-const visit = async (context: BrowserContext, path: string) => {
-  const tab = await openListening(context, path);
-  await stamp(tab);
-
-  return tab;
-};
 
 /**
  * The Studio form's value is browser state — `fillStable` asserts the input,
@@ -245,8 +258,14 @@ test("navbar: draft link shows in Presentation on every route, not publicly", as
   // Adding an array item through the Studio form is fiddly; the draft is
   // written the way the Studio would (published document plus the change)
   // and the Studio is used for Publish.
-  const published = before.get("navbar") as SanityDoc;
-  const columns = (published.columns as unknown[] | undefined) ?? [];
+  const published = before.get("navbar");
+
+  // The beforeAll asserts every published singleton exists.
+  if (!published) {
+    throw new Error("beforeAll snapshotted no published navbar");
+  }
+
+  const columns = published.columns ?? [];
   await client.createOrReplace({
     ...strip(published),
     _id: "drafts.navbar",

@@ -20,7 +20,7 @@ export interface BlockFixture {
   /** Unique text the block must render in the iframe and emit in `.md`. */
   heading: string;
   /** The fields a Studio-inserted block gets patched with. */
-  block: (assets: BlockAssets) => Record<string, unknown>;
+  block: (assets: BlockAssets) => object;
   /** Set when the block carries no copy of its own — its heading is an image's alt text. */
   requiresImage?: boolean;
   /** Set when the schema marks a Mux video required, so the fixture is unpublishable without one. */

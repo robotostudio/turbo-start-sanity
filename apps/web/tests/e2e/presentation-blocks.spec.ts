@@ -33,18 +33,30 @@ const pageDoc = {
 
 const presentationUrl = `${STUDIO_URL}/presentation/page/${pageDoc.id}?preview=${pageDoc.slug}`;
 
+/** The one field the insert test reads back from a page draft. */
+interface KeyedPageBuilder {
+  pageBuilder?: { _key: string }[];
+}
+
 /** `videoFeature` → `video-feature`, matching the insert menu's `previewImageUrl`. */
 const kebab = (name: string) =>
   name.replaceAll(/([a-z])([A-Z])/gu, "$1-$2").toLowerCase();
 
-let assets: BlockAssets = { imageId: null, muxAssetId: null };
+/** Filled by the `beforeAll` hooks; the serial tests read it. */
+interface Shared {
+  assets: BlockAssets;
+  markdown: string;
+}
 
-let markdown = "";
+const shared: Shared = {
+  assets: { imageId: null, muxAssetId: null },
+  markdown: "",
+};
 
 test.describe.configure({ mode: "serial" });
 
 test.beforeAll(async () => {
-  assets = await client.fetch<BlockAssets>(
+  shared.assets = await client.fetch<BlockAssets>(
     `{
     "imageId": *[_type == "sanity.imageAsset"] | order(_id asc) [0]._id,
     "muxAssetId": *[_type == "mux.videoAsset" && status != "errored" && defined(playbackId) && data.playback_ids[0].policy == "public"] | order(_id asc) [0]._id
@@ -61,7 +73,7 @@ test.beforeAll(async () => {
     pageBuilder: blockFixtures.map((fixture) => ({
       _type: fixture.type,
       _key: fixture.type,
-      ...fixture.block(assets),
+      ...fixture.block(shared.assets),
     })),
   });
 });
@@ -71,6 +83,9 @@ test("the fixture list covers every registered block", async () => {
   // kebab-case guessing, and it fails when someone skips `studio extract`.
   const { readFile } = await import("node:fs/promises");
 
+  // SAFETY: schema.json is the committed `sanity schema extract` output, and a
+  // shape change leaves `registered` undefined, which fails the assertion.
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- JSON.parse returns any; the SAFETY line above is the invariant
   const schema = JSON.parse(
     await readFile(
       new URL("../../../../apps/studio/schema.json", import.meta.url),
@@ -81,9 +96,9 @@ test("the fixture list covers every registered block", async () => {
   const registered = schema
     .find((type) => type.name === "pageBuilder")
     ?.value.of.of.map((member) => member.rest.name)
-    .sort();
+    .toSorted();
 
-  expect(blockFixtures.map((fixture) => fixture.type).sort()).toEqual(
+  expect(blockFixtures.map((fixture) => fixture.type).toSorted()).toEqual(
     registered,
   );
 });
@@ -132,14 +147,14 @@ for (const fixture of blockFixtures) {
     ).toContain("image/");
 
     test.skip(
-      Boolean(fixture.requiresImage) && !assets.imageId,
+      Boolean(fixture.requiresImage) && !shared.assets.imageId,
       "dataset holds no image asset",
     );
 
     // The schema marks the video required, so without one the fixture is not a
     // publishable document and a green test would be meaningless.
     test.skip(
-      Boolean(fixture.requiresMux) && !assets.muxAssetId,
+      Boolean(fixture.requiresMux) && !shared.assets.muxAssetId,
       "dataset holds no usable Mux asset",
     );
 
@@ -171,7 +186,7 @@ for (const fixture of blockFixtures) {
 test("videoFeature renders the facade, not the player", async ({
   page: studio,
 }) => {
-  test.skip(!assets.muxAssetId, "dataset holds no ready Mux asset");
+  test.skip(!shared.assets.muxAssetId, "dataset holds no ready Mux asset");
 
   await studio.goto(presentationUrl);
   const preview = studio.frameLocator("iframe");
@@ -207,24 +222,25 @@ test.describe("markdown", () => {
       .poll(status(request, `${pageDoc.slug}.md`), { timeout: SYNC_TIMEOUT })
       .toBe(200);
 
-    markdown = await (await request.get(`${pageDoc.slug}.md`)).text();
+    const response = await request.get(`${pageDoc.slug}.md`);
+    shared.markdown = await response.text();
   });
 
   for (const fixture of blockFixtures) {
     test(`${fixture.type} serializes`, () => {
       test.skip(
-        Boolean(fixture.requiresImage) && !assets.imageId,
+        Boolean(fixture.requiresImage) && !shared.assets.imageId,
         "dataset holds no image asset",
       );
 
       test.skip(
-        Boolean(fixture.requiresMux) && !assets.muxAssetId,
+        Boolean(fixture.requiresMux) && !shared.assets.muxAssetId,
         "dataset holds no usable Mux asset",
       );
 
       // A block with no `blockToMarkdown` case returns "" and vanishes.
       expect(
-        markdown,
+        shared.markdown,
         `${fixture.type} is missing from the blockToMarkdown switch`,
       ).toContain(fixture.heading);
     });
@@ -233,8 +249,11 @@ test.describe("markdown", () => {
   test("no component leaks as a raw tag", () => {
     // The serializers emit structured Markdown, never JSX — a `<Capitalised`
     // in the output means a component reached the string.
-    expect(markdown.length, "no markdown was serialized").toBeGreaterThan(0);
-    expect(markdown).not.toMatch(/<[A-Z][A-Za-z]*/u);
+    expect(
+      shared.markdown.length,
+      "no markdown was serialized",
+    ).toBeGreaterThan(0);
+    expect(shared.markdown).not.toMatch(/<[A-Z][A-Za-z]*/u);
   });
 });
 
@@ -307,18 +326,21 @@ test("insert a block from the Studio menu and watch the preview render it", asyn
   await expect
     .poll(
       soft(async () => {
-        const doc = await client.getDocument(`drafts.${uiPage.id}`);
-
-        return (
-          (doc?.pageBuilder as { _key: string }[] | undefined)?.length ?? 0
+        const doc = await client.getDocument<KeyedPageBuilder>(
+          `drafts.${uiPage.id}`,
         );
+
+        return doc?.pageBuilder?.length ?? 0;
       }),
       { timeout: SYNC_TIMEOUT },
     )
     .toBe(1);
 
-  const draft = await client.getDocument(`drafts.${uiPage.id}`);
-  const inserted = (draft?.pageBuilder ?? []) as { _key: string }[];
+  const draft = await client.getDocument<KeyedPageBuilder>(
+    `drafts.${uiPage.id}`,
+  );
+
+  const inserted = draft?.pageBuilder ?? [];
 
   expect(inserted, "the insert menu did not add a block").toHaveLength(1);
 

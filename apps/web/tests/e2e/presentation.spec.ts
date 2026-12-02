@@ -60,7 +60,7 @@ test("new page: draft renders in Presentation, 404s publicly", async ({
   await expect
     .poll(
       soft(async () =>
-        client.fetch("*[_id == $id][0].slug.current", {
+        client.fetch<string | null>("*[_id == $id][0].slug.current", {
           id: `drafts.${pageDoc.id}`,
         }),
       ),
@@ -74,12 +74,13 @@ test("new page: draft renders in Presentation, 404s publicly", async ({
     studio.frame({ url: (url) => url.pathname === pageDoc.slug });
 
   await expect
-    .poll(() => onSlug() !== null, { timeout: SYNC_TIMEOUT })
+    .poll(() => Boolean(onSlug()), { timeout: SYNC_TIMEOUT })
     .toBe(true);
 
   const frame = onSlug();
   // `evaluate` can reject when the navigation destroys its context; the
   // heading assertion below is what proves the reload happened.
+  // oxlint-disable-next-line roboto/no-swallowed-catch, eslint/no-empty-function -- evaluate rejects when the reload destroys its context; the heading assertion after it proves the reload
   await frame?.evaluate(() => location.reload()).catch(() => {});
 
   const preview = studio.frameLocator("iframe");
@@ -290,7 +291,11 @@ test("blog: draft post shows in Presentation only, publish lists it", async ({
   });
   await expect
     .poll(
-      soft(async () => (await request.get("/blog")).text()),
+      soft(async () => {
+        const response = await request.get("/blog");
+
+        return response.text();
+      }),
       {
         timeout: SYNC_TIMEOUT,
       },
@@ -309,8 +314,10 @@ test("cleanup: deleted documents 404 publicly again", async ({
 }) => {
   // Open visitor tabs are what carry the delete events to the site's cache.
   const visitor = await browser.newContext();
-  await (await visitor.newPage()).goto(pageDoc.slug);
-  await (await visitor.newPage()).goto(postDoc.slug);
+  const pageTab = await visitor.newPage();
+  await pageTab.goto(pageDoc.slug);
+  const postTab = await visitor.newPage();
+  await postTab.goto(postDoc.slug);
 
   await deleteOwn();
 

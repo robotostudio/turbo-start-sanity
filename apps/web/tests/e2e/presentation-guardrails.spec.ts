@@ -213,7 +213,9 @@ test.describe("revalidate webhook fails closed", () => {
   const data = { syncTags: ["e2e"] };
 
   test("no Authorization header is 401", async ({ request }) => {
-    expect((await request.post(route, { data })).status()).toBe(401);
+    const response = await request.post(route, { data });
+
+    expect(response.status()).toBe(401);
   });
 
   test("wrong secret is 401", async ({ request }) => {
@@ -335,10 +337,10 @@ test("blog index: drafts filter by category and paginate in Presentation only", 
 
     expect(response.status()).toBe(200);
 
-    const html = await response.text();
+    const body = await response.text();
 
     for (const post of posts) {
-      expect(html, `${post.title} leaked to ${path}`).not.toContain(post.title);
+      expect(body, `${post.title} leaked to ${path}`).not.toContain(post.title);
     }
   }
 });

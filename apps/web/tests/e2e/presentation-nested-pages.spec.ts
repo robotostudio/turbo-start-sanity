@@ -56,7 +56,9 @@ const visit = async (browser: Browser, paths: string[]) => {
 };
 
 const draftSlug = async (id: string) =>
-  client.fetch("*[_id == $id][0].slug.current", { id: `drafts.${id}` });
+  client.fetch<string | null>("*[_id == $id][0].slug.current", {
+    id: `drafts.${id}`,
+  });
 
 test.describe.configure({ mode: "serial" });
 
@@ -123,13 +125,14 @@ test("nested: parent and template-made child publish and enter the sitemap", asy
     studio.frame({ url: (url) => url.pathname === child.slug });
 
   await expect
-    .poll(() => onChild() !== null, { timeout: SYNC_TIMEOUT })
+    .poll(() => Boolean(onChild()), { timeout: SYNC_TIMEOUT })
     .toBe(true);
   // Reload until it takes: a single one can land before the draft reaches the
   // route, and `evaluate` itself rejects when the navigation kills its context.
   await expect(async () => {
     await onChild()
       ?.evaluate(() => location.reload())
+      // oxlint-disable-next-line roboto/no-swallowed-catch, eslint/no-empty-function -- evaluate rejects when the reload destroys its context; the heading assertion after it proves the reload
       .catch(() => {});
 
     await expect(
@@ -189,7 +192,9 @@ test("rename: child moves to the new slug, old slug 404s, sitemap follows", asyn
   await expect
     .poll(
       soft(async () =>
-        client.fetch("*[_id == $id][0].slug.current", { id: child.id }),
+        client.fetch<string | null>("*[_id == $id][0].slug.current", {
+          id: child.id,
+        }),
       ),
       { timeout: SYNC_TIMEOUT },
     )
@@ -224,7 +229,7 @@ test("rename: the auto-redirect function records old → new", async () => {
   await expect
     .poll(
       soft(async () =>
-        client.fetch(
+        client.fetch<string | null>(
           `*[_type == "redirect" && source.current == $source][0].destination.current`,
           { source: child.slug },
         ),

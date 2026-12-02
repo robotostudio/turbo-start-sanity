@@ -108,7 +108,7 @@ export const deleteRelease = async ({
   state,
 }: ReleaseRef): Promise<void> => {
   if (state === "active") {
-    await releaseClient.releases.archive({ releaseId: name }).catch(() => {});
+    await handleErrors(releaseClient.releases.archive({ releaseId: name }));
   }
 
   await releaseClient.releases.delete({ releaseId: name });
@@ -135,7 +135,7 @@ const sweepStaleReleases = async () => {
       stale.map(async (release) => deleteRelease(release)),
     );
   } catch {
-    return;
+    // Best effort: the next run sweeps again.
   }
 };
 
@@ -164,12 +164,14 @@ export const fillStable = async (
  */
 export const soft =
   <T>(fn: () => Promise<T>) =>
+  // oxlint-disable-next-line react/function-component-definition -- not a component: an async poll predicate whose failure sentinel is null
   async (): Promise<T | null> => {
     // Branch on the error slot, never on the value: `client.getDocument`
     // resolves `undefined` for a document that is gone, and `?? null` would
     // turn that success into the failure sentinel.
     const [value, error] = await handleErrors(fn());
 
+    // oxlint-disable-next-line roboto/no-long-missing-check -- an Error with an empty message is still a failure: "" in the error slot must not read as success
     return error === undefined ? value : null;
   };
 
@@ -230,12 +232,12 @@ export type Stampable = Pick<Page, "evaluate"> | null;
 /** Mark a tab; a reload wipes the mark, so a navigation is detectable. */
 export const stamp = (target: Stampable): Promise<void> | undefined =>
   target?.evaluate(() => {
-    (window as { __e2e?: boolean }).__e2e = true;
+    Object.assign(globalThis, { __e2e: true });
   });
 
 export const expectStamped = async (target: Stampable): Promise<void> =>
   expect(
-    await target?.evaluate(() => (window as { __e2e?: boolean }).__e2e),
+    await target?.evaluate(() => "__e2e" in globalThis),
     "page navigated instead of updating live",
   ).toBe(true);
 
@@ -249,11 +251,15 @@ export const openListening = async (
 ): Promise<Page> => {
   const tab = await context.newPage();
 
-  const live = tab
-    .waitForRequest((request) => request.url().includes("/data/live/events/"), {
-      timeout: 15_000,
-    })
-    .catch(() => null);
+  // Best effort: a request that never comes still hands back the tab.
+  const live = handleErrors(
+    tab.waitForRequest(
+      (request) => request.url().includes("/data/live/events/"),
+      {
+        timeout: 15_000,
+      },
+    ),
+  );
 
   await tab.goto(path);
   await live;
@@ -261,10 +267,7 @@ export const openListening = async (
   return tab;
 };
 
-export const test = base.extend<
-  Record<never, never>,
-  { e2eDataset: undefined }
->({
+export const test = base.extend<object, { e2eDataset: undefined }>({
   // Sanity's own Studio suite logs in this way: a token in localStorage is a
   // session (`getStorageStateForProjectId` in @sanity/test). No cookies, so
   // the `request` fixture built from the same state is still anonymous.
@@ -283,7 +286,9 @@ export const test = base.extend<
     ],
   },
   e2eDataset: [
-    // biome-ignore lint/correctness/noEmptyPattern: Playwright fixture signature
+    // Playwright reads the destructured names to work out fixture dependencies,
+    // so an empty pattern is how a fixture declares it depends on nothing.
+    // oxlint-disable-next-line eslint/no-empty-pattern -- Playwright requires a destructuring pattern as the first parameter
     async ({}, use) => {
       // All three, not merely one: presentation-singletons.spec.ts needs every
       // singleton published, and a half-seeded dataset otherwise fails deep in
@@ -307,6 +312,7 @@ export const test = base.extend<
         query: `*[${inPrefix} || ${isStale}]`,
         params: { prefix },
       });
+      // oxlint-disable-next-line unicorn/no-useless-undefined -- Playwright's use() takes the fixture's value, and this worker fixture has none
       await use(undefined);
       await deleteOwn();
     },
@@ -328,4 +334,4 @@ test.afterEach(async ({ browser, page }) => {
   );
 });
 
-export { expect };
+export { expect } from "@playwright/test";

@@ -38,19 +38,25 @@ const pageDoc = {
   releaseHeading: `E2E release hero ${runId}`,
 };
 
-// Per attempt: a retry that follows an incomplete cleanup would otherwise
-// resolve the leftover release by title and assert on its state.
-let releaseTitle = `e2e-${runId}-0`;
+/** This run's release, filled in by the hooks and the serial tests. */
+interface RunRelease {
+  /**
+   * Per attempt: a retry that follows an incomplete cleanup would otherwise
+   * resolve the leftover release by title and assert on its state.
+   */
+  title: string;
+  /** The Studio picks the release id, so it is looked up by title once created. */
+  id: string;
+}
 
-// The Studio picks the release id, so it is looked up by title once created.
-let releaseId: string;
+const runRelease: RunRelease = { title: `e2e-${runId}-0`, id: "" };
 
 const hero = (title: string) => ({ _type: "hero", _key: "hero", title });
 
 const findRelease = async () =>
   releaseClient.fetch<ReleaseRef | null>(
     "releases::all()[metadata.title == $title][0]{name, state}",
-    { title: releaseTitle },
+    { title: runRelease.title },
   );
 
 // A live update must land without a navigation; a reload would wipe the stamp.
@@ -65,7 +71,7 @@ const SUPPORTS_RELEASES =
 test.describe.configure({ mode: "serial" });
 
 test.beforeAll(async () => {
-  releaseTitle = `e2e-${runId}-${test.info().retry}`;
+  runRelease.title = `e2e-${runId}-${test.info().retry}`;
   await client.createOrReplace({
     _id: pageDoc.id,
     _type: "page",
@@ -120,7 +126,7 @@ test("release: created in the Studio, page version added to it", async ({
     await expect(titleField).toBeVisible({ timeout: 3000 });
   }).toPass({ timeout: 60_000 });
 
-  await fillStable(titleField, releaseTitle);
+  await fillStable(titleField, runRelease.title);
   const submit = studio.getByTestId("submit-release-button");
 
   await expect(async () => {
@@ -132,9 +138,9 @@ test("release: created in the Studio, page version added to it", async ({
   await expect.poll(soft(findRelease), { timeout: SYNC_TIMEOUT }).toBeTruthy();
 
   const release = await findRelease();
-  releaseId = release?.name || "";
+  runRelease.id = release?.name || "";
 
-  expect(releaseId).not.toBe("");
+  expect(runRelease.id).not.toBe("");
   expect(release?.state).toBe("active");
 
   // The change itself goes in through the client: the published page with a
@@ -147,13 +153,13 @@ test("release: created in the Studio, page version added to it", async ({
       pageBuilder: [hero(pageDoc.releaseHeading)],
     },
     publishedId: pageDoc.id,
-    releaseId,
+    releaseId: runRelease.id,
   });
 
   await expect
     .poll(
       soft(async () =>
-        releaseClient.getDocument(`versions.${releaseId}.${pageDoc.id}`),
+        releaseClient.getDocument(`versions.${runRelease.id}.${pageDoc.id}`),
       ),
       {
         timeout: SYNC_TIMEOUT,
@@ -183,7 +189,7 @@ test("Presentation: the navbar perspective menu switches the preview between rel
   // Pin the release: Presentation posts the perspective to the iframe, the
   // web app writes it to its cookie and refreshes.
   await studio.getByTestId("global-perspective-menu-button").click();
-  const releaseOption = studio.getByTestId(`release-${releaseId}`);
+  const releaseOption = studio.getByTestId(`release-${runRelease.id}`);
 
   await expect(releaseOption).toBeVisible({ timeout: SYNC_TIMEOUT });
 
@@ -243,11 +249,15 @@ test("publish release: fresh visitors see the new heading, an open tab updates l
 
   await stamp(publicTab);
 
-  await releaseClient.releases.publish({ releaseId });
+  await releaseClient.releases.publish({ releaseId: runRelease.id });
 
   await expect
     .poll(
-      soft(async () => (await findRelease())?.state),
+      soft(async () => {
+        const release = await findRelease();
+
+        return release?.state;
+      }),
       { timeout: SYNC_TIMEOUT },
     )
     .toBe("published");
@@ -262,7 +272,8 @@ test("publish release: fresh visitors see the new heading, an open tab updates l
 
   await expectStamped(publicTab);
 
-  const fresh = await (await browser.newContext()).newPage();
+  const freshContext = await browser.newContext();
+  const fresh = await freshContext.newPage();
   await fresh.goto(pageDoc.slug);
 
   await expect(
@@ -277,7 +288,11 @@ test("publish release: fresh visitors see the new heading, an open tab updates l
 
   await expect
     .poll(
-      soft(async () => (await request.get(`${pageDoc.slug}.md`)).text()),
+      soft(async () => {
+        const response = await request.get(`${pageDoc.slug}.md`);
+
+        return response.text();
+      }),
       {
         timeout: SYNC_TIMEOUT,
       },
@@ -292,7 +307,7 @@ test("cleanup: the release is deleted and its document is gone", async ({
 }) => {
   // A published release can no longer be archived (the API and the Studio
   // menu both gate archive on `active`); delete takes it straight away.
-  await releaseClient.releases.delete({ releaseId });
+  await releaseClient.releases.delete({ releaseId: runRelease.id });
 
   // `releases::all()` on the Releases-capable client, not a `system.release`
   // document query on the app's version: that query returns [] both when the
