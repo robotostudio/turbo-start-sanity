@@ -147,16 +147,9 @@ function HeroPosters({
   );
 }
 
-export function HeroBlock({
-  title,
-  buttons,
-  badge,
-  dataSanity,
-  richText,
-  isFirst = false,
-  video,
-}: Readonly<HeroBlockProps>): JSX.Element {
-  const banner = (
+/** The poster with the clip over it, once the clip can play. */
+function HeroBanner({ video }: Readonly<{ video?: HeroVideoData | null }>) {
+  return (
     <>
       <HeroPosters eager video={video} />
       <Suspense fallback={null}>
@@ -164,8 +157,16 @@ export function HeroBlock({
       </Suspense>
     </>
   );
+}
 
-  const copy = (
+/** The badge, title, text and buttons under the banner. */
+function HeroCopy({
+  badge,
+  buttons,
+  richText,
+  title,
+}: Readonly<Pick<HeroBlockProps, "badge" | "buttons" | "richText" | "title">>) {
+  return (
     <div className="container grid gap-8 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-end lg:gap-12">
       <div className="grid gap-5">
         <BlockEyebrow eyebrow={badge} />
@@ -186,6 +187,27 @@ export function HeroBlock({
         className="hero-enter gap-3 [animation-delay:160ms] sm:flex-row lg:justify-end"
       />
     </div>
+  );
+}
+
+export function HeroBlock({
+  title,
+  buttons,
+  badge,
+  dataSanity,
+  richText,
+  isFirst = false,
+  video,
+}: Readonly<HeroBlockProps>): JSX.Element {
+  const banner = <HeroBanner video={video} />;
+
+  const copy = (
+    <HeroCopy
+      badge={badge}
+      buttons={buttons}
+      richText={richText}
+      title={title}
+    />
   );
 
   if (!isFirst) {
