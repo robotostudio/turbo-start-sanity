@@ -1,3 +1,5 @@
+import { stripVTControlCharacters } from "node:util";
+
 /**
  * Prints a styled CLI message with instructions for importing Sanity seed data.
  */
@@ -11,8 +13,7 @@ function printSeedDataImportInstructions() {
 
   // ANSI codes are stripped first so colored text still aligns to the box edge.
   function padLine(text = ""): string {
-    // biome-ignore lint/suspicious/noControlCharactersInRegex: control characters are used for styling
-    const visibleLength = text.replaceAll(/\u001B\[[0-9;]*m/gu, "").length;
+    const visibleLength = stripVTControlCharacters(text).length;
     const totalPadding = BOX_WIDTH - visibleLength;
     const left = " ".repeat(SIDE_PADDING);
     const right = " ".repeat(Math.max(0, totalPadding - SIDE_PADDING));
