@@ -13,3 +13,24 @@ test("CTABlock renders primary content", () => {
   expect(html).toMatch(/Launch with confidence/);
   expect(html).toMatch(/Contact us/);
 });
+
+test("CTABlock lets a long button label wrap instead of clipping", () => {
+  const html = renderToStaticMarkup(
+    <CTABlock
+      buttons={[
+        {
+          _key: "btn-1",
+          href: "/contact",
+          text: "Book a call with our enterprise sales team",
+        },
+      ]}
+      title="Launch with confidence"
+    />
+  );
+  const anchor = html.match(/<a [^>]*class="([^"]*)"/)?.[1] ?? "";
+
+  expect(anchor).toContain("whitespace-normal");
+  expect(anchor).toContain("max-w-full");
+  expect(anchor).toContain("[overflow-wrap:anywhere]");
+  expect(anchor).not.toContain("whitespace-nowrap");
+});

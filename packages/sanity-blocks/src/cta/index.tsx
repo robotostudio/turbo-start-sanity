@@ -93,7 +93,7 @@ export function CTABlock({
         </div>
         <div className="my-20 sm:my-28 lg:my-34">
           <SanityButtons
-            buttonClassName="h-auto px-8 py-4 font-normal text-xl sm:text-2xl lg:px-24 lg:py-6 lg:text-5xl lg:leading-[60px]"
+            buttonClassName="h-auto max-w-full whitespace-normal px-8 py-4 text-center [overflow-wrap:anywhere] font-normal text-xl sm:text-2xl lg:px-24 lg:py-6 lg:text-5xl lg:leading-[60px]"
             buttons={buttons}
             className="flex w-full flex-wrap justify-center gap-4"
           />

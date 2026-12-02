@@ -103,7 +103,7 @@ const components: Partial<PortableTextReactComponents> = {
   block: headingBlocks(new Map()),
   marks: {
     code: ({ children }) => (
-      <code className="rounded-none border border-border bg-zinc-200 px-1.5 py-0.5 font-mono text-[0.85em] text-foreground before:content-none after:content-none lg:whitespace-nowrap dark:bg-zinc-800">
+      <code className="rounded-none border border-border bg-zinc-200 px-1.5 py-0.5 font-mono text-[0.85em] text-foreground [overflow-wrap:anywhere] before:content-none after:content-none dark:bg-zinc-800">
         {children}
       </code>
     ),
@@ -120,8 +120,9 @@ const components: Partial<PortableTextReactComponents> = {
         // The anchor text is the accessible name. An `aria-label` here would
         // replace it with a raw URL, which is what a screen reader would then
         // read out in place of the words the author wrote.
+        // `anywhere` lets a pasted URL break mid-word; `body` clips overflow.
         <Link
-          className="underline decoration-dotted underline-offset-2"
+          className="underline decoration-dotted underline-offset-2 [overflow-wrap:anywhere]"
           href={safeHref}
           prefetch={false}
           rel={value.openInNewTab ? "noopener noreferrer" : undefined}
@@ -205,8 +206,9 @@ export function RichText<T extends RichTextValue>({
     <div
       className={cn(
         // `strong` is the design's highlight treatment: foreground ink at
-        // normal weight, not bold.
-        "prose prose-zinc dark:prose-invert max-w-none prose-headings:scroll-m-24 prose-a:decoration-dotted prose-strong:font-normal prose-strong:text-foreground prose-h2:first:mt-0 dark:prose-headings:text-zinc-100",
+        // normal weight, not bold. `break-words` breaks a long plain-text word
+        // rather than letting the clipped `body` hide it.
+        "prose prose-zinc dark:prose-invert max-w-none prose-headings:scroll-m-24 prose-a:decoration-dotted prose-strong:font-normal prose-strong:text-foreground prose-h2:first:mt-0 dark:prose-headings:text-zinc-100 break-words",
         className
       )}
     >
