@@ -55,22 +55,25 @@ jobs:
           persist-credentials: false
           fetch-depth: 1
 
-      - name: Setup pnpm
-        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          # The version in package.json's `packageManager`.
+          bun-version-file: package.json
 
+      # Next.js, Vitest and the Sanity CLI still run on Node.
       - name: Setup Node.js
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 24.22.3
-          cache: "pnpm"
 
       - name: Install dependencies
-        run: pnpm install --frozen-lockfile --ignore-scripts
+        run: bun install --frozen-lockfile --ignore-scripts
 
       # Browsers are fetched here because the install step above passes
       # --ignore-scripts, which skips Playwright's postinstall download.
-      # The binary is called directly instead of through `pnpm exec` so that
-      # `pnpm ... install` does not read as a package install (SonarQube
+      # The binary is called directly instead of through `bunx` so that
+      # `bunx ... install` does not read as a package install (SonarQube
       # S6505). Playwright's `install` downloads browsers and has no
       # --ignore-scripts option of its own.
       - name: Install Playwright Chromium
@@ -78,7 +81,7 @@ jobs:
         run: node_modules/.bin/playwright install --with-deps chromium
 
       - name: Run E2E tests
-        run: pnpm --filter web test:e2e
+        run: bun run --filter web test:e2e
         env:
           CI: true
           NEXT_PUBLIC_SANITY_PROJECT_ID: ${{ secrets.NEXT_PUBLIC_SANITY_PROJECT_ID }}
@@ -131,17 +134,20 @@ jobs:
           persist-credentials: false
           fetch-depth: 1
 
-      - name: Setup pnpm
-        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          # The version in package.json's `packageManager`.
+          bun-version-file: package.json
 
+      # Next.js, Vitest and the Sanity CLI still run on Node.
       - name: Setup Node.js
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 24.22.3
-          cache: "pnpm"
 
       - name: Install dependencies
-        run: pnpm install --frozen-lockfile --ignore-scripts
+        run: bun install --frozen-lockfile --ignore-scripts
 
       - name: Install Playwright Chromium
         working-directory: apps/web
@@ -150,7 +156,7 @@ jobs:
       # A production build, not `sanity dev`: Vite compiles on demand and the
       # first Presentation load pays for it. Playwright serves this `dist`.
       - name: Build Studio
-        run: pnpm --filter studio build
+        run: bun run --filter studio build
         env:
           SANITY_STUDIO_PROJECT_ID: ${{ secrets.NEXT_PUBLIC_SANITY_PROJECT_ID }}
           SANITY_STUDIO_DATASET: ${{ vars.SANITY_E2E_DATASET || 'e2e' }}
@@ -158,7 +164,7 @@ jobs:
           SANITY_STUDIO_PRESENTATION_URL: http://localhost:3000
 
       - name: Run Presentation tests
-        run: pnpm --filter web test:e2e:presentation
+        run: bun run --filter web test:e2e:presentation
         env:
           CI: true
           NEXT_PUBLIC_SANITY_PROJECT_ID: ${{ secrets.NEXT_PUBLIC_SANITY_PROJECT_ID }}

@@ -1,6 +1,6 @@
 # Turbo Start Sanity
 
-Turbo Start Sanity is an open-source Sanity template built as a `pnpm`
+Turbo Start Sanity is an open-source Sanity template built as a Bun
 monorepo with Turborepo, a Next.js 16 frontend, and a Sanity Studio 6
 workspace.
 
@@ -43,15 +43,14 @@ packages/
 ## Requirements
 
 - Node.js `>=24`
-- pnpm `11.24.0` — pinned via `packageManager`, so the simplest setup is
-  `corepack enable` and letting Corepack install the right version
+- [Bun](https://bun.sh/) `1.4.3` or later, the version in `packageManager`
 - A free [Sanity](https://www.sanity.io/) account
 
 ## Getting started
 
 There is no zero-config run: the web app validates its environment (and reads
 redirects from Sanity) at startup, so you need a Sanity project and API tokens
-before `pnpm dev` will boot. Steps 1–5 below take about five minutes.
+before `bun run dev` will boot. Steps 1–5 below take about five minutes.
 
 ### 1. Get the code
 
@@ -67,8 +66,7 @@ npm create sanity@latest -- --template robotostudio/turbo-start-sanity
 ```sh
 git clone https://github.com/robotostudio/turbo-start-sanity.git
 cd turbo-start-sanity
-corepack enable
-pnpm install
+bun install
 ```
 
 ### 2. Create a Sanity project
@@ -97,15 +95,15 @@ cp apps/studio/.env.example apps/studio/.env
 `apps/web/.env` — validated by `@workspace/env`, so the app refuses to start if
 a required value is missing:
 
-| Variable                         | Required | Notes                                                                                                                                     |
-| -------------------------------- | -------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
-| `NEXT_PUBLIC_SANITY_PROJECT_ID`  | yes      | From sanity.io/manage                                                                                                                     |
-| `NEXT_PUBLIC_SANITY_DATASET`     | yes      | Usually `production`                                                                                                                      |
-| `NEXT_PUBLIC_SANITY_API_VERSION` | no       | Defaults to today's UTC date if unset                                                                                                     |
-| `NEXT_PUBLIC_SANITY_STUDIO_URL`  | yes      | `http://localhost:3333` locally                                                                                                           |
-| `SANITY_API_READ_TOKEN`          | yes      | Viewer token — drafts, live preview, Visual Editing                                                                                       |
-| `SANITY_API_WRITE_TOKEN`         | yes      | Editor token. Validation requires it even though no runtime code reads it yet, so it must be set for `pnpm dev` and `pnpm build` to start |
-| `SANITY_REVALIDATE_SECRET`       | no       | Shared secret for the `/api/revalidate-sync-tags` webhook. The route rejects all requests while unset                                     |
+| Variable                         | Required | Notes                                                                                                                                           |
+| -------------------------------- | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| `NEXT_PUBLIC_SANITY_PROJECT_ID`  | yes      | From sanity.io/manage                                                                                                                           |
+| `NEXT_PUBLIC_SANITY_DATASET`     | yes      | Usually `production`                                                                                                                            |
+| `NEXT_PUBLIC_SANITY_API_VERSION` | no       | Defaults to today's UTC date if unset                                                                                                           |
+| `NEXT_PUBLIC_SANITY_STUDIO_URL`  | yes      | `http://localhost:3333` locally                                                                                                                 |
+| `SANITY_API_READ_TOKEN`          | yes      | Viewer token — drafts, live preview, Visual Editing                                                                                             |
+| `SANITY_API_WRITE_TOKEN`         | yes      | Editor token. Validation requires it even though no runtime code reads it yet, so it must be set for `bun run dev` and `bun run build` to start |
+| `SANITY_REVALIDATE_SECRET`       | no       | Shared secret for the `/api/revalidate-sync-tags` webhook. The route rejects all requests while unset                                           |
 
 `apps/studio/.env` — read via plain `process.env`, no schema validation:
 
@@ -139,7 +137,7 @@ Notes:
 ### 4. Load the sample content
 
 The template ships with seed data so the site is not blank on first run
-(`pnpm install` prints this reminder too):
+(`bun install` prints this reminder too):
 
 ```sh
 cd apps/studio
@@ -152,7 +150,7 @@ overwrites documents that already have the same `_id`.
 ### 5. Start the apps
 
 ```sh
-pnpm dev
+bun run dev
 ```
 
 Then open:
@@ -163,28 +161,28 @@ Then open:
 ## Useful commands
 
 ```sh
-pnpm dev              # Run all dev tasks through Turbo
-pnpm dev:web          # Next.js only
-pnpm dev:studio       # Sanity Studio only
+bun run dev           # Run all dev tasks through Turbo
+bun run dev:web       # Next.js only
+bun run dev:studio    # Sanity Studio only
 
-pnpm build            # Build all packages
-pnpm build:web        # Build the web app
-pnpm build:studio     # Build Studio
+bun run build         # Build all packages
+bun run build:web     # Build the web app
+bun run build:studio  # Build Studio
 
-pnpm lint             # Biome lint across the workspace
-pnpm format           # Biome format across the workspace
-pnpm format:check     # Check formatting without writing
-pnpm check-types      # TypeScript checks across the workspace
-pnpm type             # Run Sanity type generation tasks
+bun run lint          # oxlint across the workspace
+bun run format        # oxfmt across the workspace
+bun run format:check  # Check formatting without writing
+bun run check-types   # TypeScript checks across the workspace
+bun run type          # Run Sanity type generation tasks
 
-pnpm test             # Vitest unit tests (sanity-blocks, web, studio)
-pnpm test:e2e         # Playwright smoke tests against a running or deployed site
-pnpm --filter web test:e2e:presentation   # Studio → website loop, see Tests
+bun run test          # Vitest unit tests (sanity-blocks, web, studio)
+bun run test:e2e      # Playwright smoke tests against a running or deployed site
+bun run --filter web test:e2e:presentation # Studio → website loop, see Tests
 ```
 
 ## Tests
 
-`pnpm --filter web test:e2e:presentation` drives a real Studio against a
+`bun run --filter web test:e2e:presentation` drives a real Studio against a
 production build of the site. Run it before a demo. It covers:
 
 | Area         | Checks                                                           |
@@ -233,12 +231,12 @@ thumbnail.
 After schema changes, regenerate types with:
 
 ```sh
-pnpm --filter studio extract
-pnpm type
+bun run --filter studio extract
+bun run type
 ```
 
 Both, in that order — typegen reads the committed `apps/studio/schema.json`,
-so `pnpm type` alone regenerates a stale schema and still reports success.
+so `bun run type` alone regenerates a stale schema and still reports success.
 
 Generated types land in `packages/sanity/src/sanity.types.ts`; the frontend
 derives every content type from that file rather than redeclaring shapes. See
@@ -260,7 +258,7 @@ dataset, and writes the documentation against your content.
 ```
 Document every route in this project.
 
-This repo is Turbo Start Sanity: a pnpm/Turborepo monorepo with a Vite-based Sanity
+This repo is Turbo Start Sanity: a Bun/Turborepo monorepo with a Vite-based Sanity
 Studio in `apps/studio` and a Next.js frontend in `apps/web`. You're going to install
 `sanity-plugin-md-notes`, which turns a `<schemaName>.help.md` file sitting next to a
 schema into a Help panel inside the Studio, and then write those files for every route
@@ -366,11 +364,11 @@ appears. There are two files to fix, not one:
   goes through `S.documentTypeListItem` and does get the tab, so the bug looks fixed
   unless you check "Pages by Path" specifically.
 
-Run `pnpm dev:studio` and open a document of each type, including a singleton and a
+Run `bun run dev:studio` and open a document of each type, including a singleton and a
 Page reached via "Pages by Path". Confirm the Help inspector (book icon, top right)
 renders your markdown.
 
-Finish with `pnpm check-types`, `pnpm lint` and `pnpm format:check`.
+Finish with `bun run check-types`, `bun run lint` and `bun run format:check`.
 ```
 
 Wrapping schemas in `withHelp()` reindents them, so review the resulting diff with
@@ -407,11 +405,8 @@ Studio can be deployed locally from `apps/studio`:
 
 ```sh
 cd apps/studio
-pnpm run deploy
+bun run deploy
 ```
-
-Use `pnpm run deploy`, not `pnpm deploy` — the latter is pnpm's own built-in
-command and will not run this script.
 
 The first Studio deploy must be done locally so Sanity can create the hosted
 Studio app and return an app ID. Save that value as `SANITY_STUDIO_APP_ID` for
@@ -488,7 +483,7 @@ editing requests.
 
 ## Troubleshooting
 
-**`pnpm dev` exits immediately with an env validation error.** `apps/web` reads
+**`bun run dev` exits immediately with an env validation error.** `apps/web` reads
 `@workspace/env` from `next.config.ts`, so every required variable in the table
 above must be present before the dev server starts — including
 `SANITY_API_WRITE_TOKEN`.
@@ -504,8 +499,8 @@ credentials allowed.
 **`sanity deploy` asks for a Studio host every time.** Copy the app ID returned
 by the first deploy into `SANITY_STUDIO_APP_ID`.
 
-**Wrong pnpm version.** Run `corepack enable`; the repo pins pnpm through the
-`packageManager` field.
+**`bun install` fails or rewrites `bun.lock`.** Run `bun upgrade`: the repo
+needs the Bun version in the `packageManager` field, or later.
 
 ## Contributing
 
