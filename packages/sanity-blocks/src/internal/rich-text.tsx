@@ -3,6 +3,7 @@ import { cn } from "@workspace/tailwind-config/utils";
 import { PortableText } from "next-sanity";
 import type {
   PortableTextBlock,
+  PortableTextBlockComponent,
   PortableTextMarkComponentProps,
   PortableTextReactComponents,
   PortableTextTypeComponentProps,
@@ -43,6 +44,11 @@ interface RichTextImage extends SanityImageData {
 function headingBlocks(
   slugs: HeadingSlugs,
 ): Partial<PortableTextReactComponents>["block"] {
+  return { ...largeHeadingBlocks(slugs), ...smallHeadingBlocks(slugs) };
+}
+
+/** The H1–H3 renderers of `headingBlocks`. */
+function largeHeadingBlocks(slugs: HeadingSlugs) {
   return {
     // The Studio only offers H2–H6, but the schema doesn't police what's
     // already stored — seeded, imported or migrated blocks can still carry
@@ -86,6 +92,12 @@ function headingBlocks(
         </h3>
       );
     },
+  } satisfies Record<string, PortableTextBlockComponent>;
+}
+
+/** The H4–H6 renderers of `headingBlocks`. */
+function smallHeadingBlocks(slugs: HeadingSlugs) {
+  return {
     h4: ({ children, value }) => {
       const slug = headingSlug(slugs, value);
 
@@ -116,7 +128,7 @@ function headingBlocks(
         </h6>
       );
     },
-  };
+  } satisfies Record<string, PortableTextBlockComponent>;
 }
 
 const components: Partial<PortableTextReactComponents> = {
