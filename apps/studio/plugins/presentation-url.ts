@@ -54,7 +54,7 @@ export const presentationUrl = definePlugin(() => ({
           return {
             type: "action" as const,
             icon: EarthGlobeIcon,
-            hidden: path.length === 0,
+            hidden: path.length !== 0,
             disabled: !slug,
             renderAsButton: true,
             onAction: handlePresentationOpen,
