@@ -1,4 +1,12 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  type MockInstance,
+  vi,
+} from "vitest";
 
 // An error thrown inside a "use cache" scope fails `next build` even when the
 // caller catches it, so these pin that the scope settles every outcome itself
@@ -13,11 +21,13 @@ const SUCCESS_LIFE = { revalidate: 3600, expire: 86_400 };
 const FAILURE_LIFE = { revalidate: 60, expire: 300 };
 
 describe("getGithubStars when GitHub fails", () => {
+  let warn: MockInstance;
+
   beforeEach(() => {
     cacheLife.mockReset();
     fetchMock.mockReset();
     vi.stubGlobal("fetch", fetchMock);
-    vi.spyOn(console, "warn").mockImplementation(() => {});
+    warn = vi.spyOn(console, "warn").mockImplementation(() => {});
   });
 
   afterEach(() => {
@@ -50,7 +60,6 @@ describe("getGithubStars when GitHub fails", () => {
   });
 
   it("logs the repo and status of a failure, never the body", async () => {
-    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
     fetchMock.mockResolvedValue(new Response("secret body", { status: 403 }));
 
     await getGithubStars("https://github.com/fail/logged");
@@ -62,6 +71,16 @@ describe("getGithubStars when GitHub fails", () => {
       }
     );
     expect(JSON.stringify(warn.mock.calls)).not.toContain("secret body");
+  });
+
+  it("logs only the error name when the request throws", async () => {
+    fetchMock.mockRejectedValue(new TypeError("secret detail"));
+
+    await getGithubStars("https://github.com/fail/thrown");
+    expect(warn).toHaveBeenCalledWith(
+      expect.stringContaining("request threw"),
+      { repo: "fail/thrown", error: "TypeError" }
+    );
   });
 
   it("caches a count for an hour", async () => {
