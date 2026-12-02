@@ -6,10 +6,18 @@ import {
 import { Star } from "lucide-react";
 import { defineField, defineType } from "sanity";
 
-import { pickMediaType } from "./pick-media-type";
+import {
+  HERO_MEDIA_TYPES,
+  type HeroMediaType,
+  pickMediaType,
+} from "./pick-media-type";
 
-/** The three delivery paths a hero background can take. */
-export const HERO_MEDIA_TYPES = ["mux", "mux-mp4", "sanity"] as const;
+/** The radio label for each path. A path added to the list needs one here. */
+const MEDIA_TYPE_TITLES: Record<HeroMediaType, string> = {
+  mux: "Mux — one upload, adapts to the connection",
+  "mux-mp4": "Mux as a single file — lighter, does not adapt",
+  sanity: "Sanity — your own encoded files",
+};
 
 type HeroVariantValue = {
   mediaType?: string;
@@ -64,17 +72,10 @@ const videoVariantFields = () => [
     initialValue: "sanity",
     options: {
       layout: "radio",
-      list: [
-        {
-          title: "Mux — one upload, adapts to the connection",
-          value: "mux",
-        },
-        {
-          title: "Mux as a single file — lighter, does not adapt",
-          value: "mux-mp4",
-        },
-        { title: "Sanity — your own encoded files", value: "sanity" },
-      ],
+      list: HERO_MEDIA_TYPES.map((value) => ({
+        title: MEDIA_TYPE_TITLES[value],
+        value,
+      })),
     },
     // Not required: blank is a valid value meaning "infer from the content",
     // which every hero authored before this field still carries.

@@ -88,3 +88,21 @@ describe.each(CASES)("blank mediaType, $name", ({ hasMux, hasFiles }) => {
     ).toBe(false);
   });
 });
+
+// An explicit value wins over inference, so content on the other path is the
+// one mistake the variant check flags.
+describe("explicit mediaType", () => {
+  test("mux with only uploaded files warns to set Mux content", () => {
+    const studio = { mediaType: "mux", webm: STUDIO_FILE, hevc: STUDIO_FILE };
+    expect(runValidation(variantField.validation, studio).result).toMatch(
+      /^Set to Mux/
+    );
+  });
+
+  test("sanity with only a Mux video warns to set Sanity content", () => {
+    const studio = { mediaType: "sanity", mux: STUDIO_MUX };
+    expect(runValidation(variantField.validation, studio).result).toMatch(
+      /^Set to Sanity/
+    );
+  });
+});

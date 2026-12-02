@@ -6,9 +6,10 @@
  * all but only exists where static renditions were enabled. `sanity` is the
  * hand-encoded set on the asset CDN.
  */
-export type HeroMediaType = "mux" | "mux-mp4" | "sanity";
+export const HERO_MEDIA_TYPES = ["mux", "mux-mp4", "sanity"] as const;
 
-const PATHS: readonly HeroMediaType[] = ["mux", "mux-mp4", "sanity"];
+/** The one list of paths: the type, the Studio radio and `pickMediaType`. */
+export type HeroMediaType = (typeof HERO_MEDIA_TYPES)[number];
 
 /**
  * What a blank `mediaType` means, shared by the renderer and the Studio.
@@ -26,7 +27,7 @@ export function pickMediaType(
   explicit: unknown,
   hasMux: boolean
 ): HeroMediaType {
-  if (PATHS.includes(explicit as HeroMediaType)) {
+  if (HERO_MEDIA_TYPES.includes(explicit as HeroMediaType)) {
     return explicit as HeroMediaType;
   }
   return hasMux ? "mux" : "sanity";
