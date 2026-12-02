@@ -36,16 +36,18 @@ pnpm --filter studio extract   # Refresh the committed apps/studio/schema.json
 pnpm type                      # Generate types from schema.json (root via turbo, or apps/studio)
 
 # Tests
-pnpm test             # Vitest unit tests (@workspace/sanity-blocks, apps/web, apps/studio)
+pnpm test             # Vitest unit tests (@workspace/sanity-blocks, @workspace/sanity, @workspace/env, apps/web, apps/studio)
 pnpm test:e2e         # Playwright smoke tests (apps/web, needs a running/deployed site)
 pnpm --filter web test:e2e:presentation  # Studio → website loop (Presentation drafts, publish, live update, no leaks); starts Studio on 3333 + `next build && next start` on 3000
 ```
 
-Note: `pnpm test` at the root is `turbo run test`, which reaches the three
-packages with a `test` script: `@workspace/sanity-blocks`, `apps/web` and
-`apps/studio`. Run a single suite with
-`pnpm --filter @workspace/sanity-blocks test`, `pnpm --filter web test` or
-`pnpm --filter studio test`.
+Note: `pnpm test` at the root is `turbo run test`, which reaches the five
+packages with a `test` script: `@workspace/sanity-blocks`, `@workspace/sanity`,
+`@workspace/env`, `apps/web` and `apps/studio`. Run a single suite with
+`pnpm --filter @workspace/sanity-blocks test`,
+`pnpm --filter @workspace/sanity test`, `pnpm --filter @workspace/env test`,
+`pnpm --filter web test` or `pnpm --filter studio test`. CI runs sanity-blocks
+as `test:coverage`, which also fails under the 55% lines floor.
 
 ## Monorepo Structure
 
@@ -122,6 +124,8 @@ The hero is the one block that offers a choice of delivery. Each theme variant c
 
 `mediaTypeOf` in `packages/sanity-blocks/src/hero/media-type.ts` is the only way to read that choice, and `isMuxPath` is how callers ask "does this resolve a playback id" without caring which Mux path it is. `mediaTypeOf` **infers** rather than defaults when the field is absent, because the field arrived after the documents did — a blank value means "read what the variant actually carries", so heroes authored before the toggle keep rendering. Nothing ever infers to `mux-mp4`: static renditions are opt-in per asset, so that path is only reached by an explicit choice. The rule itself is `pickMediaType` in `hero/pick-media-type.ts`, which imports nothing: the Studio schema uses it too, so the fields it shows for a blank value match what renders. The Studio sees only the Mux asset reference, so a blank variant holding a signed or errored Mux asset shows the Mux field while the site falls back to the files. `mediaTypeOf` lives outside `hero-video.tsx` on purpose: that is a client module pulling in the Mux player graph, and the Markdown serializer needs the same answer without paying for hls.js.
 
+Heroes saved before `mediaType` became required cannot be published until it is set. `apps/studio/migrations/hero-media-type` backfills it with the same answer `mediaTypeOf` infers. Content migrations live in `apps/studio/migrations/<name>/` and run from `apps/studio` with `npx sanity migration run <name>` (a dry run until you add `--no-dry-run`).
+
 Because `lazy` resolves only when the adaptive element renders, a hero set to `sanity` or `mux-mp4` never downloads the player — measured at 793 bytes of JS between them, against 648,817 bytes for the hls.js bundle. That isolation is what makes `/sanity-video-delivery`, `/mux-video-delivery` and `/mux-mp4-video-delivery` — three `page` documents cloning the homepage page builder with only `mediaType` flipped — a fair measurement of one delivery path against another.
 
 ### Sanity Document Types
@@ -136,11 +140,9 @@ Canonical source of truth is `apps/web/.env.example` and `apps/studio/.env.examp
 
 **`apps/web`** (validated by `@workspace/env`):
 
-- Required: `NEXT_PUBLIC_SANITY_PROJECT_ID`, `NEXT_PUBLIC_SANITY_DATASET`, `NEXT_PUBLIC_SANITY_STUDIO_URL`, `SANITY_API_READ_TOKEN`, `SANITY_API_WRITE_TOKEN`
-- Optional: `NEXT_PUBLIC_SANITY_API_VERSION` (blank or unset falls back to `DEFAULT_SANITY_API_VERSION` from `@workspace/env/constants`, which uses the current UTC date at runtime), `SANITY_REVALIDATE_SECRET` (shared secret for the `/api/revalidate-sync-tags` webhook; the route fails closed when unset), and `SANITY_CONTEXT_ENDPOINT`, `SANITY_CONTEXT_TOKEN` for the FAQ block's ask row (`/api/ask` returns 503 until both are set). The ask row calls Claude through Vercel AI Gateway, which authenticates with `AI_GATEWAY_API_KEY` or, on Vercel and after `vercel env pull`, the project's `VERCEL_OIDC_TOKEN`
+- Required: `NEXT_PUBLIC_SANITY_PROJECT_ID`, `NEXT_PUBLIC_SANITY_DATASET`, `NEXT_PUBLIC_SANITY_STUDIO_URL`, `SANITY_API_READ_TOKEN`
+- Optional: `NEXT_PUBLIC_SITE_URL` (the public origin for canonicals, OG urls, sitemap entries and JSON-LD; set it off Vercel, or they all point at localhost), `SANITY_API_WRITE_TOKEN` (read only by the Presentation e2e suite and the `generate-thumbnails-agentic` skill's placeholder upload, never by the site), `NEXT_PUBLIC_SANITY_API_VERSION` (blank or unset falls back to `DEFAULT_SANITY_API_VERSION` from `@workspace/env/constants`, which uses the current UTC date at runtime), `SANITY_REVALIDATE_SECRET` (shared secret for the `/api/revalidate-sync-tags` webhook; the route fails closed when unset), and `SANITY_CONTEXT_ENDPOINT`, `SANITY_CONTEXT_TOKEN` for the FAQ block's ask row (`/api/ask` returns 503 until both are set). The ask row calls Claude through Vercel AI Gateway, which authenticates with `AI_GATEWAY_API_KEY` or, on Vercel and after `vercel env pull`, the project's `VERCEL_OIDC_TOKEN`
 - `NEXT_PUBLIC_VERCEL_ENV`, `NEXT_PUBLIC_VERCEL_URL`, `NEXT_PUBLIC_VERCEL_PROJECT_PRODUCTION_URL` are also validated but default to localhost, so they need no local value
-
-Caveat: `SANITY_API_WRITE_TOKEN` is currently required by `packages/env/src/server.ts` even though no runtime code reads it. `apps/web/next.config.ts` imports `@workspace/env/server`, so `next dev` and `next build` both fail fast if it is unset.
 
 **`apps/studio`** (plain `process.env`, loaded via `dotenv`/Vite — not `@workspace/env`):
 
@@ -217,7 +219,7 @@ mode, and the `data-inline-edit` attribute is inert outside Presentation.
 
 - Always use `defineType`, `defineField`, `defineArrayMember` from `sanity`
 - Include `description` on every field (written for non-technical users)
-- Icons: block schemas use `lucide-react` (all ten do) — stub any new one in
+- Icons: block schemas use `lucide-react` (all of them do) — stub any new one in
   `sanity-blocks/src/internal/testing/lucide-react.mock.tsx`. `@sanity/icons` is
   for Studio UI and Portable Text config
 - GROQ: don't expand images unless explicitly needed. Use `defineQuery` from `next-sanity`
@@ -238,6 +240,6 @@ mode, and the `data-inline-edit` attribute is inert outside Presentation.
 
 ### Node/Runtime
 
-- Node >= 24 required (`engines.node` in the root `package.json`)
+- Node >= 24 required (`engines.node` in the root `package.json`); `.nvmrc` pins the exact version CI runs (`nvm use` or `fnm use` reads it)
 - pnpm 11.24.0, pinned via `packageManager` — enable with `corepack enable`
 - Turborepo handles task orchestration — `transit` task runs before lint/format/check-types

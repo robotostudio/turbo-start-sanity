@@ -1,12 +1,5 @@
+import { para } from "../internal/testing/fixtures";
 import { subscribeNewsletterToMarkdown } from "./markdown";
-
-const para = (text: string) => [
-  {
-    _type: "block",
-    style: "normal",
-    children: [{ _type: "span", text }],
-  },
-];
 
 test("subscribeNewsletterToMarkdown returns empty string for a fully empty block", () => {
   expect(subscribeNewsletterToMarkdown({}, {})).toBe("");
@@ -49,10 +42,10 @@ test("subscribeNewsletterToMarkdown handles undefined subTitle and helperText", 
   ).not.toThrow();
 });
 
-test("subscribeNewsletterToMarkdown emits no form or input markup", () => {
+test("subscribeNewsletterToMarkdown emits no form, input or other tag markup", () => {
   const result = subscribeNewsletterToMarkdown(
     { title: "Subscribe", subTitle: para("Enter your email.") },
     {}
   );
-  expect(result).not.toMatch(/<(form|input|button)/i);
+  expect(result).not.toMatch(/<[A-Za-z]/);
 });

@@ -206,7 +206,7 @@ export const queryBlogListTotal = defineQuery(`
  * twice or paginated into a gap.
  */
 export const queryBlogIndexPage = defineQuery(`
-  *[_type == "blogIndex"][0]{
+  *[_type == "blogIndex" && _id == "blogIndex"][0]{
     ...,
     _id,
     _type,
@@ -337,7 +337,7 @@ export const querySitemapData = defineQuery(`{
   }
 }`);
 export const queryGlobalSeoSettings = defineQuery(`
-  *[_type == "settings"][0]{
+  *[_type == "settings" && _id == "settings"][0]{
     _id,
     _type,
     siteTitle,
@@ -370,7 +370,7 @@ export const queryGlobalSeoSettings = defineQuery(`
 `);
 
 export const querySettingsData = defineQuery(`
-  *[_type == "settings"][0]{
+  *[_type == "settings" && _id == "settings"][0]{
     _id,
     _type,
     siteTitle,
