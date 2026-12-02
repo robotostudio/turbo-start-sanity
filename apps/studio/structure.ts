@@ -90,6 +90,35 @@ const createIndexListWithDatedItems = ({ S, index, list }: CreateIndexList) => {
     );
 };
 
+const createSiteConfiguration = (S: StructureBuilder) =>
+  S.listItem()
+    .title("Site Configuration")
+    .icon(Settings2)
+    .child(
+      S.list()
+        .title("Site Configuration")
+        .items([
+          createSingleTon({
+            S,
+            type: "navbar",
+            title: "Navigation",
+            icon: PanelTop,
+          }),
+          createSingleTon({
+            S,
+            type: "footer",
+            title: "Footer",
+            icon: PanelBottom,
+          }),
+          createSingleTon({
+            S,
+            type: "settings",
+            title: "Global Settings",
+            icon: Cog,
+          }),
+        ]),
+    );
+
 export const structure = (S: StructureBuilder): ListBuilder =>
   S.list()
     .title("Content")
@@ -116,31 +145,5 @@ export const structure = (S: StructureBuilder): ListBuilder =>
         icon: TrendingUpDown,
       }),
       S.divider(),
-      S.listItem()
-        .title("Site Configuration")
-        .icon(Settings2)
-        .child(
-          S.list()
-            .title("Site Configuration")
-            .items([
-              createSingleTon({
-                S,
-                type: "navbar",
-                title: "Navigation",
-                icon: PanelTop,
-              }),
-              createSingleTon({
-                S,
-                type: "footer",
-                title: "Footer",
-                icon: PanelBottom,
-              }),
-              createSingleTon({
-                S,
-                type: "settings",
-                title: "Global Settings",
-                icon: Cog,
-              }),
-            ]),
-        ),
+      createSiteConfiguration(S),
     ]);
