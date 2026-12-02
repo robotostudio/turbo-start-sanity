@@ -1,23 +1,26 @@
 export class Logger {
   private readonly context: string;
 
-  constructor(context: string) {
+  public constructor(context: string) {
     this.context = context;
   }
 
-  info(message: string, ...args: unknown[]): void {
+  public info(message: string, ...args: unknown[]): void {
+    // oxlint-disable-next-line eslint/no-console -- the Logger is the one place that writes to the console (CLAUDE.md)
     console.log(`[${this.context}] INFO: ${message}`, ...args);
   }
 
-  error(message: string, ...args: unknown[]): void {
+  public error(message: string, ...args: unknown[]): void {
+    // oxlint-disable-next-line eslint/no-console -- the Logger is the one place that writes to the console (CLAUDE.md)
     console.error(`[${this.context}] ERROR: ${message}`, ...args);
   }
 
-  warning(message: string, ...args: unknown[]): void {
+  public warning(message: string, ...args: unknown[]): void {
+    // oxlint-disable-next-line eslint/no-console -- the Logger is the one place that writes to the console (CLAUDE.md)
     console.warn(`[${this.context}] WARN: ${message}`, ...args);
   }
 
-  warn(message: string, ...args: unknown[]): void {
+  public warn(message: string, ...args: unknown[]): void {
     this.warning(message, ...args);
   }
 }
