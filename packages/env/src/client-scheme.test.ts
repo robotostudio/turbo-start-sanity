@@ -35,7 +35,9 @@ describe("Vercel URL transforms", () => {
   });
 
   it("matches the scheme case-insensitively", async () => {
-    const env = await loadEnv({ NEXT_PUBLIC_VERCEL_URL: "HTTPS://example.com" });
+    const env = await loadEnv({
+      NEXT_PUBLIC_VERCEL_URL: "HTTPS://example.com",
+    });
     expect(env.NEXT_PUBLIC_VERCEL_URL).toBe("HTTPS://example.com");
   });
 
