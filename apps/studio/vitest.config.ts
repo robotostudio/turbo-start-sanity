@@ -10,6 +10,6 @@ export default defineConfig({
   test: {
     environment: "node",
     include: ["**/*.test.ts"],
-    exclude: ["node_modules/**", "dist/**", ".sanity/**"],
+    exclude: ["**/node_modules/**", "dist/**", ".sanity/**"],
   },
 });

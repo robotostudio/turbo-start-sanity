@@ -25,13 +25,11 @@ describe("Presentation locations", () => {
   });
 
   it("resolves the home page to /", () => {
-    expect(hrefsFor("homePage", { title: "Home", slug: "/" })).toEqual(["/"]);
+    expect(hrefsFor("homePage", { title: "Home" })).toEqual(["/"]);
   });
 
   it("resolves the blog index to /blog", () => {
-    expect(hrefsFor("blogIndex", { title: "Blog", slug: "/blog" })).toEqual([
-      "/blog",
-    ]);
+    expect(hrefsFor("blogIndex", { title: "Blog" })).toEqual(["/blog"]);
   });
 
   it("uses the slug as the href, leading slash included", () => {
