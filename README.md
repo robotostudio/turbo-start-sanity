@@ -139,8 +139,7 @@ Notes:
 
 ### 4. Load the sample content
 
-The template ships with seed data so the site is not blank on first run
-(`bun install` prints this reminder too):
+The template ships with seed data so the site is not blank on first run:
 
 ```sh
 cd apps/studio
