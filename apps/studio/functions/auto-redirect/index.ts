@@ -1,8 +1,7 @@
 import { createClient } from "@sanity/client";
 import { documentEventHandler } from "@sanity/functions";
+import { DEFAULT_SANITY_API_VERSION } from "@workspace/env/constants";
 import { Logger } from "@workspace/logger";
-
-import { API_VERSION } from "@/utils/constant";
 
 const logger = new Logger("AutoRedirect");
 
@@ -10,7 +9,7 @@ export const handler = documentEventHandler(async ({ context, event }) => {
   const client = createClient({
     ...context.clientOptions,
     useCdn: false,
-    apiVersion: API_VERSION,
+    apiVersion: DEFAULT_SANITY_API_VERSION,
   });
 
   const { beforeSlug, slug } = event.data;
@@ -40,6 +39,13 @@ export const handler = documentEventHandler(async ({ context, event }) => {
     logger.warn("Redirect loop detected");
     return;
   }
+  // Repoint redirects that land on the old slug, so /a -> /b followed by a
+  // rename of /b to /c leaves /a -> /c, not a two-hop chain. The loop check
+  // above already returned if one of them starts at the new slug.
+  const chained: string[] = await client.fetch(
+    `*[_type == "redirect" && status == "active" && destination.current == $beforeSlug]._id`,
+    { beforeSlug }
+  );
   const redirect = {
     _type: "redirect",
     status: "active",
@@ -52,13 +58,15 @@ export const handler = documentEventHandler(async ({ context, event }) => {
     permanent: "true",
   };
 
-  try {
-    const res = await client.create(redirect);
-    logger.info(
-      `Redirect from ${beforeSlug} to ${slug} was created`,
-      JSON.stringify(res)
-    );
-  } catch (error) {
-    logger.error("Failed to create redirect", error);
-  }
+  // One transaction, so /a is never repointed without the /b redirect. No
+  // catch: a failed write errors the invocation and shows in the Function logs.
+  await client.mutate([
+    ...chained.map((id) => ({
+      patch: { id, set: { "destination.current": slug } },
+    })),
+    { create: redirect },
+  ]);
+  logger.info(
+    `Redirect from ${beforeSlug} to ${slug} created, ${chained.length} repointed`
+  );
 });
