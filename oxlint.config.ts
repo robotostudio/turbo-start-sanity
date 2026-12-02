@@ -31,9 +31,11 @@ export default defineConfig({
     {
       // Sanity's own config files: the Sanity CLI reads their default export,
       // and they read the env, like the `*.config.*` files the config allows.
+      // `import "dotenv/config"` loads .env before any other import runs.
       files: ["apps/studio/sanity.cli.ts", "apps/studio/sanity.blueprint.ts"],
       rules: {
         "import/no-default-export": "off",
+        "import/no-unassigned-import": ["error", { allow: ["dotenv/config"] }],
         "node/no-process-env": "off",
       },
     },

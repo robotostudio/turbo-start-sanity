@@ -18,7 +18,7 @@ async function loadEnv(vars: Record<string, string>) {
   return env;
 }
 
-describe("vercel URL transforms", () => {
+describe("the Vercel URL transforms", () => {
   afterEach(() => {
     vi.unstubAllEnvs();
   });

@@ -20,7 +20,7 @@ function hrefsFor(type: keyof typeof locations, doc: Doc | null) {
   return state?.locations?.map(({ href }) => href);
 }
 
-describe("presentation locations", () => {
+describe("the Presentation locations", () => {
   it("keys every resolver on a real schema type", () => {
     // schema.json is the committed `sanity schema extract` output.
     const typeNames = new Set(schema.map(({ name }) => name));

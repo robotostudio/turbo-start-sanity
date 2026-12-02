@@ -101,11 +101,11 @@ Any page is also served as Markdown for LLMs/agents: append `.md` to the URL (`/
 
 ### Video (Mux)
 
-Video is hosted on Mux, not stored as a Sanity file asset. `sanity-plugin-mux-input` (registered in `apps/studio/sanity.config.ts`) adds the `mux.video` field type; use the `muxVideoField()` helper from `packages/sanity-blocks/src/internal/schema-fields.ts` (it takes optional `validation` and `hidden`) and the `muxVideoFields` GROQ fragment, which resolves the referenced `mux.videoAsset` down to `{ playbackId, aspectRatio, status, thumbTime, title, policy }`. One upload covers every device — Mux serves an adaptive HLS ladder — so schemas carry a single video field, not a per-format set. The hero is the exception, and keeps both; see the end of this section.
+Video is hosted on Mux, not stored as a Sanity file asset. `sanity-plugin-mux-input` (registered in `apps/studio/plugins/studio-plugins.ts`) adds the `mux.video` field type; use the `muxVideoField()` helper from `packages/sanity-blocks/src/internal/schema-fields.ts` (it takes optional `validation` and `hidden`) and the `muxVideoFields` GROQ fragment, which resolves the referenced `mux.videoAsset` down to `{ playbackId, aspectRatio, status, thumbTime, title, policy }`. One upload covers every device — Mux serves an adaptive HLS ladder — so schemas carry a single video field, not a per-format set. The hero is the exception, and keeps both; see the end of this section.
 
 Helpers live in `packages/sanity-blocks/src/internal/mux.ts` and every value that reaches a URL or a CSS declaration is stega-cleaned there, because Visual Editing encodes invisible characters into strings. `muxPlaybackId` is the only way to read a playback ID, and it withholds one when Mux reports `errored` or when the playback policy is anything but `public` (signed playback needs JWTs this starter does not mint). It deliberately does **not** gate on `status === "ready"`: that field is patched by a poll running in the editor's browser tab, so it stalls at `preparing` whenever the tab closes mid-encode, and gating on it would hide a playable video indefinitely.
 
-Upload settings are left on the plugin defaults (`video_quality: "plus"`, 1080p ceiling, public playback); every upload is billed, so each project should pick its own tier in `sanity.config.ts`. Mux API credentials are **not** env vars: an editor pastes the token ID and secret into the plugin's setup screen the first time they upload, and the Studio stores them in the dataset as `secrets.mux`. That is a trade, not just a convenience — on a public dataset the secret key is readable by anyone who can query it, so scope the token to the minimum the plugin actually needs — Mux Video read/write **and Mux Data read**, per its own README — and keep the dataset private if that matters.
+Upload settings are left on the plugin defaults (`video_quality: "plus"`, 1080p ceiling, public playback); every upload is billed, so each project should pick its own tier in the `muxInput()` call in `apps/studio/plugins/studio-plugins.ts`. Mux API credentials are **not** env vars: an editor pastes the token ID and secret into the plugin's setup screen the first time they upload, and the Studio stores them in the dataset as `secrets.mux`. That is a trade, not just a convenience — on a public dataset the secret key is readable by anyone who can query it, so scope the token to the minimum the plugin actually needs — Mux Video read/write **and Mux Data read**, per its own README — and keep the dataset private if that matters.
 
 Two render paths, deliberately different:
 
@@ -167,7 +167,7 @@ All frontend types derive from generated Sanity types. `apps/web/src/types.ts` e
 
 ### Visual Editing & Live Preview
 
-- Sanity Presentation Tool configured in `sanity.config.ts` with `presentationTool`
+- Sanity Presentation Tool configured in `apps/studio/plugins/presentation-tool.ts` with `presentationTool`
 - Next.js renders `VisualEditingLayer` (`VisualEditing` from `next-sanity/visual-editing` plus this app's overlay components) in layout (draft mode only)
 - `createDataAttribute` used throughout page builder for click-to-edit in Presentation
 - `SanityLive` component enables automatic content revalidation

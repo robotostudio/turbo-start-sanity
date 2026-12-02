@@ -1,6 +1,5 @@
 import path from "node:path";
 
-// oxlint-disable-next-line import/no-unassigned-import -- loads .env into process.env before the reads below; it has no export
 import "dotenv/config";
 import { Logger } from "@workspace/logger";
 import { defineCliConfig } from "sanity/cli";

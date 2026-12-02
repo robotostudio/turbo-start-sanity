@@ -279,7 +279,7 @@ and reference-only types (`author`, `faq`) are optional - say which you chose.
 
 You need three things:
 
-- `helpPlugin({ files })` in the `plugins` array of `apps/studio/sanity.config.ts`,
+- `helpPlugin({ files })` in the `studioPlugins` array of `apps/studio/plugins/studio-plugins.ts`,
   with `files` from `import.meta.glob("./schemaTypes/**/*.help.md", { eager: true,
   query: "?raw", import: "default" })`
 - `defaultDocumentNode: withHelpDefaultDocumentNode()` on the existing
