@@ -60,8 +60,8 @@ export default defineConfig({
     globals: true,
     include: ["src/**/*.test.{ts,tsx}"],
     coverage: {
-      // `pnpm test` runs with coverage on, so CI fails when this drops.
-      enabled: true,
+      // `pnpm test` passes --coverage, so CI fails when this drops; a
+      // filtered run (`vitest run src/cta`) skips it.
       provider: "v8",
       include: ["src/**/*.{ts,tsx}"],
       exclude: ["src/**/*.test.{ts,tsx}", "src/internal/testing/**"],

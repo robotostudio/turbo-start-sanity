@@ -12,7 +12,7 @@ const exported = Object.entries(queries);
 const params = { category: "", end: 9, slug: "", start: 0 };
 
 describe("GROQ queries", () => {
-  it("exports every query this test parses", () => {
+  it("finds the exported queries", () => {
     expect(exported.length).toBeGreaterThanOrEqual(15);
   });
 

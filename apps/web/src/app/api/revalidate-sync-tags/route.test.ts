@@ -54,7 +54,7 @@ describe("POST /api/revalidate-sync-tags", () => {
 
   it("fails closed when the secret is not configured", async () => {
     env.SANITY_REVALIDATE_SECRET = undefined;
-    const res = await post({ syncTags: ["a1"] }, "Bearer ");
+    const res = await post({ syncTags: ["a1"] }, "Bearer anything");
     expect(res.status).toBe(401);
     expect(revalidateTag).not.toHaveBeenCalled();
   });

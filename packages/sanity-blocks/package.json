@@ -9,7 +9,7 @@
     "format:check": "biome format .",
     "lint": "biome lint .",
     "sync-thumbnails": "node --experimental-strip-types scripts/sync-thumbnails.ts",
-    "test": "vitest run"
+    "test": "vitest run --coverage"
   },
   "peerDependencies": {
     "next": ">=16",
