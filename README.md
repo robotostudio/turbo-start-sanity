@@ -119,8 +119,8 @@ a required value is missing:
 | `SANITY_STUDIO_API_VERSION` | no | Defaults to today's UTC date if unset |
 | `SANITY_STUDIO_PRESENTATION_URL` | non-dev | The deployed web URL. Only `NODE_ENV=development` gets the `http://localhost:3000` default; anything else (production, `test`, unset) throws when this is missing |
 | `SANITY_STUDIO_APP_ID` | no | Empty until your first `sanity deploy` returns one — see [Deploying](#sanity-studio) |
-| `NEXT_PUBLIC_SITE_URL` | no | Used by the `invalidate-tags` Sanity Function, not by the Studio UI |
-| `SANITY_REVALIDATE_SECRET` | no | Same — must match the web app's value for cache invalidation to work |
+| `NEXT_PUBLIC_SITE_URL` | blueprint | Web root URL (no path; the web app has no basePath) passed to the `invalidate-tags` Sanity Function. Every `sanity blueprints` and `sanity functions` command needs it, as the deployed `https` URL; only `functions test` and `functions dev` accept `localhost`. The Studio UI never reads it |
+| `SANITY_REVALIDATE_SECRET` | no | Never deployed from `.env`: set it on the deployed Function with `sanity functions env add` (see "Deploying the blueprint"). Must match the web app's value |
 
 Notes:
 
@@ -179,7 +179,7 @@ pnpm format:check     # Check formatting without writing
 pnpm check-types      # TypeScript checks across the workspace
 pnpm type             # Run Sanity type generation tasks
 
-pnpm test             # Vitest unit tests (packages/sanity-blocks)
+pnpm test             # Vitest unit tests (sanity-blocks, env, web, studio)
 pnpm test:e2e         # Playwright smoke tests against a running or deployed site
 pnpm --filter web test:e2e:presentation   # Studio → website loop, see Tests
 ```
@@ -431,6 +431,51 @@ To use that workflow, configure these GitHub repository secrets:
 - `SANITY_STUDIO_TITLE`
 - `SANITY_STUDIO_PRESENTATION_URL`
 - `SANITY_STUDIO_APP_ID`
+
+### Deploying the blueprint
+
+`apps/studio/sanity.blueprint.ts` declares two Sanity Functions. Neither runs
+until you deploy the blueprint, and `deploy-sanity.yml` does not deploy it.
+
+| Function | Runs on | Does |
+| --- | --- | --- |
+| `invalidate-tags` | Every sync-tag invalidation in this dataset | POSTs the tags to the web app's `/api/revalidate-sync-tags`, so published edits show up without a rebuild |
+| `auto-redirect` | Publishing a `page` or `blog` whose slug changed | Writes a `redirect` from the old slug to the new one, and repoints redirects that ended at the old slug |
+
+Deploy from `apps/studio`, with `NEXT_PUBLIC_SITE_URL` set to the deployed
+`https` web root (no path) in `apps/studio/.env` (or your shell), then give
+`invalidate-tags` the web app's revalidate secret:
+
+```sh
+cd apps/studio
+npx sanity blueprints deploy
+npx sanity functions env add invalidate-tags SANITY_REVALIDATE_SECRET "<web app's value>"
+npx sanity functions env list invalidate-tags   # shows keys, never values
+```
+
+The deployed Functions never read `apps/studio/.env`. The blueprint reads
+`NEXT_PUBLIC_SITE_URL` on your machine and sends it as Function env, so deploy
+again whenever it changes. The secret stays out of the blueprint:
+`functions env add` stores it on the Function, it takes effect on the next invocation,
+and [a redeploy never removes it](https://www.sanity.io/docs/functions/function-env-vars).
+Add it only after the first deploy, because the Function has to exist.
+
+Every `sanity blueprints` and `sanity functions` command loads the blueprint,
+so each one stops with an error while `NEXT_PUBLIC_SITE_URL` is blank or has
+a path (the web app has no basePath), and
+all but `functions test` and `functions dev` also refuse an `http` or
+`localhost` URL. A local run can point at your dev server:
+
+```sh
+SANITY_REVALIDATE_SECRET=<local value> npx sanity functions test invalidate-tags
+```
+
+Removing a variable from the blueprint does not remove it from the deployed
+Function: use `npx sanity functions env remove invalidate-tags <NAME>`.
+
+Redirects take effect at the next web build: `apps/web/next.config.ts` reads
+them in `redirects()`, so a redirect written by `auto-redirect` stays dormant
+until the web app is redeployed.
 
 ### Configure Sanity CORS origins
 
