@@ -21,7 +21,7 @@ function ScrollToTopInner() {
 
   useEffect(() => {
     const markPop = () => {
-      const popped = `${window.location.pathname}?${window.location.search.slice(1)}`;
+      const popped = `${globalThis.location.pathname}?${globalThis.location.search.slice(1)}`;
 
       if (popped === lastRouteKey.current) {
         return;
@@ -30,9 +30,9 @@ function ScrollToTopInner() {
       isPopNavigation.current = true;
     };
 
-    window.addEventListener("popstate", markPop);
+    globalThis.addEventListener("popstate", markPop);
 
-    return () => window.removeEventListener("popstate", markPop);
+    return () => globalThis.removeEventListener("popstate", markPop);
   }, []);
 
   useEffect(() => {
@@ -56,7 +56,7 @@ function ScrollToTopInner() {
     // Forward navigation: skip in-page hash jumps and query-only changes (the
     // router handles those, and `scroll: false` keeps the page put), otherwise
     // reset to top.
-    if (window.location.hash || !pathnameChanged) {
+    if (globalThis.location.hash || !pathnameChanged) {
       return;
     }
 

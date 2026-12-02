@@ -5,7 +5,7 @@ import { Input } from "@workspace/ui/components/input";
 import { LoaderCircle, Search, X } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useRef, useState, useTransition } from "react";
-import type { FormEvent, JSX } from "react";
+import type { JSX, SubmitEvent } from "react";
 
 import { MAX_SEARCH_LENGTH } from "@/lib/blog-search-query";
 
@@ -24,7 +24,7 @@ export function SearchInput({
 }): JSX.Element {
   const router = useRouter();
   const inputRef = useRef<HTMLInputElement>(null);
-  const searchTimer = useRef(0);
+  const searchTimer = useRef<ReturnType<typeof setTimeout> | 0>(0);
   const [value, setValue] = useState(query);
   const [syncedQuery, setSyncedQuery] = useState(query);
   const [isSearching, startSearch] = useTransition();
@@ -36,7 +36,7 @@ export function SearchInput({
   }
 
   const search = (text: string) => {
-    window.clearTimeout(searchTimer.current);
+    globalThis.clearTimeout(searchTimer.current);
     const next = text.trim();
 
     if (next === syncedQuery) {
@@ -44,7 +44,7 @@ export function SearchInput({
     }
 
     setSyncedQuery(next);
-    const params = new URLSearchParams(window.location.search);
+    const params = new URLSearchParams(globalThis.location.search);
     params.delete("page");
 
     if (next) {
@@ -59,15 +59,15 @@ export function SearchInput({
 
   const handleChange = (text: string) => {
     setValue(text);
-    window.clearTimeout(searchTimer.current);
-    searchTimer.current = window.setTimeout(() => {
+    globalThis.clearTimeout(searchTimer.current);
+    searchTimer.current = globalThis.setTimeout(() => {
       if (inputRef.current?.value === text) {
         search(text);
       }
     }, SEARCH_DELAY_MS);
   };
 
-  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
+  const handleSubmit = (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
     search(value);
   };

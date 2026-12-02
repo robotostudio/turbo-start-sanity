@@ -95,8 +95,8 @@ export async function GET(): Promise<Response> {
     settingsResult.status === "fulfilled" ? settingsResult.value : null;
 
   const index = indexResult.value;
-  const slugs = index?.slugPages ?? [];
-  const posts = index?.blogPages ?? [];
+  const slugs = index.slugPages;
+  const posts = index.blogPages;
 
   const siteTitle = settings?.siteTitle || "Turbo Start Sanity";
   const siteDescription = settings?.siteDescription || "";
@@ -117,9 +117,7 @@ export async function GET(): Promise<Response> {
   ];
 
   const blogLines = posts.flatMap((post) =>
-    post.slug
-      ? [`- [${post.title ?? slugToTitle(post.slug)}](${mdHref(post.slug)})`]
-      : [],
+    post.slug ? [`- [${post.title}](${mdHref(post.slug)})`] : [],
   );
 
   const body = [
