@@ -75,7 +75,7 @@ describe("mainDocuments", () => {
         filter: `_type == "homePage" && _id == "homePage"`,
         params: undefined,
       });
-    }
+    },
   );
 
   it.each([

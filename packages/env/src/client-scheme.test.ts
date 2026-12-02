@@ -48,7 +48,7 @@ describe("Vercel URL transforms", () => {
     });
     expect(env.NEXT_PUBLIC_VERCEL_URL).toBe("https://example.vercel.app");
     expect(env.NEXT_PUBLIC_VERCEL_PROJECT_PRODUCTION_URL).toBe(
-      "http://localhost:3000"
+      "http://localhost:3000",
     );
   });
 });

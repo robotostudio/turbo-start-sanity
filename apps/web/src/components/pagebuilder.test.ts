@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
+
 import { blockSchemas } from "@workspace/sanity-blocks";
 import { describe, expect, it } from "vitest";
 
@@ -9,7 +10,7 @@ const DISPATCHERS = {
   renderBlockComponent: path.join(import.meta.dirname, "pagebuilder.tsx"),
   blockToMarkdown: path.resolve(
     import.meta.dirname,
-    "../../../../packages/sanity-blocks/src/internal/page-builder-to-markdown.ts"
+    "../../../../packages/sanity-blocks/src/internal/page-builder-to-markdown.ts",
   ),
 };
 
@@ -36,7 +37,7 @@ function casesIn(source: string, functionName: string) {
   } while (depth > 0 && close < code.length);
   const body = code.slice(open, close);
   return new Set(
-    Array.from(body.matchAll(/case "(\w+)":/g), (match) => match[1])
+    Array.from(body.matchAll(/case "(\w+)":/g), (match) => match[1]),
   );
 }
 
@@ -66,7 +67,7 @@ describe("page builder block registry", () => {
       function dispatch(block) { return map[block._type]; }
       function other() { switch (x) { case "elsewhere": } }`;
     expect(() => casesIn(source, "dispatch")).toThrow(
-      "no switch in function dispatch"
+      "no switch in function dispatch",
     );
   });
 
@@ -75,6 +76,6 @@ describe("page builder block registry", () => {
     (name, file) => {
       const cases = casesIn(readFileSync(file, "utf8"), name);
       expect(blockNames.filter((name) => !cases.has(name))).toEqual([]);
-    }
+    },
   );
 });

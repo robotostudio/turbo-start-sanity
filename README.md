@@ -97,16 +97,16 @@ cp apps/studio/.env.example apps/studio/.env
 `apps/web/.env` — validated by `@workspace/env`, so the app refuses to start if
 a required value is missing:
 
-| Variable | Required | Notes |
-| --- | --- | --- |
-| `NEXT_PUBLIC_SANITY_PROJECT_ID` | yes | From sanity.io/manage |
-| `NEXT_PUBLIC_SANITY_DATASET` | yes | Usually `production` |
-| `NEXT_PUBLIC_SANITY_API_VERSION` | no | Defaults to today's UTC date if unset |
-| `NEXT_PUBLIC_SANITY_STUDIO_URL` | yes | `http://localhost:3333` locally |
-| `NEXT_PUBLIC_SITE_URL` | off Vercel | Public origin for canonicals, OG urls, sitemap and JSON-LD, e.g. `https://example.com`. Unset off Vercel, they all point at localhost |
-| `SANITY_API_READ_TOKEN` | yes | Viewer token — drafts, live preview, Visual Editing |
-| `SANITY_API_WRITE_TOKEN` | no | Editor token. Read only by the Presentation e2e suite and the `generate-thumbnails-agentic` skill's placeholder upload, never by the site |
-| `SANITY_REVALIDATE_SECRET` | no | Shared secret for the `/api/revalidate-sync-tags` webhook. The route rejects all requests while unset |
+| Variable                         | Required   | Notes                                                                                                                                     |
+| -------------------------------- | ---------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| `NEXT_PUBLIC_SANITY_PROJECT_ID`  | yes        | From sanity.io/manage                                                                                                                     |
+| `NEXT_PUBLIC_SANITY_DATASET`     | yes        | Usually `production`                                                                                                                      |
+| `NEXT_PUBLIC_SANITY_API_VERSION` | no         | Defaults to today's UTC date if unset                                                                                                     |
+| `NEXT_PUBLIC_SANITY_STUDIO_URL`  | yes        | `http://localhost:3333` locally                                                                                                           |
+| `NEXT_PUBLIC_SITE_URL`           | off Vercel | Public origin for canonicals, OG urls, sitemap and JSON-LD, e.g. `https://example.com`. Unset off Vercel, they all point at localhost     |
+| `SANITY_API_READ_TOKEN`          | yes        | Viewer token — drafts, live preview, Visual Editing                                                                                       |
+| `SANITY_API_WRITE_TOKEN`         | no         | Editor token. Read only by the Presentation e2e suite and the `generate-thumbnails-agentic` skill's placeholder upload, never by the site |
+| `SANITY_REVALIDATE_SECRET`       | no         | Shared secret for the `/api/revalidate-sync-tags` webhook. The route rejects all requests while unset                                     |
 
 `apps/studio/.env` — read via plain `process.env`, no schema validation:
 

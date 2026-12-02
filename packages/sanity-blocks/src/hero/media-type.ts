@@ -28,11 +28,11 @@ export interface HeroMediaSelection {
  * not pay for hls.js to get it.
  */
 export function mediaTypeOf(
-  variant?: HeroMediaSelection | null
+  variant?: HeroMediaSelection | null,
 ): HeroMediaType {
   return pickMediaType(
     stegaClean(variant?.mediaType),
-    Boolean(muxPlaybackId(variant?.mux))
+    Boolean(muxPlaybackId(variant?.mux)),
   );
 }
 

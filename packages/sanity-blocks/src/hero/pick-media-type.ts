@@ -25,7 +25,7 @@ export type HeroMediaType = (typeof HERO_MEDIA_TYPES)[number];
  */
 export function pickMediaType(
   explicit: unknown,
-  hasMux: boolean
+  hasMux: boolean,
 ): HeroMediaType {
   if (HERO_MEDIA_TYPES.includes(explicit as HeroMediaType)) {
     return explicit as HeroMediaType;

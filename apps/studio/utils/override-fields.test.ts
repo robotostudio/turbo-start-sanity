@@ -18,7 +18,7 @@ function rulesFor(field: FieldDefinition) {
 }
 
 const overrideFields = [...seoFields, ...ogFields].filter(({ name }) =>
-  ["seoTitle", "seoDescription", "ogTitle", "ogDescription"].includes(name)
+  ["seoTitle", "seoDescription", "ogTitle", "ogDescription"].includes(name),
 );
 
 describe("SEO and Open Graph override fields", () => {
@@ -28,7 +28,7 @@ describe("SEO and Open Graph override fields", () => {
       for (const rule of rulesFor(field)) {
         expect(rule._rules.length).toBeGreaterThan(0);
       }
-    }
+    },
   );
 
   it.each(["seoDescription", "ogDescription"])(
@@ -41,8 +41,8 @@ describe("SEO and Open Graph override fields", () => {
         expect.objectContaining({
           _level: "warning",
           _rules: [expect.objectContaining({ flag: "max", constraint: 160 })],
-        })
+        }),
       );
-    }
+    },
   );
 });

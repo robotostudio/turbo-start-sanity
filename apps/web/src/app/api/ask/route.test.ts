@@ -31,7 +31,7 @@ function ask(body: unknown, forwardedFor: string) {
       method: "POST",
       headers: { "x-forwarded-for": forwardedFor },
       body: typeof body === "string" ? body : JSON.stringify(body),
-    })
+    }),
   );
 }
 

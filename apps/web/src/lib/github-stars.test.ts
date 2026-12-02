@@ -27,7 +27,7 @@ describe("getGithubStars", () => {
   ])("asks the GitHub API about %s as %s", async (url, repo) => {
     expect(await getGithubStars(url)).toBe(42);
     expect(fetchMock.mock.calls[0]?.[0]).toBe(
-      `https://api.github.com/repos/${repo}`
+      `https://api.github.com/repos/${repo}`,
     );
   });
 

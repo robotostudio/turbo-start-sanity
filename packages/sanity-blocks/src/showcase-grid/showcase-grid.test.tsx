@@ -21,7 +21,7 @@ function layout(html: string) {
   const order: string[] = [];
   let inCard = false;
   for (const [token, name] of html.matchAll(
-    /<article|alt="(.+?) website screenshot"/g
+    /<article|alt="(.+?) website screenshot"/g,
   )) {
     if (token === "<article") {
       inCard = true;

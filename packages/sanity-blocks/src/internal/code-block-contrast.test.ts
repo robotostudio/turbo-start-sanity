@@ -5,7 +5,7 @@ import { createRequire } from "node:module";
 // numbers need WCAG 1.4.3 AA (4.5:1) against their own background.
 const css = readFileSync(
   createRequire(import.meta.url).resolve("@workspace/ui/globals.css"),
-  "utf8"
+  "utf8",
 );
 
 function block(selector: string) {
@@ -42,7 +42,7 @@ function tokensFor(theme: "light" | "dark") {
     theme === "light" ? [block(":root")] : [block(":root"), block(".dark")];
   for (const body of bodies) {
     for (const [, name, value] of body.matchAll(
-      /\n\s*(--[\w-]+):\s*([^;]+);/g
+      /\n\s*(--[\w-]+):\s*([^;]+);/g,
     )) {
       if (name && value) {
         tokens[name] = value.trim();
@@ -84,10 +84,10 @@ const decode = (x: number) =>
 function composite(
   value: string,
   background: Rgb,
-  tokens: Record<string, string>
+  tokens: Record<string, string>,
 ) {
   const mix = value.match(
-    /^color-mix\(in oklab, (.+) ([\d.]+)%, transparent\)$/
+    /^color-mix\(in oklab, (.+) ([\d.]+)%, transparent\)$/,
   );
   if (!mix?.[1] || !mix[2]) {
     return linearRgb(resolve(value, tokens));
@@ -95,7 +95,7 @@ function composite(
   const alpha = Number(mix[2]) / 100;
   const color = linearRgb(resolve(mix[1], tokens));
   return color.map((x, i) =>
-    decode(alpha * encode(x) + (1 - alpha) * encode(background[i] as number))
+    decode(alpha * encode(x) + (1 - alpha) * encode(background[i] as number)),
   ) as Rgb;
 }
 
@@ -103,7 +103,7 @@ const luminance = ([r, g, b]: Rgb) => 0.2126 * r + 0.7152 * g + 0.0722 * b;
 
 function contrast(foreground: Rgb, background: Rgb) {
   const [high, low] = [luminance(foreground), luminance(background)].sort(
-    (x, y) => y - x
+    (x, y) => y - x,
   ) as [number, number];
   return (high + 0.05) / (low + 0.05);
 }
@@ -114,9 +114,9 @@ test.each(["light", "dark"] as const)(
     const tokens = tokensFor(theme);
     const gutter = block(".rich-code-gutter");
     const background = linearRgb(
-      resolve(declaration(gutter, "background-color"), tokens)
+      resolve(declaration(gutter, "background-color"), tokens),
     );
     const color = composite(declaration(gutter, "color"), background, tokens);
     expect(contrast(color, background)).toBeGreaterThanOrEqual(4.5);
-  }
+  },
 );

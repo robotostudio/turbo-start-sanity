@@ -17,7 +17,7 @@ function post(body: unknown, authorization?: string) {
       method: "POST",
       headers: authorization === undefined ? undefined : { authorization },
       body: typeof body === "string" ? body : JSON.stringify(body),
-    })
+    }),
   );
 }
 

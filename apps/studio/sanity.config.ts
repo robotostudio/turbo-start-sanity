@@ -97,7 +97,7 @@ export default defineConfig({
         return prev;
       }
       return prev.filter(
-        ({ action }) => !(action && singletonBlockedActions.has(action))
+        ({ action }) => !(action && singletonBlockedActions.has(action)),
       );
     },
   },

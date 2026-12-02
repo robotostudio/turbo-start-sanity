@@ -31,17 +31,13 @@ export const Columns2 = iconStub("columns-2");
 
 export const Copy = iconStub("copy");
 
-
-
 export const Image = iconStub("image");
 
 export const Images = iconStub("images");
 
-
 export const LayoutGrid = iconStub("layout-grid");
 
 export const Link = iconStub("link");
-
 
 export const LoaderCircle = iconStub("loader-circle");
 
@@ -55,7 +51,6 @@ export const Phone = iconStub("phone");
 
 export const Plus = iconStub("plus");
 
-
 export const Star = iconStub("star");
 
 export const Table = iconStub("table");
@@ -67,6 +62,5 @@ export const TriangleAlert = iconStub("triangle-alert");
 export const Users = iconStub("users");
 
 export const X = iconStub("x");
-
 
 export const Play = iconStub("play");

@@ -23,7 +23,7 @@ const singletonFilters = Object.entries(queries).flatMap(([name, query]) =>
           label: `${name}: ${filter}`,
           pinned: (rest ?? "").includes(`&& _id == "${type}"`),
         }))
-    : []
+    : [],
 );
 
 describe("singleton queries", () => {

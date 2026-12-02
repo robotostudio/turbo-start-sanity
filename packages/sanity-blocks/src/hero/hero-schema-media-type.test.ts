@@ -24,7 +24,7 @@ const field = (name: string) => {
 /** Runs a `validation` callback against a stub Rule and returns what it saw. */
 function runValidation(
   validation: FieldLike["validation"],
-  value: unknown
+  value: unknown,
 ): { required: boolean; result: unknown } {
   const seen = { required: false, result: true as unknown };
   const rule = {
@@ -84,7 +84,7 @@ describe.each(CASES)("blank mediaType, $name", ({ hasMux, hasFiles }) => {
   test("the variant passes validation", () => {
     expect(runValidation(variantField.validation, studio).result).toBe(true);
     expect(
-      runValidation(field("mediaType").validation, undefined).required
+      runValidation(field("mediaType").validation, undefined).required,
     ).toBe(false);
   });
 });
@@ -95,14 +95,14 @@ describe("explicit mediaType", () => {
   test("mux with only uploaded files warns to set Mux content", () => {
     const studio = { mediaType: "mux", webm: STUDIO_FILE, hevc: STUDIO_FILE };
     expect(runValidation(variantField.validation, studio).result).toMatch(
-      /^Set to Mux/
+      /^Set to Mux/,
     );
   });
 
   test("sanity with only a Mux video warns to set Sanity content", () => {
     const studio = { mediaType: "sanity", mux: STUDIO_MUX };
     expect(runValidation(variantField.validation, studio).result).toMatch(
-      /^Set to Sanity/
+      /^Set to Sanity/,
     );
   });
 });
