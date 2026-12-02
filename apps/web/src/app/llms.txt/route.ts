@@ -86,7 +86,9 @@ function pageLines(slugs: QuerySitemapDataResult["slugPages"]): string[] {
 
 function blogLines(posts: QuerySitemapDataResult["blogPages"]): string[] {
   return posts.flatMap((post) =>
-    post.slug ? [`- [${post.title}](${mdHref(post.slug)})`] : [],
+    post.slug
+      ? [`- [${post.title || slugToTitle(post.slug)}](${mdHref(post.slug)})`]
+      : [],
   );
 }
 
