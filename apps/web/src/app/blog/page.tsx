@@ -4,15 +4,11 @@ import { notFound } from "next/navigation";
 import type { JSX } from "react";
 import { Suspense } from "react";
 
-import { BlogPageContent } from "@/components/blog-page-content";
-import { PageBuilderJsonLd } from "@/components/page-builder-json-ld";
-import { PageBuilder } from "@/components/pagebuilder";
+import { BlogIndexBody } from "@/app/blog/blog-index-body";
 import { fetchBlogIndexPage } from "@/lib/blog-index";
-import type { BlogIndexPageData } from "@/lib/blog-index";
 import { searchBlogs } from "@/lib/blog-search";
 import { parseBlogSearchParam } from "@/lib/blog-search-query";
 import { seoFromDocument } from "@/lib/seo";
-import type { Blog } from "@/types";
 import { calculateBlogPaginationMetadata, parseBlogPageParam } from "@/utils";
 
 type BlogPageProps = Readonly<{
@@ -182,51 +178,5 @@ async function BlogIndexView({ searchParams }: BlogPageProps) {
       searchQuery={searchQuery}
       searchResults={searchResults}
     />
-  );
-}
-
-function BlogIndexBody({
-  data,
-  activeCategory,
-  currentPage,
-  featuredBlogs,
-  searchQuery,
-  searchResults,
-}: Readonly<{
-  data: BlogIndexPageData;
-  activeCategory: string;
-  currentPage: number;
-  featuredBlogs: Blog[];
-  searchQuery: string;
-  searchResults: Blog[];
-}>) {
-  const paginationMetadata = calculateBlogPaginationMetadata(
-    data.total,
-    currentPage,
-  );
-
-  return (
-    <>
-      <PageBuilderJsonLd pageBuilder={data.pageBuilder} />
-      <BlogPageContent
-        activeCategory={activeCategory}
-        blogs={data.blogs}
-        featuredBlogs={featuredBlogs}
-        indexPageData={data}
-        paginationMetadata={paginationMetadata}
-        searchQuery={searchQuery}
-        searchResults={searchResults}
-      >
-        {data.pageBuilder && data.pageBuilder.length > 0 ? (
-          <div className="pb-16">
-            <PageBuilder
-              id={data._id}
-              pageBuilder={data.pageBuilder}
-              type={data._type}
-            />
-          </div>
-        ) : null}
-      </BlogPageContent>
-    </>
   );
 }
