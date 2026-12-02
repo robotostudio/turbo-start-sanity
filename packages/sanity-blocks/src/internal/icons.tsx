@@ -1,3 +1,9 @@
+// lucide-react 1.x dropped 19 brand icons (github, slack, facebook, linkedin,
+// youtube, figma, twitch, ...), so the brand marks live here.
+// sanity-plugin-lucide-icon-picker bundles its own lucide-react ^0.532.0, so
+// the Studio picker still offers them, and DynamicIcon falls back to a warning
+// triangle.
+
 export interface IconProps {
   className?: string;
 }

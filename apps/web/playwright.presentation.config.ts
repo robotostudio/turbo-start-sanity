@@ -89,7 +89,7 @@ export default defineConfig({
   webServer: [
     {
       // CI serves the `dist` the workflow builds; locally, Vite dev.
-      command: isCI ? "pnpm --filter studio start" : "pnpm --filter studio dev",
+      command: isCI ? "bun run --filter studio start" : "bun run --filter studio dev",
       url: "http://localhost:3333",
       // Never reuse: a Studio already on 3333 takes its dataset from
       // apps/studio/.env, so every Publish would land in that dataset while the
@@ -108,7 +108,7 @@ export default defineConfig({
       },
       // Never reuse: a `next dev` already on 3000 would serve drafts to the
       // anonymous checks. Playwright fails fast on the busy port.
-      command: "pnpm --filter web build && pnpm --filter web start",
+      command: "bun run --filter web build && bun run --filter web start",
       url: "http://localhost:3000",
       reuseExistingServer: false,
       timeout: 600_000,
