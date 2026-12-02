@@ -42,12 +42,13 @@ const NAV_BUTTON_CLASS = cn(
 
 // One backdrop layer: the compositor re-filters every backdrop-filter element
 // under the sticky bar on each scroll frame, so the blur and the saturate
-// share a single filter and a single mask that fades the blur out towards the
-// bottom edge. The five stacked radii this replaced drew a near-identical bar
-// at about twice the compositor cost while scrolling (ROB-4664).
-const BACKDROP_FILTER = "blur(24px) saturate(1.5)";
+// share a single filter and a single mask. The mask stays solid through most
+// of the bar: a mask that fades early lets fine detail (the dot grid, a
+// heading) show through sharp behind the links. Replaces five stacked radii
+// that cost about twice as much to composite while scrolling (ROB-4664).
+const BACKDROP_FILTER = "blur(8px) saturate(1.5)";
 const BACKDROP_MASK =
-  "linear-gradient(to bottom, black 0%, black 33%, transparent 90%)";
+  "linear-gradient(to bottom, black 0%, black 70%, transparent 95%)";
 
 function ProgressiveBlur() {
   return (
