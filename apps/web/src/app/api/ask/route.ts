@@ -59,23 +59,39 @@ function isRateLimited(ip: string) {
   return limited;
 }
 
+/** The JSON a client posts. */
+interface AskBody {
+  question: string;
+}
+
+/** The parser for the request body, which arrives untyped. */
+function isAskBody(body: unknown): body is AskBody {
+  return (
+    body instanceof Object &&
+    "question" in body &&
+    // oxlint-disable-next-line roboto/no-runtime-typeof -- this guard is the parser at the request-body boundary
+    typeof body.question === "string"
+  );
+}
+
 async function readQuestion(req: NextRequest): Promise<string> {
   try {
-    const body = (await req.json()) as { question?: unknown };
+    const body: unknown = await req.json();
 
-    return typeof body?.question === "string" ? body.question.trim() : "";
+    return isAskBody(body) ? body.question.trim() : "";
   } catch {
     return "";
   }
 }
 
-// AI Gateway answers 402 once the key's spending limit is reached.
-function isBudgetExhausted(error: unknown) {
+/** An AI Gateway error: it answers 402 once the key's spending limit is reached. */
+interface BudgetExhaustedError {
+  statusCode: 402;
+}
+
+function isBudgetExhausted(error: unknown): error is BudgetExhaustedError {
   return (
-    typeof error === "object" &&
-    error !== null &&
-    "statusCode" in error &&
-    error.statusCode === 402
+    error instanceof Object && "statusCode" in error && error.statusCode === 402
   );
 }
 
@@ -93,7 +109,9 @@ async function streamAnswer(
     },
   });
 
-  let streamError: unknown;
+  // The stream ends quietly on error; keep it to rethrow, so the caller sees
+  // the cause.
+  const streamErrors: unknown[] = [];
 
   try {
     const result = streamText({
@@ -106,7 +124,7 @@ async function streamAnswer(
       prompt: question,
       abortSignal: signal,
       onError: ({ error }) => {
-        streamError = error;
+        streamErrors.push(error);
       },
     });
 
@@ -114,26 +132,23 @@ async function streamAnswer(
       onText(text);
     }
 
-    // The stream ends quietly on error; rethrow so the caller sees the cause.
-    let finishReason: Awaited<typeof result.finishReason>;
-
     try {
-      finishReason = await result.finishReason;
+      const finishReason = await result.finishReason;
+
+      if (streamErrors.length > 0) {
+        throw streamErrors.at(-1);
+      }
+
+      if (finishReason === "content-filter") {
+        onText("Sorry, I can't answer that.");
+
+        return true;
+      }
+
+      return finishReason === "stop";
     } catch (error) {
-      throw streamError ?? error;
+      throw streamErrors.at(-1) ?? error;
     }
-
-    if (streamError) {
-      throw streamError;
-    }
-
-    if (finishReason === "content-filter") {
-      onText("Sorry, I can't answer that.");
-
-      return true;
-    }
-
-    return finishReason === "stop";
   } finally {
     await mcpClient.close();
   }
@@ -187,14 +202,8 @@ export async function POST(req: NextRequest): Promise<Response> {
       };
 
       // A partial answer gets a cut-off note, never a glued-on error.
-      const endEarly = (error?: unknown) => {
-        if (sentText) {
-          send(CUT_OFF_NOTE);
-        } else if (isBudgetExhausted(error)) {
-          send(UNAVAILABLE_MESSAGE);
-        } else {
-          send(ERROR_MESSAGE);
-        }
+      const endEarly = (message: string) => {
+        send(sentText ? CUT_OFF_NOTE : message);
       };
 
       try {
@@ -206,12 +215,14 @@ export async function POST(req: NextRequest): Promise<Response> {
         );
 
         if (!finished) {
-          endEarly();
+          endEarly(ERROR_MESSAGE);
         }
       } catch (error) {
         if (!req.signal.aborted) {
           logger.error("Ask request failed", error);
-          endEarly(error);
+          endEarly(
+            isBudgetExhausted(error) ? UNAVAILABLE_MESSAGE : ERROR_MESSAGE,
+          );
         }
       } finally {
         if (!req.signal.aborted) {
