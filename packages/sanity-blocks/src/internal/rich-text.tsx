@@ -155,7 +155,6 @@ const components: Partial<PortableTextReactComponents> = {
       return (
         <figure className="my-4">
           <SanityImage
-            alt={value.decorative ? "" : undefined}
             className="h-auto w-full"
             height={900}
             image={value}

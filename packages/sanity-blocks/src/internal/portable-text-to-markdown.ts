@@ -33,7 +33,6 @@ export interface PortableTextNode {
   id?: string | null;
   alt?: string | null;
   caption?: string | null;
-  decorative?: boolean | null;
   // Code block fields.
   code?: string | null;
   language?: string | null;
@@ -217,8 +216,7 @@ export function portableTextToMarkdown(
           return "";
         }
         const node = value as PortableTextNode;
-        // A decorative image has no alt, matching the `alt=""` it renders with.
-        const alt = node.decorative ? "" : (node.alt ?? "").trim();
+        const alt = (node.alt ?? "").trim();
         const caption = (node.caption ?? "").trim();
         const url = node.id
           ? options.resolveImageUrl?.(node as MarkdownImage)

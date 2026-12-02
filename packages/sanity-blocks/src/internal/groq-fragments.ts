@@ -14,6 +14,26 @@ export const imageFields = /* groq */ `
   }
 `;
 
+// A rich-text image's alt is the editor's alt, or "" when marked decorative.
+// No caption or asset fallback: the caption already renders beside the image
+// as its figcaption, so reusing it as alt makes screen readers say it twice.
+export const richTextImageFields = /* groq */ `
+  "id": asset._ref,
+  "preview": asset->metadata.lqip,
+  "alt": select(decorative == true => "", alt),
+  "caption": caption,
+  hotspot {
+    x,
+    y
+  },
+  crop {
+    bottom,
+    left,
+    right,
+    top
+  }
+`;
+
 export const imageFragment = /* groq */ `
   image {
     ${imageFields}
@@ -46,9 +66,7 @@ export const richTextFragment = /* groq */ `
       ${markDefsFragment}
     },
     _type == "image" => {
-      ${imageFields},
-      "caption": caption,
-      "decorative": decorative == true
+      ${richTextImageFields}
     },
     _type == "table" => {
       ...,
