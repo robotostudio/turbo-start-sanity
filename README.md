@@ -441,7 +441,7 @@ until you deploy the blueprint, and `deploy-sanity.yml` does not deploy it.
 | `auto-redirect` | Publishing a `page` or `blog` whose slug changed | Writes a `redirect` from the old slug to the new one, and repoints redirects that ended at the old slug |
 
 Deploy from `apps/studio`, with `NEXT_PUBLIC_SITE_URL` set to the deployed
-`https` web URL in `apps/studio/.env` (or your shell), then give
+`https` web root (no path) in `apps/studio/.env` (or your shell), then give
 `invalidate-tags` the web app's revalidate secret:
 
 ```sh
@@ -459,7 +459,8 @@ and [a redeploy never removes it](https://www.sanity.io/docs/functions/function-
 Add it only after the first deploy, because the Function has to exist.
 
 Every `sanity blueprints` and `sanity functions` command loads the blueprint,
-so each one stops with an error while `NEXT_PUBLIC_SITE_URL` is blank, and
+so each one stops with an error while `NEXT_PUBLIC_SITE_URL` is blank or has
+a path (the web app has no basePath), and
 all but `functions test` and `functions dev` also refuse an `http` or
 `localhost` URL. A local run can point at your dev server:
 
