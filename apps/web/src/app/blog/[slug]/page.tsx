@@ -196,7 +196,7 @@ function BlogPageContent({ data }: Readonly<{ data: BlogPageData }>) {
                 {author.image?.id && (
                   <span className="inline-block size-6 overflow-hidden rounded-full">
                     <SanityImage
-                      alt={author.name}
+                      alt=""
                       className="size-6 rounded-full object-cover"
                       height={24}
                       image={author.image}

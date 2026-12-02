@@ -14,13 +14,7 @@ import { defineQuery } from "next-sanity";
 const imageFields = /* groq */ `
   "id": asset._ref,
   "preview": asset->metadata.lqip,
-  "alt": coalesce(
-    alt,
-    asset->altText,
-    caption,
-    asset->originalFilename,
-    "untitled"
-  ),
+  "alt": coalesce(alt, asset->altText, caption),
   hotspot {
     x,
     y
@@ -65,7 +59,8 @@ const richTextFragment = /* groq */ `
     },
     _type == "image" => {
       ${imageFields},
-      "caption": caption
+      "caption": caption,
+      "decorative": decorative == true
     },
     _type == "table" => {
       ...,

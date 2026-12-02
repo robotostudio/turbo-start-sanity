@@ -33,6 +33,7 @@ export interface PortableTextNode {
   id?: string | null;
   alt?: string | null;
   caption?: string | null;
+  decorative?: boolean | null;
   // Code block fields.
   code?: string | null;
   language?: string | null;
@@ -216,19 +217,22 @@ export function portableTextToMarkdown(
           return "";
         }
         const node = value as PortableTextNode;
-        const alt = (node.alt ?? "").trim();
+        // A decorative image has no alt, matching the `alt=""` it renders with.
+        const alt = node.decorative ? "" : (node.alt ?? "").trim();
         const caption = (node.caption ?? "").trim();
         const url = node.id
           ? options.resolveImageUrl?.(node as MarkdownImage)
           : undefined;
 
         if (url) {
-          const img = `![${alt}](${formatUrl(url)})`;
-          return caption && caption !== alt ? `${img}\n\n_${caption}_` : img;
+          const img = `![${escapeMarkdown(alt)}](${formatUrl(url)})`;
+          return caption && caption !== alt
+            ? `${img}\n\n_${escapeMarkdown(caption)}_`
+            : img;
         }
 
         // No resolvable URL — keep textual content instead of broken markup.
-        return caption || alt;
+        return escapeMarkdown(caption || alt);
       },
     },
     // Suppress unknown block types; the default emits a JSON code block.
