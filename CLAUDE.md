@@ -36,15 +36,16 @@ pnpm --filter studio extract   # Refresh the committed apps/studio/schema.json
 pnpm type                      # Generate types from schema.json (root via turbo, or apps/studio)
 
 # Tests
-pnpm test             # Vitest unit tests (@workspace/sanity-blocks and apps/web)
+pnpm test             # Vitest unit tests (@workspace/sanity-blocks, apps/web, apps/studio)
 pnpm test:e2e         # Playwright smoke tests (apps/web, needs a running/deployed site)
 pnpm --filter web test:e2e:presentation  # Studio → website loop (Presentation drafts, publish, live update, no leaks); starts Studio on 3333 + `next build && next start` on 3000
 ```
 
-Note: `pnpm test` at the root is `turbo run test`, which reaches the two
-packages with a `test` script: `@workspace/sanity-blocks` and `apps/web`. Run a
-single suite with `pnpm --filter @workspace/sanity-blocks test` or
-`pnpm --filter web test`.
+Note: `pnpm test` at the root is `turbo run test`, which reaches the three
+packages with a `test` script: `@workspace/sanity-blocks`, `apps/web` and
+`apps/studio`. Run a single suite with
+`pnpm --filter @workspace/sanity-blocks test`, `pnpm --filter web test` or
+`pnpm --filter studio test`.
 
 ## Monorepo Structure
 
@@ -145,7 +146,16 @@ Caveat: `SANITY_API_WRITE_TOKEN` is currently required by `packages/env/src/serv
 
 - Required: `SANITY_STUDIO_PROJECT_ID`, `SANITY_STUDIO_DATASET`
 - Optional: `SANITY_STUDIO_TITLE`, `SANITY_STUDIO_API_VERSION` (defaults to `DEFAULT_SANITY_API_VERSION` from `@workspace/env/constants`, which uses the current UTC date at runtime, in `apps/studio/utils/constant.ts`), `SANITY_STUDIO_APP_ID` (written back after the first `sanity deploy`), `SANITY_STUDIO_PRESENTATION_URL` (required whenever `NODE_ENV` is not `development` — `utils/helper.ts` returns `http://localhost:3000` in development and throws otherwise, so an unset or `test` `NODE_ENV` throws too)
-- `NEXT_PUBLIC_SITE_URL` and `SANITY_REVALIDATE_SECRET` are read only by the deployed Sanity Function `apps/studio/functions/invalidate-tags`, not by the Studio itself
+- `NEXT_PUBLIC_SITE_URL` and `SANITY_REVALIDATE_SECRET` are read only by the deployed Sanity Function `apps/studio/functions/invalidate-tags`, not by the Studio itself. The Function never sees `apps/studio/.env`: `sanity.blueprint.ts` reads both at deploy time, passes them as the Function's `env`, and throws if either is blank
+
+### Sanity Functions
+
+`apps/studio/sanity.blueprint.ts` declares two Functions, deployed with `npx sanity blueprints deploy` from `apps/studio` (nothing in CI deploys them; see README "Deploying the blueprint"):
+
+- **`invalidate-tags`** — on sync-tag invalidation in this dataset, POSTs the tags to the web app's `/api/revalidate-sync-tags` with `SANITY_REVALIDATE_SECRET` as a Bearer token. It throws rather than acks on a missing env or a failed POST, so Sanity retries
+- **`auto-redirect`** — on publishing a `page` or `blog` whose slug changed, writes a `redirect` from the old slug to the new one and repoints active redirects that ended at the old slug, so every redirect resolves in one hop. The web app reads redirects in `next.config.ts` `redirects()`, so they apply at the next web build, not on publish
+
+Functions are bundled on their own: import nothing from Studio UI modules (`@/utils/*`, `@sanity/icons`, `sanity`). Use `@workspace/env/constants` for the API version. Their unit tests (`functions/*/index.test.ts`, `sanity.blueprint.test.ts`) run with `pnpm --filter studio test`
 
 Web env vars are Zod-validated at startup via `@workspace/env` (`@workspace/env/client` and `@workspace/env/server`).
 

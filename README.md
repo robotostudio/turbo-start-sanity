@@ -117,8 +117,8 @@ a required value is missing:
 | `SANITY_STUDIO_API_VERSION` | no | Defaults to today's UTC date if unset |
 | `SANITY_STUDIO_PRESENTATION_URL` | non-dev | The deployed web URL. Only `NODE_ENV=development` gets the `http://localhost:3000` default; anything else (production, `test`, unset) throws when this is missing |
 | `SANITY_STUDIO_APP_ID` | no | Empty until your first `sanity deploy` returns one — see [Deploying](#sanity-studio) |
-| `NEXT_PUBLIC_SITE_URL` | no | Used by the `invalidate-tags` Sanity Function, not by the Studio UI |
-| `SANITY_REVALIDATE_SECRET` | no | Same — must match the web app's value for cache invalidation to work |
+| `NEXT_PUBLIC_SITE_URL` | blueprint deploy | The deployed web URL. Passed to the `invalidate-tags` Sanity Function when you deploy the blueprint; the Studio UI never reads it |
+| `SANITY_REVALIDATE_SECRET` | blueprint deploy | Same, and must match the web app's value. Without both, `sanity blueprints deploy` stops with an error |
 
 Notes:
 
@@ -177,7 +177,7 @@ pnpm format:check     # Check formatting without writing
 pnpm check-types      # TypeScript checks across the workspace
 pnpm type             # Run Sanity type generation tasks
 
-pnpm test             # Vitest unit tests (packages/sanity-blocks)
+pnpm test             # Vitest unit tests (sanity-blocks, web, studio)
 pnpm test:e2e         # Playwright smoke tests against a running or deployed site
 pnpm --filter web test:e2e:presentation   # Studio → website loop, see Tests
 ```
@@ -429,6 +429,35 @@ To use that workflow, configure these GitHub repository secrets:
 - `SANITY_STUDIO_TITLE`
 - `SANITY_STUDIO_PRESENTATION_URL`
 - `SANITY_STUDIO_APP_ID`
+
+### Deploying the blueprint
+
+`apps/studio/sanity.blueprint.ts` declares two Sanity Functions. Neither runs
+until you deploy the blueprint, and `deploy-sanity.yml` does not deploy it.
+
+| Function | Runs on | Does |
+| --- | --- | --- |
+| `invalidate-tags` | Every sync-tag invalidation in this dataset | POSTs the tags to the web app's `/api/revalidate-sync-tags`, so published edits show up without a rebuild |
+| `auto-redirect` | Publishing a `page` or `blog` whose slug changed | Writes a `redirect` from the old slug to the new one, and repoints redirects that ended at the old slug |
+
+Deploy from `apps/studio`, with `NEXT_PUBLIC_SITE_URL` and
+`SANITY_REVALIDATE_SECRET` set in `apps/studio/.env` (or your shell):
+
+```sh
+cd apps/studio
+npx sanity blueprints deploy
+```
+
+The deployed Functions never read `apps/studio/.env`. The blueprint reads it on
+your machine and sends both values to `invalidate-tags` as Function env, so
+deploy again whenever either value changes. Removing a variable from the
+blueprint does not remove it from the deployed Function: use
+`npx sanity functions env remove invalidate-tags <NAME>`, and
+`npx sanity functions env list invalidate-tags` to check what is set.
+
+Redirects take effect at the next web build: `apps/web/next.config.ts` reads
+them in `redirects()`, so a redirect written by `auto-redirect` stays dormant
+until the web app is redeployed.
 
 ### Configure Sanity CORS origins
 

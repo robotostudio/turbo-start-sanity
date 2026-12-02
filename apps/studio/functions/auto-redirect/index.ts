@@ -1,8 +1,7 @@
 import { createClient } from "@sanity/client";
 import { documentEventHandler } from "@sanity/functions";
+import { DEFAULT_SANITY_API_VERSION } from "@workspace/env/constants";
 import { Logger } from "@workspace/logger";
-
-import { API_VERSION } from "@/utils/constant";
 
 const logger = new Logger("AutoRedirect");
 
@@ -10,7 +9,7 @@ export const handler = documentEventHandler(async ({ context, event }) => {
   const client = createClient({
     ...context.clientOptions,
     useCdn: false,
-    apiVersion: API_VERSION,
+    apiVersion: DEFAULT_SANITY_API_VERSION,
   });
 
   const { beforeSlug, slug } = event.data;
@@ -39,6 +38,20 @@ export const handler = documentEventHandler(async ({ context, event }) => {
   if (loopRedirect) {
     logger.warn("Redirect loop detected");
     return;
+  }
+  // Repoint redirects that land on the old slug, so /a -> /b followed by a
+  // rename of /b to /c leaves /a -> /c, not a two-hop chain.
+  const chained: string[] = await client.fetch(
+    `*[_type == "redirect" && status == "active" && destination.current == $beforeSlug && source.current != $slug]._id`,
+    { beforeSlug, slug }
+  );
+  if (chained.length > 0) {
+    await client.mutate(
+      chained.map((id) => ({
+        patch: { id, set: { "destination.current": slug } },
+      }))
+    );
+    logger.info(`Repointed ${chained.length} redirect(s) to ${slug}`);
   }
   const redirect = {
     _type: "redirect",
