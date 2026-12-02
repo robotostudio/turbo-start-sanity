@@ -51,21 +51,22 @@ function isPlatform(key: string): key is keyof typeof PLATFORM_ICONS {
   return Object.hasOwn(PLATFORM_ICONS, key);
 }
 
-function SocialCard({ social }: Readonly<{ social: SocialGridItem }>) {
-  const { platform, label, logo, openInNewTab } = social;
-  const href = sanitizeHref(social.href);
+/** The platform's logo if one was uploaded, else its built-in icon. */
+function SocialMedia({
+  logo,
+  platform,
+}: Readonly<Pick<SocialGridItem, "logo" | "platform">>) {
   // stegaClean: `platform` is not on the default stega denylist, so in
   // Presentation the raw value carries invisible characters and the lookup
   // misses — no icons in preview, icons in production.
   const key = stegaClean(platform);
   const Icon = key && isPlatform(key) ? PLATFORM_ICONS[key] : undefined;
-  const displayLabel = label || platform || "";
 
   const iconMedia = Icon ? (
     <Icon className="h-[42px] w-auto fill-current" />
   ) : null;
 
-  const media = logo?.id ? (
+  return logo?.id ? (
     <span className="flex h-[42px] shrink-0 items-center justify-center">
       <SanityImage
         className="h-[42px] w-auto max-w-full object-contain opacity-90 invert group-hover:invert-0 dark:invert-0"
@@ -77,28 +78,43 @@ function SocialCard({ social }: Readonly<{ social: SocialGridItem }>) {
   ) : (
     iconMedia
   );
+}
+
+/** The four corner ticks that show on hover. */
+function SocialCorners() {
+  return (
+    <>
+      <span
+        aria-hidden="true"
+        className="absolute -top-3 -left-3 size-2 border-r border-b border-accent-green-foreground opacity-0 transition-opacity duration-200 group-hover:opacity-100"
+      />
+      <span
+        aria-hidden="true"
+        className="absolute -top-3 -right-3 size-2 border-b border-l border-accent-green-foreground opacity-0 transition-opacity duration-200 group-hover:opacity-100"
+      />
+      <span
+        aria-hidden="true"
+        className="absolute -bottom-3 -left-3 size-2 border-t border-r border-accent-green-foreground opacity-0 transition-opacity duration-200 group-hover:opacity-100"
+      />
+      <span
+        aria-hidden="true"
+        className="absolute -right-3 -bottom-3 size-2 border-t border-l border-accent-green-foreground opacity-0 transition-opacity duration-200 group-hover:opacity-100"
+      />
+    </>
+  );
+}
+
+function SocialCard({ social }: Readonly<{ social: SocialGridItem }>) {
+  const { platform, label, logo, openInNewTab } = social;
+  const href = sanitizeHref(social.href);
+  const displayLabel = label || platform || "";
 
   const card = (
     <div className="group relative min-h-[260px] overflow-hidden text-foreground transition-colors hover:bg-accent-green sm:aspect-[360/248] sm:min-h-0">
       <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
         <span className="relative flex size-[100px] items-center justify-center bg-background text-foreground transition-colors duration-200 group-hover:bg-black group-hover:text-white">
-          <span
-            aria-hidden="true"
-            className="absolute -top-3 -left-3 size-2 border-r border-b border-accent-green-foreground opacity-0 transition-opacity duration-200 group-hover:opacity-100"
-          />
-          <span
-            aria-hidden="true"
-            className="absolute -top-3 -right-3 size-2 border-b border-l border-accent-green-foreground opacity-0 transition-opacity duration-200 group-hover:opacity-100"
-          />
-          <span
-            aria-hidden="true"
-            className="absolute -bottom-3 -left-3 size-2 border-t border-r border-accent-green-foreground opacity-0 transition-opacity duration-200 group-hover:opacity-100"
-          />
-          <span
-            aria-hidden="true"
-            className="absolute -right-3 -bottom-3 size-2 border-t border-l border-accent-green-foreground opacity-0 transition-opacity duration-200 group-hover:opacity-100"
-          />
-          {media}
+          <SocialCorners />
+          <SocialMedia logo={logo} platform={platform} />
         </span>
       </div>
       <span className="absolute bottom-2 left-2 flex max-w-[calc(100%-1rem)] items-center bg-background px-[5px] py-[4px] font-mono text-sm leading-none font-light text-foreground uppercase transition-colors duration-200 group-hover:bg-black group-hover:text-white sm:py-[2.5px] dark:group-hover:bg-background dark:group-hover:text-foreground">
