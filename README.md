@@ -103,8 +103,9 @@ a required value is missing:
 | `NEXT_PUBLIC_SANITY_DATASET` | yes | Usually `production` |
 | `NEXT_PUBLIC_SANITY_API_VERSION` | no | Defaults to today's UTC date if unset |
 | `NEXT_PUBLIC_SANITY_STUDIO_URL` | yes | `http://localhost:3333` locally |
+| `NEXT_PUBLIC_SITE_URL` | off Vercel | Public origin for canonicals, OG urls, sitemap and JSON-LD, e.g. `https://example.com`. Unset off Vercel, they all point at localhost |
 | `SANITY_API_READ_TOKEN` | yes | Viewer token — drafts, live preview, Visual Editing |
-| `SANITY_API_WRITE_TOKEN` | yes | Editor token. Validation requires it even though no runtime code reads it yet, so it must be set for `pnpm dev` and `pnpm build` to start |
+| `SANITY_API_WRITE_TOKEN` | no | Editor token. Only the Presentation e2e suite reads it |
 | `SANITY_REVALIDATE_SECRET` | no | Shared secret for the `/api/revalidate-sync-tags` webhook. The route rejects all requests while unset |
 
 `apps/studio/.env` — read via plain `process.env`, no schema validation:
