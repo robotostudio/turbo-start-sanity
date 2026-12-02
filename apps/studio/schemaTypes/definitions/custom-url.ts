@@ -2,6 +2,19 @@ import { defineField, defineType } from "sanity";
 
 import { createRadioListLayout, isValidUrl } from "@/utils/helper";
 
+/** The link fields a preview selects from a `customUrl`. */
+export interface CustomUrlPreview {
+  externalUrl?: string;
+  internalUrl?: string;
+  openInNewTab?: boolean;
+  urlType?: string;
+}
+
+/** The part of a `customUrl` value its fields' callbacks read. */
+interface CustomUrlParent {
+  type?: string;
+}
+
 const allLinkableTypes = [
   { type: "blog" },
   { type: "blogIndex" },
@@ -37,10 +50,13 @@ export const customUrl = defineType({
       title: "URL",
       description:
         "Enter either a full web address (URL) starting with https:// for external sites, or a relative path like /about for internal pages",
-      hidden: ({ parent }) => parent?.type !== "external",
+      hidden: ({ parent }: { parent?: CustomUrlParent }) =>
+        parent?.type !== "external",
       validation: (Rule) => [
         Rule.custom((value, { parent }) => {
-          const type = (parent as { type?: string })?.type;
+          // SAFETY: Sanity passes the enclosing `customUrl` object (or nothing) as a field's parent.
+          // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- Sanity passes the enclosing `customUrl` object (or nothing) as a field's parent
+          const type = (parent as CustomUrlParent | undefined)?.type;
 
           if (type === "external") {
             if (!value) {
@@ -73,11 +89,14 @@ export const customUrl = defineType({
       description:
         "Select which page on your website this link should point to",
       options: { disableNew: true },
-      hidden: ({ parent }) => parent?.type !== "internal",
+      hidden: ({ parent }: { parent?: CustomUrlParent }) =>
+        parent?.type !== "internal",
       to: allLinkableTypes,
       validation: (rule) => [
         rule.custom((value, { parent }) => {
-          const type = (parent as { type?: string })?.type;
+          // SAFETY: Sanity passes the enclosing `customUrl` object (or nothing) as a field's parent.
+          // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- Sanity passes the enclosing `customUrl` object (or nothing) as a field's parent
+          const type = (parent as CustomUrlParent | undefined)?.type;
 
           if (type === "internal" && !value?._ref) {
             return "internal can't be empty";
@@ -95,9 +114,14 @@ export const customUrl = defineType({
       internalUrl: "internal.slug.current",
       openInNewTab: "openInNewTab",
     },
-    prepare({ externalUrl, urlType, internalUrl, openInNewTab }) {
+    prepare({
+      externalUrl,
+      urlType,
+      internalUrl,
+      openInNewTab,
+    }: CustomUrlPreview) {
       const url = urlType === "external" ? externalUrl : `${internalUrl}`;
-      const newTabIndicator = openInNewTab ? " ↗" : "";
+      const newTabIndicator = openInNewTab === true ? " ↗" : "";
 
       return {
         title: `${urlType === "external" ? "External" : "Internal"} Link`,

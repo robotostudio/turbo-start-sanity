@@ -1,5 +1,5 @@
 import { isPortableTextTextBlock } from "sanity";
-import type { StringOptions } from "sanity";
+import type { PortableTextBlock, StringOptions } from "sanity";
 
 const isRelativeUrl = (url: string) =>
   url.startsWith("/") || url.startsWith("#") || url.startsWith("?");
@@ -24,32 +24,19 @@ export const getTitleCase = (name: string): string => {
 };
 
 export const createRadioListLayout = (
-  items: (string | { title: string; value: string })[],
+  items: string[],
   options?: StringOptions,
-): StringOptions => {
-  const list = items.map((item) => {
-    if (typeof item === "string") {
-      return {
-        title: getTitleCase(item),
-        value: item,
-      };
-    }
-
-    return item;
-  });
-
-  return {
-    layout: "radio",
-    list,
-    ...options,
-  };
-};
+): StringOptions => ({
+  layout: "radio",
+  list: items.map((item) => ({ title: getTitleCase(item), value: item })),
+  ...options,
+});
 
 export const parseRichTextToString = (
-  value: unknown,
-  maxWords: number | undefined,
+  value: PortableTextBlock[] | undefined,
+  maxWords: number,
 ): string => {
-  if (!Array.isArray(value)) {
+  if (!value) {
     return "No Content";
   }
 

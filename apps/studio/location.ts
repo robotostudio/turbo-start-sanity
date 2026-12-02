@@ -1,12 +1,18 @@
 import { defineLocations } from "sanity/presentation";
 
+/** The fields a page or post selects to list its preview location. */
+interface LocationDocument {
+  title?: string;
+  slug?: string;
+}
+
 export const locations = {
   blog: defineLocations({
     select: {
       title: "title",
       slug: "slug.current",
     },
-    resolve: (doc) => ({
+    resolve: (doc: LocationDocument | null) => ({
       locations: [
         {
           title: doc?.title || "Untitled",
@@ -38,7 +44,7 @@ export const locations = {
       title: "title",
       slug: "slug.current",
     },
-    resolve: (doc) => ({
+    resolve: (doc: LocationDocument | null) => ({
       locations: [
         {
           title: doc?.title || "Untitled",

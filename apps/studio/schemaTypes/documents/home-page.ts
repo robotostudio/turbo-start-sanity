@@ -57,7 +57,7 @@ export const homePage = defineType({
       title: "title",
       slug: "slug.current",
     },
-    prepare: ({ title, slug }) => ({
+    prepare: ({ title, slug }: { title?: string; slug?: string }) => ({
       title: title || "Untitled Home Page",
       media: House,
       subtitle: slug || "Home Page",

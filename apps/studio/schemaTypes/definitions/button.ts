@@ -1,6 +1,7 @@
 import { Command } from "lucide-react";
 import { defineField, defineType } from "sanity";
 
+import type { CustomUrlPreview } from "@/schemaTypes/definitions/custom-url";
 import { capitalize, createRadioListLayout } from "@/utils/helper";
 
 const buttonVariants = ["default", "secondary", "outline", "link"];
@@ -52,9 +53,9 @@ export const button = defineType({
       urlType,
       internalUrl,
       openInNewTab,
-    }) => {
+    }: CustomUrlPreview & { title?: string; variant?: string }) => {
       const url = urlType === "external" ? externalUrl : internalUrl;
-      const newTabIndicator = openInNewTab ? " ↗" : "";
+      const newTabIndicator = openInNewTab === true ? " ↗" : "";
 
       return {
         title: title || "Untitled Button",

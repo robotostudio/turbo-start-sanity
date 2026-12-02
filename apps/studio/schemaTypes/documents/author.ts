@@ -1,5 +1,6 @@
 import { User } from "lucide-react";
 import { defineField, defineType } from "sanity";
+import type { PreviewValue } from "sanity";
 
 import { imageWithAltField } from "@/schemaTypes/common";
 
@@ -44,7 +45,17 @@ export const author = defineType({
       media: "image",
       bio: "bio",
     },
-    prepare: ({ title, position, media, bio }) => {
+    prepare: ({
+      title,
+      position,
+      media,
+      bio,
+    }: {
+      title?: string;
+      position?: string;
+      media?: PreviewValue["media"];
+      bio?: string;
+    }) => {
       const positionInfo = position ? `💼 ${position}` : "🎭 Mystery Writer";
 
       return {

@@ -1,8 +1,10 @@
 import { LayoutPanelLeft, Link, PanelTop } from "lucide-react";
+import type { IconName } from "lucide-react/dynamic";
 import { defineArrayMember, defineField, defineType } from "sanity";
 
 import { lucideIconPreview } from "@/components/icon-preview";
 import { buttonsField, iconField } from "@/schemaTypes/common";
+import type { CustomUrlPreview } from "@/schemaTypes/definitions/custom-url";
 
 const navbarLink = defineArrayMember({
   name: "navbarLink",
@@ -32,11 +34,18 @@ const navbarLink = defineArrayMember({
       internalUrl: "url.internal.slug.current",
       openInNewTab: "url.openInNewTab",
     },
-    prepare({ title, externalUrl, urlType, internalUrl, openInNewTab }) {
+    prepare({
+      title,
+      externalUrl,
+      urlType,
+      internalUrl,
+      openInNewTab,
+    }: CustomUrlPreview & { title?: string }) {
       const url = urlType === "external" ? externalUrl : internalUrl;
-      const newTabIndicator = openInNewTab ? " ↗" : "";
+      const newTabIndicator = openInNewTab === true ? " ↗" : "";
 
-      const truncatedUrl = url?.length > 30 ? `${url.slice(0, 30)}...` : url;
+      const truncatedUrl =
+        url && url.length > 30 ? `${url.slice(0, 30)}...` : url;
 
       return {
         title: title || "Untitled Link",
@@ -83,11 +92,19 @@ const navbarColumnLink = defineArrayMember({
       openInNewTab: "url.openInNewTab",
       icon: "icon",
     },
-    prepare({ title, icon, externalUrl, urlType, internalUrl, openInNewTab }) {
+    prepare({
+      title,
+      icon,
+      externalUrl,
+      urlType,
+      internalUrl,
+      openInNewTab,
+    }: CustomUrlPreview & { title?: string; icon?: IconName }) {
       const url = urlType === "external" ? externalUrl : internalUrl;
-      const newTabIndicator = openInNewTab ? " ↗" : "";
+      const newTabIndicator = openInNewTab === true ? " ↗" : "";
 
-      const truncatedUrl = url?.length > 30 ? `${url.slice(0, 30)}...` : url;
+      const truncatedUrl =
+        url && url.length > 30 ? `${url.slice(0, 30)}...` : url;
 
       return {
         title: title || "Untitled Link",
@@ -126,7 +143,7 @@ const navbarColumn = defineArrayMember({
       title: "title",
       links: "links",
     },
-    prepare({ title, links = [] }) {
+    prepare({ title, links = [] }: { title?: string; links?: unknown[] }) {
       return {
         title: title || "Untitled Column",
         subtitle: `${links.length} link${links.length === 1 ? "" : "s"}`,
@@ -195,7 +212,7 @@ export const navbar = defineType({
     select: {
       title: "label",
     },
-    prepare: ({ title }) => ({
+    prepare: ({ title }: { title?: string }) => ({
       title: title || "Untitled Navigation",
     }),
   },

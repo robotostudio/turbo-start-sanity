@@ -1,6 +1,7 @@
 import { BLOG_CATEGORY_OPTIONS } from "@workspace/sanity-blocks/internal/blog-categories";
 import { FileText } from "lucide-react";
 import { defineArrayMember, defineField, defineType } from "sanity";
+import type { PreviewValue } from "sanity";
 
 import { documentSlugField, imageWithAltField } from "@/schemaTypes/common";
 import { GROUP, GROUPS } from "@/utils/constant";
@@ -172,19 +173,27 @@ export const blog = defineType({
       author,
       slug,
       publishDate,
+    }: {
+      title?: string;
+      media?: PreviewValue["media"];
+      isPrivate?: boolean;
+      isHidden?: boolean;
+      author?: string;
+      slug?: string;
+      publishDate?: string;
     }) => {
       let visibility = "🌎 Public";
 
-      if (isPrivate) {
+      if (isPrivate === true) {
         visibility = "🔒 Private";
-      } else if (isHidden) {
+      } else if (isHidden === true) {
         visibility = "🙈 Hidden";
       }
 
       const authorInfo = author ? `✍️ ${author}` : "👻 No author";
 
       const dateInfo = publishDate
-        ? `📅 ${new Date(publishDate).toLocaleDateString()}`
+        ? `📅 ${new Date(publishDate).toLocaleDateString(undefined, { timeZone: "UTC" })}`
         : "⏳ Draft";
 
       return {

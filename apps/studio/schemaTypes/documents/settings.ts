@@ -119,22 +119,20 @@ export const settings = defineType({
       // Both or neither: a browser that can't read the format you uploaded
       // keeps the built-in icon, so the site shows two different favicons.
       validation: (rule) =>
-        rule.custom((value) => {
-          const favicon = value as
-            | { svg?: { asset?: unknown }; ico?: { asset?: unknown } }
-            | undefined;
+        rule.custom<{ svg?: { asset?: unknown }; ico?: { asset?: unknown } }>(
+          (favicon) => {
+            const hasSvg = Boolean(favicon?.svg?.asset);
+            const hasIco = Boolean(favicon?.ico?.asset);
 
-          const hasSvg = Boolean(favicon?.svg?.asset);
-          const hasIco = Boolean(favicon?.ico?.asset);
+            if (hasSvg === hasIco) {
+              return true;
+            }
 
-          if (hasSvg === hasIco) {
-            return true;
-          }
-
-          return hasSvg
-            ? "Add an ICO too — Safari cannot render an SVG favicon and would keep the built-in one"
-            : "Add an SVG too — every other browser prefers it and would keep the built-in one";
-        }),
+            return hasSvg
+              ? "Add an ICO too — Safari cannot render an SVG favicon and would keep the built-in one"
+              : "Add an SVG too — every other browser prefers it and would keep the built-in one";
+          },
+        ),
       fields: [
         defineField({
           name: "svg",
@@ -147,7 +145,7 @@ export const settings = defineType({
           options: { accept: "image/svg+xml" },
           validation: (rule) =>
             rule.custom((value) => {
-              const ref = (value as { asset?: { _ref?: string } })?.asset?._ref;
+              const ref = value?.asset?._ref;
 
               if (!ref) {
                 return true;
@@ -169,7 +167,7 @@ export const settings = defineType({
           options: { accept: "image/vnd.microsoft.icon,.ico" },
           validation: (rule) =>
             rule.custom((value) => {
-              const ref = (value as { asset?: { _ref?: string } })?.asset?._ref;
+              const ref = value?.asset?._ref;
 
               if (!ref) {
                 return true;
@@ -203,7 +201,7 @@ export const settings = defineType({
     select: {
       title: "label",
     },
-    prepare: ({ title }) => ({
+    prepare: ({ title }: { title?: string }) => ({
       title: title || "Untitled Settings",
       media: Cog,
     }),

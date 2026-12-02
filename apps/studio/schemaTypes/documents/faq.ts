@@ -1,5 +1,6 @@
 import { MessageCircle } from "lucide-react";
 import { defineField, defineType } from "sanity";
+import type { PortableTextBlock } from "sanity";
 
 import { customRichText } from "@/schemaTypes/definitions/rich-text";
 import { parseRichTextToString } from "@/utils/helper";
@@ -31,7 +32,13 @@ export const faq = defineType({
       title: "title",
       richText: "richText",
     },
-    prepare: ({ title, richText }) => {
+    prepare: ({
+      title,
+      richText,
+    }: {
+      title?: string;
+      richText?: PortableTextBlock[];
+    }) => {
       const subtitle = parseRichTextToString(richText, 20);
 
       return {

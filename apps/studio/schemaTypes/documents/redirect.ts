@@ -24,7 +24,7 @@ async function validateRedirectLoop(
   const id = getPublishedId(_id);
   const draftId = getDraftId(_id);
 
-  const existingRedirect = await client.fetch(
+  const existingRedirect = await client.fetch<Redirect[]>(
     `*[_type == "redirect" && !(_id in $ids) && (source.current == $slug ||  destination.current == $slug)]`,
     { slug, ids: [id, draftId] },
   );
@@ -72,7 +72,10 @@ export const redirect = defineType({
             return "The path must start with a /";
           }
 
-          const destination = (document?.destination as SlugValue)?.current;
+          // SAFETY: a redirect's `destination` field is a slug.
+          // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- a redirect's `destination` field is a slug
+          const destination = (document?.destination as SlugValue | undefined)
+            ?.current;
 
           if (source === destination) {
             return "Source and destination cannot be the same URL";
@@ -113,7 +116,9 @@ export const redirect = defineType({
             return "The path must start with a /";
           }
 
-          const source = (document as unknown as Redirect)?.source?.current;
+          // SAFETY: a redirect's `source` field is a slug.
+          // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- a redirect's `source` field is a slug
+          const source = (document?.source as SlugValue | undefined)?.current;
 
           if (destination === source) {
             return "Source and destination cannot be the same URL";
@@ -156,7 +161,17 @@ export const redirect = defineType({
       permanent: "permanent",
       status: "status",
     },
-    prepare: ({ title, subtitle, permanent, status }) => ({
+    prepare: ({
+      title,
+      subtitle,
+      permanent,
+      status,
+    }: {
+      title?: string;
+      subtitle?: string;
+      permanent?: string;
+      status?: string;
+    }) => ({
       title: `${title || "Untitled"} to ${subtitle || "Untitled"}`,
       subtitle: `${permanent ? "Permanent" : "Temporary"}, ${status}`,
       media: TrendingUpDown,

@@ -44,7 +44,15 @@ export const blogIndex = defineType({
       description: "description",
       slug: "slug.current",
     },
-    prepare: ({ title, description, slug }) => ({
+    prepare: ({
+      title,
+      description,
+      slug,
+    }: {
+      title?: string;
+      description?: string;
+      slug?: string;
+    }) => ({
       title: title || "Untitled Blog Index",
       subtitle: description || slug || "Blog Index",
     }),
