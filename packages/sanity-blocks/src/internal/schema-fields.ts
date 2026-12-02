@@ -7,6 +7,8 @@ import type {
   ImageRule,
   ImageValue,
   ObjectRule,
+  PreviewValue,
+  Reference,
   Rule,
   ValidationBuilder,
 } from "sanity";
@@ -62,10 +64,13 @@ export const imageWithAltField = ({
         description:
           "The text that describes the image for screen readers and search engines",
         validation: (Rule) =>
-          Rule.custom((value, context) => {
-            const parent = context.parent as { asset?: unknown };
+          Rule.custom((value, { parent }) => {
+            const hasAsset =
+              parent instanceof Object &&
+              "asset" in parent &&
+              Boolean(parent.asset);
 
-            return parent?.asset && !value?.trim()
+            return hasAsset && !value?.trim()
               ? "Alt text is required when an image is set"
               : true;
           }),
@@ -104,7 +109,19 @@ export const logoLinkItem = (name: string): ArrayOfType =>
         internalUrl: "url.internal.slug.current",
         urlType: "url.type",
       },
-      prepare: ({ media, alt, externalUrl, internalUrl, urlType }) => {
+      prepare: ({
+        media,
+        alt,
+        externalUrl,
+        internalUrl,
+        urlType,
+      }: {
+        media?: PreviewValue["media"];
+        alt?: string;
+        externalUrl?: string;
+        internalUrl?: string;
+        urlType?: string;
+      }) => {
         const url = urlType === "external" ? externalUrl : internalUrl;
 
         return {
@@ -115,6 +132,41 @@ export const logoLinkItem = (name: string): ArrayOfType =>
       },
     },
   });
+
+/** A bare Mux clip. The plugin encodes it for every device on upload. */
+export const muxVideoField = ({
+  description = "Upload a file, paste a video URL, or pick one already in the project.",
+  group,
+  hidden,
+  name = "video",
+  title = "Video",
+  validation,
+}: {
+  description?: string;
+  group?: string;
+  /** For blocks that offer a choice of delivery — see the hero's `mediaType`. */
+  hidden?: ConditionalProperty;
+  name?: string;
+  title?: string;
+  validation?: ValidationBuilder<Rule>;
+} = {}): FieldDefinition =>
+  defineField({
+    name,
+    type: "mux.video",
+    title,
+    description,
+    group,
+    hidden,
+    validation,
+    options: { collapsible: false },
+  });
+
+/** What `muxVideoEmbedField` stores: the clip and how it plays. */
+interface MuxVideoEmbedValue {
+  asset?: { asset?: Reference };
+  autoPlay?: boolean;
+  loop?: boolean;
+}
 
 /**
  * A Mux video plus its playback choices: the shape `MuxVideo` renders, for a
@@ -132,7 +184,7 @@ export const muxVideoEmbedField = ({
   group?: string;
   name?: string;
   title?: string;
-  validation?: ValidationBuilder<ObjectRule, Record<string, unknown>>;
+  validation?: ValidationBuilder<ObjectRule, MuxVideoEmbedValue>;
 } = {}): FieldDefinition =>
   defineField({
     name,
@@ -164,32 +216,4 @@ export const muxVideoEmbedField = ({
         initialValue: false,
       }),
     ],
-  });
-
-/** A bare Mux clip. The plugin encodes it for every device on upload. */
-export const muxVideoField = ({
-  description = "Upload a file, paste a video URL, or pick one already in the project.",
-  group,
-  hidden,
-  name = "video",
-  title = "Video",
-  validation,
-}: {
-  description?: string;
-  group?: string;
-  /** For blocks that offer a choice of delivery — see the hero's `mediaType`. */
-  hidden?: ConditionalProperty;
-  name?: string;
-  title?: string;
-  validation?: ValidationBuilder<Rule>;
-} = {}): FieldDefinition =>
-  defineField({
-    name,
-    type: "mux.video",
-    title,
-    description,
-    group,
-    hidden,
-    validation,
-    options: { collapsible: false },
   });
