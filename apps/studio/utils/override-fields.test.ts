@@ -1,5 +1,5 @@
 import { ConcreteRuleClass } from "sanity";
-import type { FieldDefinition, Rule } from "sanity";
+import type { FieldDefinition } from "sanity";
 import { describe, expect, it } from "vitest";
 
 import { ogFields } from "@/utils/og-fields";
@@ -7,18 +7,16 @@ import { seoFields } from "@/utils/seo-fields";
 
 // A rule's constraints live in `_rules`. `rule.warning("...")` alone sets a
 // level with nothing to check, so Studio never shows it.
-type RuleWithConstraints = Rule & { _level?: string; _rules: unknown[] };
-
-function rulesFor(field: FieldDefinition) {
-  const { validation } = field as { validation?: unknown };
+function rulesFor(field: FieldDefinition | undefined) {
+  const validation = field?.validation;
 
   if (typeof validation !== "function") {
     return [];
   }
 
-  const result = validation(new ConcreteRuleClass());
-
-  return (Array.isArray(result) ? result : [result]) as RuleWithConstraints[];
+  return [validation(new ConcreteRuleClass())]
+    .flat()
+    .filter((rule) => rule instanceof ConcreteRuleClass);
 }
 
 const overrideFields = [...seoFields, ...ogFields].filter(({ name }) =>
@@ -30,6 +28,7 @@ describe("sEO and Open Graph override fields", () => {
     "%s has no rule that can never fire",
     (_name, field) => {
       for (const rule of rulesFor(field)) {
+        // oxlint-disable-next-line typescript/no-deprecated -- Sanity keeps a rule's constraints only in `_rules`, which this test checks
         expect(rule._rules.length).toBeGreaterThan(0);
       }
     },
@@ -42,7 +41,7 @@ describe("sEO and Open Graph override fields", () => {
 
       expect(field).toBeDefined();
 
-      const rules = rulesFor(field as FieldDefinition);
+      const rules = rulesFor(field);
 
       expect(rules).toContainEqual(
         expect.objectContaining({

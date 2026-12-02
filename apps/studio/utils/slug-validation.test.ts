@@ -11,7 +11,7 @@ import {
 
 const errorsFor = (docType: string, slug: string | undefined) =>
   createSlugErrorValidator(getDocumentTypeConfig(docType))(
-    slug === undefined ? undefined : { current: slug },
+    slug ? { current: slug } : undefined,
   );
 
 const warningsFor = (slug: string) =>
@@ -88,10 +88,12 @@ describe("slug warning validator", () => {
 
 describe("slug unique validator", () => {
   const contextFor = (taken: number) => {
-    const fetch = vi.fn(
-      async (_query: string, _params: Record<string, string>) => taken,
-    );
+    const fetch = vi
+      .fn<(query: string, params: Record<string, string>) => Promise<number>>()
+      .mockResolvedValue(taken);
 
+    // SAFETY: a partial fake; the validator reads only document._id and getClient().fetch.
+    // oxlint-disable-next-line roboto/no-chained-type-assertions, typescript/no-unsafe-type-assertion -- a partial fake; the validator reads only document._id and getClient().fetch
     const context = {
       document: { _id: "drafts.abc", _type: "page" },
       getClient: () => ({ fetch }),
@@ -116,7 +118,7 @@ describe("slug unique validator", () => {
     await expect(
       createSlugUniqueValidator()({ current: "/about" }, context),
     ).resolves.toBe(true);
-    expect(fetch.mock.calls[0]?.[1]).toEqual({
+    expect(fetch.mock.calls[0]?.[1]).toStrictEqual({
       draft: "drafts.abc",
       published: "abc",
       slug: "/about",
@@ -133,7 +135,7 @@ describe("slug unique validator", () => {
   });
 });
 
-describe(generateSlugFromTitle, () => {
+describe("slug from title", () => {
   it.each([
     ["Hello World", "page", undefined, "/hello-world"],
     ["Hello World", "page", "/old", "/hello-world"],

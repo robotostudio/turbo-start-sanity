@@ -29,7 +29,7 @@ export const locations = {
     select: {
       title: "title",
     },
-    resolve: (doc) => ({
+    resolve: (doc: SlugDoc | null) => ({
       locations: [{ title: doc?.title || "Blog", href: "/blog" }],
     }),
   }),
@@ -37,7 +37,7 @@ export const locations = {
     select: {
       title: "title",
     },
-    resolve: (doc) => ({
+    resolve: (doc: SlugDoc | null) => ({
       locations: [{ title: doc?.title || "Home", href: "/" }],
     }),
   }),
