@@ -1,4 +1,8 @@
-import { headingChildrenToSlug, headingTextToSlug } from "./heading-slug";
+import {
+  getHeadingSlugs,
+  headingSlug,
+  headingTextToSlug,
+} from "./heading-slug";
 
 const HEADING_LEVELS: Record<string, number> = {
   h2: 2,
@@ -28,6 +32,7 @@ function getFlatHeadings(
   richText: readonly TocBlock[] | null | undefined
 ): FlatHeading[] {
   const headings: FlatHeading[] = [];
+  const slugs = getHeadingSlugs(richText);
 
   for (const [index, block] of (richText ?? []).entries()) {
     if (block._type !== "block") {
@@ -53,7 +58,7 @@ function getFlatHeadings(
     const key = block._key || headingTextToSlug(text) || `heading-${index}`;
     headings.push({
       id: `toc-${key}`,
-      slug: headingChildrenToSlug(children),
+      slug: headingSlug(slugs, block),
       text,
       level,
     });

@@ -8,15 +8,26 @@ import {
 } from "next-sanity";
 
 import { CodeBlock } from "./code-block";
-import { headingChildrenToSlug as parseChildrenToSlug } from "./heading-slug";
+import {
+  getHeadingSlugs,
+  type HeadingSlugs,
+  headingSlug,
+} from "./heading-slug";
 import { sanitizeHref } from "./safe-href";
 import { SanityImage } from "./sanity-image";
 import { TableBlock } from "./table-block";
 
 const logger = new Logger("RichText");
 
-const components: Partial<PortableTextReactComponents> = {
-  block: {
+/**
+ * Heading renderers that stamp each heading with its slug from `slugs`, the
+ * document-wide map the table of contents also reads, so a repeated heading's
+ * id matches its TOC link.
+ */
+function headingBlocks(
+  slugs: HeadingSlugs
+): Partial<PortableTextReactComponents>["block"] {
+  return {
     // The Studio only offers H2–H6, but the schema doesn't police what's
     // already stored — seeded, imported or migrated blocks can still carry
     // `style: "h1"`, and @portabletext/react's default would render a real
@@ -24,7 +35,7 @@ const components: Partial<PortableTextReactComponents> = {
     // outline stays single-rooted and no level is skipped. Same slug, so
     // existing anchors keep resolving.
     h1: ({ children, value }) => {
-      const slug = parseChildrenToSlug(value.children);
+      const slug = headingSlug(slugs, value);
       return (
         <h2
           className="mt-12 mb-8 scroll-m-20 font-medium text-4xl leading-[48px] tracking-[-0.24px] first:mt-0"
@@ -35,7 +46,7 @@ const components: Partial<PortableTextReactComponents> = {
       );
     },
     h2: ({ children, value }) => {
-      const slug = parseChildrenToSlug(value.children);
+      const slug = headingSlug(slugs, value);
       return (
         <h2
           className="mt-12 mb-8 scroll-m-20 font-medium text-4xl leading-[48px] tracking-[-0.24px] first:mt-0"
@@ -46,7 +57,7 @@ const components: Partial<PortableTextReactComponents> = {
       );
     },
     h3: ({ children, value }) => {
-      const slug = parseChildrenToSlug(value.children);
+      const slug = headingSlug(slugs, value);
       return (
         <h3
           className="scroll-m-20 font-medium text-3xl leading-10 tracking-[-0.24px]"
@@ -57,7 +68,7 @@ const components: Partial<PortableTextReactComponents> = {
       );
     },
     h4: ({ children, value }) => {
-      const slug = parseChildrenToSlug(value.children);
+      const slug = headingSlug(slugs, value);
       return (
         <h4
           className="scroll-m-20 font-medium text-2xl leading-8 tracking-[-0.24px]"
@@ -68,7 +79,7 @@ const components: Partial<PortableTextReactComponents> = {
       );
     },
     h5: ({ children, value }) => {
-      const slug = parseChildrenToSlug(value.children);
+      const slug = headingSlug(slugs, value);
       return (
         <h5 className="scroll-m-20 font-medium text-xl leading-7" id={slug}>
           {children}
@@ -76,14 +87,20 @@ const components: Partial<PortableTextReactComponents> = {
       );
     },
     h6: ({ children, value }) => {
-      const slug = parseChildrenToSlug(value.children);
+      const slug = headingSlug(slugs, value);
       return (
         <h6 className="scroll-m-20 font-medium text-lg leading-7" id={slug}>
           {children}
         </h6>
       );
     },
-  },
+  };
+}
+
+const components: Partial<PortableTextReactComponents> = {
+  // Table cells reuse these components with no document around them, so
+  // their headings get plain slugs; RichText swaps in the document's map.
+  block: headingBlocks(new Map()),
   marks: {
     code: ({ children }) => (
       <code className="rounded-none border border-border bg-zinc-200 px-1.5 py-0.5 font-mono text-[0.85em] text-foreground before:content-none after:content-none lg:whitespace-nowrap dark:bg-zinc-800">
@@ -194,7 +211,10 @@ export function RichText<T extends RichTextValue>({
       )}
     >
       <PortableText
-        components={components}
+        components={{
+          ...components,
+          block: headingBlocks(getHeadingSlugs(richText)),
+        }}
         onMissingComponent={(_, { nodeType, type }) => {
           logger.warn(`Missing component: ${nodeType} for type: ${type}`);
         }}
