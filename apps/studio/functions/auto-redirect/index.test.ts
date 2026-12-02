@@ -233,6 +233,14 @@ describe("auto-redirect", () => {
     ["/a+", "/b"],
     ["/a?b", "/b"],
     ["/a", "/b c"],
+    // Dot-only segments and a trailing slash are not slugs the Studio writes.
+    ["/..", "/b"],
+    ["/a/../b", "/c"],
+    ["/a/", "/b"],
+    // Routes the web app owns: a redirect there would break the app itself.
+    ["/old", "/api/revalidate-sync-tags"],
+    ["/api", "/b"],
+    ["/_next/static/x.js", "/b"],
   ])(
     "writes nothing for a slug that is not a site path: %s -> %s",
     async (beforeSlug, slug) => {
@@ -242,7 +250,7 @@ describe("auto-redirect", () => {
     }
   );
 
-  it.each(["/a/b-c", "/blog/my-post-2", "/about-us/team"])(
+  it.each(["/a/b-c", "/blog/my-post-2", "/about-us/team", "/apis", "/v1.2"])(
     "accepts a slug the Studio's validator accepts: %s",
     async (slug) => {
       await rename("/old", slug);

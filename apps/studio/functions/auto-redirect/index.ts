@@ -9,11 +9,14 @@ const logger = new Logger("AutoRedirect");
 // single "/". Anything else can do harm as a redirect source or destination:
 // "//evil.com" or a backslash is an open redirect, and ":x", "(.*)", "*",
 // "+" or "?" turn a source into a path-to-regexp pattern in next.config.ts
-// that catches other pages. Every slug the Studio's validator accepts
-// ([a-z0-9-] segments) passes. Each repeat starts with "/", so the regex
-// cannot backtrack exponentially.
-const SEGMENT = "[A-Za-z0-9._~-]+";
-const SITE_PATH = new RegExp(`^(?:/${SEGMENT})+/?$`);
+// that catches other pages. Dot-only segments ("/..") and a trailing slash
+// are refused too. Every slug the Studio's validator accepts ([a-z0-9-]
+// segments, no trailing slash) passes. Each repeat starts with "/", so the
+// regex cannot backtrack exponentially.
+const SEGMENT = "(?!\\.+(?:/|$))[A-Za-z0-9._~-]+";
+const SITE_PATH = new RegExp(`^(?:/${SEGMENT})+$`);
+// Routes the web app owns, which a redirect must never shadow.
+const RESERVED = /^\/(?:api|_next)(?:\/|$)/;
 const NOT_RELEASE_VERSION = '!(_id in path("versions.**"))';
 
 export const handler = documentEventHandler(async ({ context, event }) => {
@@ -35,7 +38,11 @@ export const handler = documentEventHandler(async ({ context, event }) => {
   }
   // The Function writes with a robot token, so the Studio's slug validation
   // never runs on these redirects: write only plain site paths.
-  if (!(SITE_PATH.test(slug) && SITE_PATH.test(beforeSlug))) {
+  if (
+    !(SITE_PATH.test(slug) && SITE_PATH.test(beforeSlug)) ||
+    RESERVED.test(slug) ||
+    RESERVED.test(beforeSlug)
+  ) {
     logger.warn("Slug is not a site path, no redirect written");
     return;
   }
@@ -53,6 +60,7 @@ export const handler = documentEventHandler(async ({ context, event }) => {
   const deactivate = stale.map((id) => ({
     patch: { id, set: { status: "inactive" } },
   }));
+  // Published only, on purpose: a draft from the old slug is not live yet.
   const existingRedirect = await client.fetch(
     `*[_type == "redirect" && status == "active" && source.current == $beforeSlug][0]`,
     { beforeSlug }
