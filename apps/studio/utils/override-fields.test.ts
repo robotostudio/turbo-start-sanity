@@ -23,7 +23,7 @@ const overrideFields = [...seoFields, ...ogFields].filter(({ name }) =>
   ["seoTitle", "seoDescription", "ogTitle", "ogDescription"].includes(name),
 );
 
-describe("sEO and Open Graph override fields", () => {
+describe("the SEO and Open Graph override fields", () => {
   it.each(overrideFields.map((field) => [field.name, field] as const))(
     "%s has no rule that can never fire",
     (_name, field) => {
