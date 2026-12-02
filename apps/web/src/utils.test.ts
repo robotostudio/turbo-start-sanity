@@ -43,11 +43,11 @@ describe("parseBlogPageParam", () => {
     ["1", 1],
     ["7", 7],
     ["1000", 1000],
-    ["1001", null],
-    ["0", null],
-    ["-1", null],
-    ["1.5", null],
-    ["abc", null],
+    ["1001", 0],
+    ["0", 0],
+    ["-1", 0],
+    ["1.5", 0],
+    ["abc", 0],
   ])("%j → %j", (page, expected) => {
     expect(parseBlogPageParam(page)).toBe(expected);
   });
