@@ -7,6 +7,10 @@
  */
 
 import { portableTextToMarkdown as officialPortableTextToMarkdown } from "@portabletext/markdown";
+import type {
+  PortableTextMarkRendererOptions,
+  PortableTextTypeRendererOptions,
+} from "@portabletext/markdown";
 
 export interface PortableTextSpan {
   _type?: string;
@@ -98,7 +102,7 @@ const UNSAFE_URL_SCHEME = /^\s*(?:javascript|vbscript|data):/iu;
 export function formatUrl(href: string | null | undefined): string {
   // Strip ASCII control chars (browsers ignore them) so `java\nscript:` can't
   // slip past the scheme check.
-  // biome-ignore lint/suspicious/noControlCharactersInRegex: intentional — stripping them is the fix
+  // oxlint-disable-next-line eslint/no-control-regex -- matching control chars is the point: stripping them is the fix.
   const url = (href || "").replaceAll(/[\u0000-\u001F]/gu, "").trim();
 
   if (!url || UNSAFE_URL_SCHEME.test(url)) {
@@ -115,19 +119,26 @@ export function escapeMarkdown(text: string): string {
   return text.replaceAll(/([\\`*_[\]<>~|#])/gu, String.raw`\$1`);
 }
 
-interface AnyBlock {
-  _type: string;
-  [key: string]: unknown;
+/** A node as the official serializer types it: `_type` set, `_key` never null. */
+type TypedNode = PortableTextNode & { _type: string; _key?: string };
+
+type NodeRendererOptions = PortableTextTypeRendererOptions<TypedNode>;
+
+/** The `customLink` mark def as `markDefsFragment` projects it. */
+interface CustomLinkMarkDef {
+  _type: "customLink";
+  href?: string | null;
 }
 
 // Fenced code block: open with a backtick run at least one longer than the
 // longest run inside the code (min 3, CommonMark §4.5) so embedded fences
 // don't close the block early. The language, if any, is the info string.
 function fenceCodeBlock(code: string, language?: string | null): string {
-  const longestRun = (code.match(/`+/gu) ?? []).reduce(
-    (max, run) => Math.max(max, run.length),
-    0,
-  );
+  let longestRun = 0;
+
+  for (const run of code.match(/`+/gu) ?? []) {
+    longestRun = Math.max(longestRun, run.length);
+  }
 
   const fence = "`".repeat(Math.max(3, longestRun + 1));
   // Strip backticks and newlines so the info string can't break out of or
@@ -137,7 +148,7 @@ function fenceCodeBlock(code: string, language?: string | null): string {
   let end = code.length;
 
   while (end > 0 && code.codePointAt(end - 1) === 10) {
-    end--;
+    end -= 1;
   }
 
   const body = code.slice(0, end);
@@ -204,11 +215,15 @@ export function portableTextToMarkdown(
     return "";
   }
 
-  return officialPortableTextToMarkdown(blocks as AnyBlock[], {
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- SAFETY: every node Sanity stores has a string `_type` and `_key`; the loose fields only mirror the GROQ projection.
+  return officialPortableTextToMarkdown(blocks as TypedNode[], {
     marks: {
       // Sanity schema convention: links use `customLink`, not the standard `link`.
-      customLink: ({ value, children }) => {
-        const href = value?.href as string | null | undefined;
+      customLink: ({
+        value,
+        children,
+      }: PortableTextMarkRendererOptions<CustomLinkMarkDef>) => {
+        const href = value?.href;
 
         if (!href || href === "#") {
           return children;
@@ -220,8 +235,7 @@ export function portableTextToMarkdown(
       underline: ({ children }) => children,
     },
     types: {
-      code: ({ value }) => {
-        const node = value as PortableTextNode;
+      code: ({ value: node }: NodeRendererOptions) => {
         const code = node.code || "";
 
         if (!code.trim()) {
@@ -230,15 +244,14 @@ export function portableTextToMarkdown(
 
         return fenceCodeBlock(code, node.language);
       },
-      table: ({ value }) => renderTable(value as PortableTextNode, options),
+      table: ({ value }: NodeRendererOptions) => renderTable(value, options),
       // Sanity images carry `{id, alt, caption}`, not `{src, alt, title}`.
       // Resolve the CDN URL via the caller-supplied resolver when available.
-      image: ({ value, isInline }) => {
+      image: ({ value: node, isInline }: NodeRendererOptions) => {
         if (isInline) {
           return "";
         }
 
-        const node = value as PortableTextNode;
         const alt = (node.alt || "").trim();
         const caption = (node.caption || "").trim();
 
