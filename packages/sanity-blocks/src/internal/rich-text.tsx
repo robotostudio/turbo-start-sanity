@@ -3,19 +3,37 @@ import { cn } from "@workspace/tailwind-config/utils";
 import { PortableText } from "next-sanity";
 import type {
   PortableTextBlock,
+  PortableTextMarkComponentProps,
   PortableTextReactComponents,
+  PortableTextTypeComponentProps,
 } from "next-sanity";
 import Link from "next/link";
 import type { JSX } from "react";
 
 import { CodeBlock } from "./code-block";
+import type { CodeBlockValue } from "./code-block";
 import { getHeadingSlugs, headingSlug } from "./heading-slug";
 import type { HeadingSlugs } from "./heading-slug";
 import { sanitizeHref } from "./safe-href";
 import { SanityImage } from "./sanity-image";
+import type { SanityImageData } from "./sanity-image";
 import { TableBlock } from "./table-block";
+import type { TableBlockValue } from "./table-block";
 
 const logger = new Logger("RichText");
+
+/** The `customLink` mark def as `markDefsFragment` projects it. */
+interface CustomLinkMark {
+  _type: "customLink";
+  href?: string | null;
+  openInNewTab?: boolean | null;
+}
+
+/** The rich text's image member as `richTextFragment` projects it. */
+interface RichTextImage extends SanityImageData {
+  _type: "image";
+  caption?: string | null;
+}
 
 /**
  * Heading renderers that stamp each heading with its slug from `slugs`, the
@@ -111,8 +129,12 @@ const components: Partial<PortableTextReactComponents> = {
         {children}
       </code>
     ),
-    customLink: ({ children, value }) => {
-      const safeHref = sanitizeHref(value.href);
+    customLink: ({
+      children,
+      value,
+    }: PortableTextMarkComponentProps<CustomLinkMark>) => {
+      const safeHref = sanitizeHref(value?.href);
+      const newTab = value?.openInNewTab === true;
 
       if (!safeHref || safeHref === "#") {
         return (
@@ -130,11 +152,11 @@ const components: Partial<PortableTextReactComponents> = {
           className="underline decoration-dotted underline-offset-2"
           href={safeHref}
           prefetch={false}
-          rel={value.openInNewTab ? "noopener noreferrer" : undefined}
-          target={value.openInNewTab ? "_blank" : "_self"}
+          rel={newTab ? "noopener noreferrer" : undefined}
+          target={newTab ? "_blank" : "_self"}
         >
           {children}
-          {value.openInNewTab ? (
+          {newTab ? (
             <span className="sr-only"> (opens in a new tab)</span>
           ) : null}
         </Link>
@@ -142,8 +164,10 @@ const components: Partial<PortableTextReactComponents> = {
     },
   },
   types: {
-    code: ({ value }) => {
-      if (!value?.code) {
+    code: ({
+      value,
+    }: PortableTextTypeComponentProps<CodeBlockValue & { _type: "code" }>) => {
+      if (!value.code) {
         return null;
       }
 
@@ -155,8 +179,8 @@ const components: Partial<PortableTextReactComponents> = {
         />
       );
     },
-    image: ({ value }) => {
-      if (!value?.id) {
+    image: ({ value }: PortableTextTypeComponentProps<RichTextImage>) => {
+      if (!value.id) {
         return null;
       }
 
@@ -169,7 +193,7 @@ const components: Partial<PortableTextReactComponents> = {
             sizes="(min-width: 1024px) 900px, calc(100vw - 40px)"
             width={1600}
           />
-          {value?.caption && (
+          {value.caption && (
             <figcaption className="mt-2 text-center text-sm text-zinc-500 dark:text-zinc-400">
               {value.caption}
             </figcaption>
@@ -177,11 +201,15 @@ const components: Partial<PortableTextReactComponents> = {
         </figure>
       );
     },
-    table: ({ value }) => (
+    table: ({
+      value,
+    }: PortableTextTypeComponentProps<
+      TableBlockValue & { _type: "table" }
+    >) => (
       <TableBlock
         cellComponents={components}
-        headerRows={value?.headerRows}
-        rows={value?.rows}
+        headerRows={value.headerRows}
+        rows={value.rows}
       />
     ),
   },
@@ -198,11 +226,11 @@ type LooseRichTextBlock = Omit<PortableTextBlock, "children" | "markDefs"> & {
 
 export type RichTextValue = LooseRichTextBlock[] | null | undefined;
 
-export function RichText<T extends RichTextValue>({
+export function RichText({
   richText,
   className,
 }: Readonly<{
-  richText?: T | null;
+  richText?: RichTextValue;
   className?: string;
 }>): JSX.Element | null {
   if (!richText) {

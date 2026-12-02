@@ -30,9 +30,9 @@ export type SanityImageProps = {
   image: SanityImageData;
 } & Omit<WrapperProps<"img">, "id">;
 
-const ImageWrapper = <T extends ElementType = "img">(
-  props: WrapperProps<T>,
-) => <BaseSanityImage baseUrl={SANITY_BASE_URL} {...props} />;
+function ImageWrapper<T extends ElementType = "img">(props: WrapperProps<T>) {
+  return <BaseSanityImage baseUrl={SANITY_BASE_URL} {...props} />;
+}
 
 // A well-formed Sanity image asset id: `image-<assetId>-<width>x<height>-<format>`.
 const SANITY_ASSET_ID = /^image-[a-zA-Z0-9]+-\d+x\d+-\w+$/u;
@@ -44,8 +44,9 @@ const SANITY_ASSET_ID = /^image-[a-zA-Z0-9]+-\d+x\d+-\w+$/u;
 // <img> at the untransformed file: `image-<hash>-<w>x<h>-svg` →
 // `${SANITY_BASE_URL}<hash>-<w>x<h>.svg` (drop the `image-` prefix, swap the
 // trailing `-svg` for `.svg`).
+// oxlint-disable-next-line react/only-export-components -- sanity-image.test.ts imports it from this module (package export ./internal/sanity-image); a move breaks that import.
 export function svgUrlFromAssetId(id: string | null): string | null {
-  if (!id?.endsWith("-svg")) {
+  if (!id || !id.endsWith("-svg")) {
     return null;
   }
 
@@ -60,10 +61,11 @@ export function svgUrlFromAssetId(id: string | null): string | null {
 // reject anything that still isn't a full `image-…` ref so a malformed value
 // degrades to nothing instead of throwing "Could not parse image ID". Exported
 // so callers gate on the exact same validity as SanityImage.
+// oxlint-disable-next-line react/only-export-components -- callers gate on the same validity as SanityImage, and sanity-image.test.ts imports it from this module; a move breaks that import.
 export function resolveAssetId(
   image: SanityImageData | null | undefined,
 ): string | null {
-  if (!image?.id || typeof image.id !== "string") {
+  if (!image?.id) {
     return null;
   }
 
@@ -77,6 +79,7 @@ export function resolveAssetId(
 // missing/malformed. Used to normalize logo sizing by aspect ratio so a wide
 // wordmark and a square icon read as the same visual weight (the "logo soup"
 // problem) without any extra CMS fields.
+// oxlint-disable-next-line react/only-export-components -- parses the id through resolveAssetId, which stays here; a move would split one id parser over two modules.
 export function getImageDimensions(
   image: SanityImageData | null | undefined,
 ): { width: number; height: number; aspectRatio: number } | null {
@@ -108,17 +111,15 @@ const CROP_KEYS = ["top", "bottom", "left", "right"] as const;
 
 // A half-filled hotspot/crop reaches `sanity-image` as NaN and yields a broken
 // transform, so anything not fully numeric is dropped.
-function isFiniteAll(
-  value: unknown,
-  keys: readonly string[],
-): value is Record<string, number> {
-  if (!value || typeof value !== "object") {
+function isFiniteAll<K extends string>(
+  value: Partial<Record<K, number | null>> | null | undefined,
+  keys: readonly K[],
+): value is Record<K, number> {
+  if (!value) {
     return false;
   }
 
-  const record = value as Record<string, unknown>;
-
-  return keys.every((key) => Number.isFinite(record[key]));
+  return keys.every((key) => Number.isFinite(value[key]));
 }
 
 export function SanityImage({
@@ -127,7 +128,7 @@ export function SanityImage({
 }: SanityImageProps): JSX.Element | null {
   const id = resolveAssetId(image);
 
-  if (!(id && image)) {
+  if (!id) {
     return null;
   }
 
@@ -142,7 +143,7 @@ export function SanityImage({
 
   if (svgUrl) {
     return (
-      // biome-ignore lint/performance/noImgElement: intentional plain <img> to serve the original SVG untouched by the CDN transform pipeline.
+      // oxlint-disable-next-line nextjs/no-img-element -- a plain <img> serves the original SVG untouched by the CDN transform pipeline.
       <img
         alt={alt}
         className={cn("object-contain", props.className)}
@@ -202,8 +203,8 @@ function NoScriptFallback({
   const query = {
     baseUrl: SANITY_BASE_URL,
     id,
-    width: typeof imgProps.width === "number" ? imgProps.width : undefined,
-    height: typeof imgProps.height === "number" ? imgProps.height : undefined,
+    width: imgProps.width,
+    height: imgProps.height,
     mode: imgProps.mode,
     ...(hotspot && { hotspot }),
     ...(crop && { crop }),
@@ -211,7 +212,7 @@ function NoScriptFallback({
 
   return (
     <noscript>
-      {/* biome-ignore lint/performance/noImgElement: no-JS fallback; next/image needs JS. */}
+      {/* oxlint-disable-next-line nextjs/no-img-element -- no-JS fallback; next/image needs JS. */}
       <img
         alt={alt}
         className={imgProps.className}

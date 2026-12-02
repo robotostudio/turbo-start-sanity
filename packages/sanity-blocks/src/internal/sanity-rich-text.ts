@@ -5,6 +5,9 @@ import { ThLargeIcon } from "@sanity/icons/ThLarge";
 import { defineArrayMember, defineField } from "sanity";
 import type { ConditionalProperty, FieldDefinition } from "sanity";
 
+import type { CodeBlockValue } from "./code-block";
+import type { TableRowValue } from "./table-block";
+
 // Single source of truth for portable text member names
 const PORTABLE_TEXT_MEMBER_NAMES = {
   block: "block",
@@ -133,7 +136,7 @@ export const richTextMembers = [
         language: "language",
         code: "code",
       },
-      prepare({ filename, language, code }) {
+      prepare({ filename, language, code }: CodeBlockValue) {
         const firstLine = (code || "").split("\n")[0]?.trim();
 
         return {
@@ -163,6 +166,7 @@ export const richTextMembers = [
         name: "rows",
         type: "array",
         title: "Rows",
+        description: "The table's rows, from top to bottom.",
         of: [
           defineArrayMember({
             name: "row",
@@ -172,6 +176,7 @@ export const richTextMembers = [
                 name: "cells",
                 type: "array",
                 title: "Cells",
+                description: "The cells in this row, from left to right.",
                 of: [
                   defineArrayMember({
                     name: "cell",
@@ -180,6 +185,7 @@ export const richTextMembers = [
                       defineField({
                         name: "value",
                         type: "array",
+                        description: "The text in this cell.",
                         of: [
                           defineArrayMember({
                             type: "block",
@@ -201,16 +207,17 @@ export const richTextMembers = [
       select: {
         rows: "rows",
       },
-      prepare({ rows }) {
+      prepare({ rows }: { rows?: TableRowValue[] | null }) {
         const rowCount = Array.isArray(rows) ? rows.length : 0;
+        const firstRow = rows?.[0];
 
-        const columnCount = Array.isArray(rows?.[0]?.cells)
-          ? rows[0].cells.length
+        const columnCount = Array.isArray(firstRow?.cells)
+          ? firstRow.cells.length
           : 0;
 
         return {
           title:
-            rowCount && columnCount
+            rowCount > 0 && columnCount > 0
               ? `${rowCount}×${columnCount} Table`
               : "Table",
         };
@@ -253,8 +260,8 @@ export const definePortableTextField = (
 
   const { description = "", hidden, name = "richText" } = options ?? {};
 
-  const selectedMembers = richTextMembers.filter(
-    (member) => member.name && memberTypes.includes(member.name),
+  const selectedMembers = richTextMembers.filter((member) =>
+    memberTypes.includes(member.name),
   );
 
   return defineField({
