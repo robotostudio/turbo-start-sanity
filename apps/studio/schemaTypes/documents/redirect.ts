@@ -4,30 +4,50 @@ import { defineField, defineType, getDraftId, getPublishedId } from "sanity";
 
 import { API_VERSION } from "@/utils/constant";
 
-type Redirect = {
-  source: SlugValue;
-  destination: SlugValue;
-  permanent: boolean;
-  status: string;
-};
+import {
+  findRedirectLoop,
+  isSourceTaken,
+  type RedirectPair,
+  validateRedirectDestination,
+  validateRedirectPath,
+} from "./redirect-rules";
 
-async function validateRedirectLoop(
+interface RedirectDocument {
+  _id?: string;
+  source?: SlugValue;
+  destination?: SlugValue;
+}
+
+// Every other redirect, without this document's own draft, published and
+// release copies.
+const OTHER_REDIRECTS_FILTER = `_type == "redirect" && !(_id in [$draft, $published]) && !sanity::versionOf($published)`;
+
+function idsOf(document: RedirectDocument | undefined) {
+  const published = getPublishedId(document?._id ?? "");
+  return { draft: getDraftId(published), published };
+}
+
+// Inactive redirects count too: turning one back on would clash.
+function otherSources(
   client: SanityClient,
-  {
-    slug,
-    _id,
-  }: {
-    _id: string;
-    slug: string;
-  }
+  document: RedirectDocument | undefined
 ) {
-  const id = getPublishedId(_id);
-  const draftId = getDraftId(_id);
-  const existingRedirect = await client.fetch(
-    `*[_type == "redirect" && !(_id in $ids) && (source.current == $slug ||  destination.current == $slug)]`,
-    { slug, ids: [id, draftId] }
+  return client.fetch<RedirectPair[]>(
+    `*[${OTHER_REDIRECTS_FILTER} && defined(source.current)]{ "source": source.current, "destination": destination.current }`,
+    idsOf(document)
   );
-  return existingRedirect.length !== 0;
+}
+
+// Only active redirects reach Next, so only they can form a loop. Turning
+// one back on re-runs this check on it.
+function otherActiveRedirects(
+  client: SanityClient,
+  document: RedirectDocument | undefined
+) {
+  return client.fetch<RedirectPair[]>(
+    `*[${OTHER_REDIRECTS_FILTER} && status == "active" && defined(source.current) && defined(destination.current)]{ "source": source.current, "destination": destination.current }`,
+    idsOf(document)
+  );
 }
 
 export const redirect = defineType({
@@ -61,24 +81,21 @@ export const redirect = defineType({
         rule.required(),
         rule.custom<SlugValue>(async (value, { document, getClient }) => {
           const source = value?.current;
-          if (!(value && source)) {
+          if (!source) {
             return "Can't be blank";
           }
-          if (!source.startsWith("/")) {
-            return "The path must start with a /";
+          const pathError = validateRedirectPath(source);
+          if (pathError !== true) {
+            return pathError;
           }
-
-          const destination = (document?.destination as SlugValue)?.current;
-          if (source === destination) {
+          const redirect = document as RedirectDocument | undefined;
+          if (source === redirect?.destination?.current) {
             return "Source and destination cannot be the same URL";
           }
           const client = getClient({ apiVersion: API_VERSION });
-          const existingRedirect = await validateRedirectLoop(client, {
-            _id: document?._id ?? "",
-            slug: source,
-          });
-          if (existingRedirect) {
-            return "This would create a redirect loop - a redirect already exists from the source";
+          const existing = await otherSources(client, redirect);
+          if (isSourceTaken(source, existing)) {
+            return "Another redirect already starts from this URL. Edit that redirect instead.";
           }
           return true;
         }),
@@ -95,23 +112,26 @@ export const redirect = defineType({
         rule.required(),
         rule.custom<SlugValue>(async (value, { getClient, document }) => {
           const destination = value?.current;
-          if (!(value && destination)) {
+          if (!destination) {
             return "Can't be blank";
           }
-          if (!destination.startsWith("/")) {
-            return "The path must start with a /";
+          const redirect = document as RedirectDocument | undefined;
+          const source = redirect?.source?.current;
+          const destinationError = validateRedirectDestination(
+            destination,
+            source
+          );
+          if (destinationError !== true) {
+            return destinationError;
           }
-          const source = (document as unknown as Redirect)?.source?.current;
-          if (destination === source) {
-            return "Source and destination cannot be the same URL";
+          if (!source || destination === source) {
+            return true;
           }
           const client = getClient({ apiVersion: API_VERSION });
-          const existingRedirect = await validateRedirectLoop(client, {
-            _id: document?._id ?? "",
-            slug: destination,
-          });
-          if (existingRedirect) {
-            return "This would create a redirect loop - a redirect already exists from the destination";
+          const existing = await otherActiveRedirects(client, redirect);
+          const loop = findRedirectLoop({ source, destination }, existing);
+          if (loop) {
+            return `This would send visitors round in a loop: ${loop.join(" to ")}. Pick a destination that doesn't lead back to the source.`;
           }
           return true;
         }),
@@ -141,7 +161,7 @@ export const redirect = defineType({
     },
     prepare: ({ title, subtitle, permanent, status }) => ({
       title: `${title ?? "Untitled"} to ${subtitle ?? "Untitled"}`,
-      subtitle: `${permanent ? "Permanent" : "Temporary"}, ${status}`,
+      subtitle: `${permanent === "true" ? "Permanent" : "Temporary"}, ${status}`,
       media: TrendingUpDown,
     }),
   },
