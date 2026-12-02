@@ -21,7 +21,7 @@ function block(selector: string) {
 }
 
 function declaration(body: string, property: string) {
-  const match = new RegExp(`\\n\\s*${property}:\\s*([^;]+);`).exec(body);
+  const match = new RegExp(`\\n\\s*${property}:\\s*([^;]+);`, "u").exec(body);
 
   if (!match?.[1]) {
     throw new Error(`${property} not declared`);
@@ -31,7 +31,7 @@ function declaration(body: string, property: string) {
 }
 
 function resolve(value: string, tokens: Record<string, string>): string {
-  const ref = /^var\((--[\w-]+)\)$/.exec(value);
+  const ref = /^var\((--[\w-]+)\)$/u.exec(value);
 
   if (!ref?.[1]) {
     return value;
@@ -54,7 +54,7 @@ function tokensFor(theme: "light" | "dark") {
 
   for (const body of bodies) {
     for (const [, name, value] of body.matchAll(
-      /\n\s*(--[\w-]+):\s*([^;]+);/g,
+      /\n\s*(--[\w-]+):\s*([^;]+);/gu,
     )) {
       if (name && value) {
         tokens[name] = value.trim();
@@ -69,26 +69,28 @@ type Rgb = [number, number, number];
 
 // OKLCH to linear sRGB, with Björn Ottosson's OKLab matrices.
 function linearRgb(oklch: string): Rgb {
-  const match = /^oklch\(([\d.]+) ([\d.]+) ([\d.]+)\)$/.exec(oklch);
+  const match = /^oklch\(([\d.]+) ([\d.]+) ([\d.]+)\)$/u.exec(oklch);
 
   if (!match) {
     throw new Error(`Not a plain oklch() colour: ${oklch}`);
   }
 
-  const [l, c, h] = match.slice(1).map(Number) as Rgb;
+  const l = Number(match[1]);
+  const c = Number(match[2]);
+  const h = Number(match[3]);
   const a = c * Math.cos((h * Math.PI) / 180);
   const b = c * Math.sin((h * Math.PI) / 180);
   const m = (l + 0.3963377774 * a + 0.2158037573 * b) ** 3;
   const s = (l - 0.1055613458 * a - 0.0638541728 * b) ** 3;
   const n = (l - 0.0894841775 * a - 1.291485548 * b) ** 3;
 
-  const rgb: Rgb = [
-    4.0767416621 * m - 3.3077115913 * s + 0.2309699292 * n,
-    -1.2684380046 * m + 2.6097574011 * s - 0.3413193965 * n,
-    -0.0041960863 * m - 0.7034186147 * s + 1.707614701 * n,
-  ];
+  const clamp = (x: number) => Math.min(1, Math.max(0, x));
 
-  return rgb.map((x) => Math.min(1, Math.max(0, x))) as Rgb;
+  return [
+    clamp(4.0767416621 * m - 3.3077115913 * s + 0.2309699292 * n),
+    clamp(-1.2684380046 * m + 2.6097574011 * s - 0.3413193965 * n),
+    clamp(-0.0041960863 * m - 0.7034186147 * s + 1.707614701 * n),
+  ];
 }
 
 const encode = (x: number) =>
@@ -103,8 +105,8 @@ function composite(
   value: string,
   background: Rgb,
   tokens: Record<string, string>,
-) {
-  const mix = /^color-mix\(in oklab, (.+) ([\d.]+)%, transparent\)$/.exec(
+): Rgb {
+  const mix = /^color-mix\(in oklab, (.+) ([\d.]+)%, transparent\)$/u.exec(
     value,
   );
 
@@ -113,19 +115,23 @@ function composite(
   }
 
   const alpha = Number(mix[2]) / 100;
-  const color = linearRgb(resolve(mix[1], tokens));
+  const [r, g, b] = linearRgb(resolve(mix[1], tokens));
 
-  return color.map((x, i) =>
-    decode(alpha * encode(x) + (1 - alpha) * encode(background[i] as number)),
-  ) as Rgb;
+  const blend = (x: number, under: number) =>
+    decode(alpha * encode(x) + (1 - alpha) * encode(under));
+
+  return [
+    blend(r, background[0]),
+    blend(g, background[1]),
+    blend(b, background[2]),
+  ];
 }
 
 const luminance = ([r, g, b]: Rgb) => 0.2126 * r + 0.7152 * g + 0.0722 * b;
 
 function contrast(foreground: Rgb, background: Rgb) {
-  const [high, low] = [luminance(foreground), luminance(background)].sort(
-    (x, y) => y - x,
-  ) as [number, number];
+  const high = Math.max(luminance(foreground), luminance(background));
+  const low = Math.min(luminance(foreground), luminance(background));
 
   return (high + 0.05) / (low + 0.05);
 }

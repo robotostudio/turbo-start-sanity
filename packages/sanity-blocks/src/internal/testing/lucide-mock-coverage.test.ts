@@ -49,15 +49,23 @@ test("every lucide icon used in src is stubbed in the mock", () => {
   expect(missing).toStrictEqual([]);
 });
 
+// `require` skips the Vite alias that points `lucide-react` at the mock.
+function loadRealLucide(): object {
+  const realLucide: unknown = createRequire(import.meta.url)("lucide-react");
+
+  if (!(realLucide instanceof Object)) {
+    throw new TypeError("lucide-react did not load as a module object");
+  }
+
+  return realLucide;
+}
+
 // The reverse gap: a stub for an icon lucide no longer exports (v1 dropped the
 // brand icons) lets a test render an import that fails in production.
-// `require` skips the Vite alias that points `lucide-react` at the mock.
 test("every icon stubbed in the mock is a real lucide export", () => {
-  const realLucide = createRequire(import.meta.url)("lucide-react");
+  const realLucide = loadRealLucide();
 
-  const stale = Object.keys(lucideMock)
-    .filter((icon) => !(icon in realLucide))
-    .sort();
+  const stale = Object.keys(lucideMock).filter((icon) => !(icon in realLucide));
 
-  expect(stale).toEqual([]);
+  expect(stale).toStrictEqual([]);
 });

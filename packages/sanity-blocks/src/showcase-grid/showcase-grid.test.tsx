@@ -22,7 +22,7 @@ function layout(html: string) {
   let inCard = false;
 
   for (const [token, name] of html.matchAll(
-    /<article|alt="(.+?) website screenshot"/g,
+    /<article|alt="(.+?) website screenshot"/gu,
   )) {
     if (token === "<article") {
       inCard = true;
@@ -40,7 +40,11 @@ test("showcaseGrid promotes the first item to the banner when nothing is flagged
     <ShowcaseGrid items={[item("a"), item("b"), item("c")]} title="Showcase" />,
   );
 
-  expect(layout(html)).toEqual(["banner Site a", "card Site b", "card Site c"]);
+  expect(layout(html)).toStrictEqual([
+    "banner Site a",
+    "card Site b",
+    "card Site c",
+  ]);
 });
 
 test("showcaseGrid leads with the flagged item and moves later flagged items below the cards", () => {
@@ -56,7 +60,7 @@ test("showcaseGrid leads with the flagged item and moves later flagged items bel
     />,
   );
 
-  expect(layout(html)).toEqual([
+  expect(layout(html)).toStrictEqual([
     "banner Site b",
     "card Site a",
     "card Site c",
