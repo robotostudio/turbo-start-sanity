@@ -16,7 +16,7 @@
     "extract": "sanity schema extract --force",
     "check-types": "tsc --noEmit",
     "test": "vitest run",
-    "type": "sanity typegen generate && oxfmt ../../packages/sanity/src/sanity.types.ts",
+    "type": "NODE_PATH=../../packages/sanity/node_modules sanity typegen generate && cd ../.. && oxfmt packages/sanity/src/sanity.types.ts",
     "sync-thumbnails": "node --experimental-strip-types ../../packages/sanity-blocks/scripts/sync-thumbnails.ts --target-root ../../apps/studio/static/thumbnails --file-prefix preview-",
     "postinstall": "sanity exec scripts/cli-alert-for-data.ts && bun run sync-thumbnails"
   },
