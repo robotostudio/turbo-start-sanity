@@ -2,7 +2,7 @@
 
 import { cn } from "@workspace/tailwind-config/utils";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import type { ReactNode, JSX } from "react";
+import type { ReactNode, JSX, RefObject } from "react";
 
 // Layout effect in the browser (measure before paint), plain effect on the
 // server to avoid React's SSR "useLayoutEffect does nothing" warning.
@@ -33,12 +33,9 @@ function rafThrottle(run: () => void) {
   };
 }
 
-/** Pinned behind the page content and revealed as it scrolls up, or in-flow
- * when too tall. Publishes `--footer-height` so content reserves space. */
-export function StickyFooter({
-  children,
-}: Readonly<{ children: ReactNode }>): JSX.Element {
-  const ref = useRef<HTMLDivElement>(null);
+/** Whether the footer fits the viewport, so it can pin; publishes
+ * `--footer-height` while it does. */
+function useFooterPinning(ref: RefObject<HTMLDivElement | null>): boolean {
   // Default to pinned so SSR and first paint agree (no relative→fixed hydration
   // flip / CLS). The effect only flips to in-flow when the footer is too tall.
   const [pinned, setPinned] = useState(true);
@@ -85,8 +82,15 @@ export function StickyFooter({
     };
   }, []);
 
-  // Real-time playback when the mark is crossed too fast to scrub, handed back
-  // on the way up. Pinned only — in flow the range uses the CSS fallback.
+  return pinned;
+}
+
+// Real-time playback when the mark is crossed too fast to scrub, handed back
+// on the way up. Pinned only — in flow the range uses the CSS fallback.
+function useFastMarkPlayback(
+  ref: RefObject<HTMLDivElement | null>,
+  pinned: boolean,
+): void {
   useEffect(() => {
     const el = ref.current;
 
@@ -128,7 +132,17 @@ export function StickyFooter({
       window.removeEventListener("scroll", schedule);
       delete root.dataset.markPlay;
     };
-  }, [pinned]);
+  }, [pinned, ref]);
+}
+
+/** Pinned behind the page content and revealed as it scrolls up, or in-flow
+ * when too tall. Publishes `--footer-height` so content reserves space. */
+export function StickyFooter({
+  children,
+}: Readonly<{ children: ReactNode }>): JSX.Element {
+  const ref = useRef<HTMLDivElement>(null);
+  const pinned = useFooterPinning(ref);
+  useFastMarkPlayback(ref, pinned);
 
   return (
     <div
