@@ -6,6 +6,8 @@ import {
 import { Star } from "lucide-react";
 import { defineField, defineType } from "sanity";
 
+import { pickMediaType } from "./pick-media-type";
+
 /** The three delivery paths a hero background can take. */
 export const HERO_MEDIA_TYPES = ["mux", "mux-mp4", "sanity"] as const;
 
@@ -22,14 +24,14 @@ const hasFiles = (variant?: HeroVariantValue) =>
   Boolean(variant?.webm || variant?.hevc || variant?.mobileWebm);
 
 /**
- * Absent on everything authored before this field existed, so the renderer
- * infers rather than defaults — see `mediaTypeOf` in `hero-video`. Kept in one
- * place so schema, validation and render agree on what a blank value means.
+ * Absent on everything authored before this field existed, so a blank value is
+ * inferred, not defaulted: the same `pickMediaType` rule `mediaTypeOf` uses to
+ * render. The Studio sees only the Mux asset reference, not whether its
+ * playback id is public, so a blank variant holding a signed or errored Mux
+ * asset shows the Mux field here while the site falls back to the files.
  */
-const selected = (variant?: HeroVariantValue) => {
-  const type = variant?.mediaType;
-  return type === "sanity" || type === "mux-mp4" ? type : "mux";
-};
+const selected = (variant?: HeroVariantValue) =>
+  pickMediaType(variant?.mediaType, Boolean(variant?.mux?.asset));
 
 /** Hides a field unless one of the listed paths is the one selected. */
 const showFor =
@@ -74,7 +76,8 @@ const videoVariantFields = () => [
         { title: "Sanity — your own encoded files", value: "sanity" },
       ],
     },
-    validation: (Rule) => Rule.required(),
+    // Not required: blank is a valid value meaning "infer from the content",
+    // which every hero authored before this field still carries.
   }),
   muxVideoField({
     name: "mux",
