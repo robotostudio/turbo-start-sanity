@@ -60,15 +60,15 @@ export default defineConfig({
     globals: true,
     include: ["src/**/*.test.{ts,tsx}"],
     coverage: {
-      // Only `test:coverage` (what CI runs) passes --coverage, so `test` and
-      // filtered runs never check the threshold.
+      // Only `test:coverage` (what CI runs) passes --coverage, so `test`,
+      // filtered or not, never checks the threshold.
       provider: "v8",
       include: ["src/**/*.{ts,tsx}"],
       exclude: ["src/**/*.test.{ts,tsx}", "src/internal/testing/**"],
       reporter: ["text-summary"],
       // Baseline 60.06% on 2026-12-02. The floor sits 5 points under it
       // because a new block needs a Markdown test but no component test, so
-      // its untested index.tsx alone must not fail CI. Raise it as tests land.
+      // a typical block's untested index.tsx alone must not fail CI. Raise it as tests land.
       thresholds: { lines: 55 },
     },
   },

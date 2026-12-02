@@ -20,10 +20,13 @@ const COMMENTS = /\/\*[\s\S]*?\*\/|\/\/.*$/gm;
 function casesIn(source: string, functionName: string) {
   const code = source.replace(COMMENTS, "");
   const fn = code.indexOf(`function ${functionName}(`);
-  const open = code.indexOf("{", code.indexOf("switch (", fn));
-  if (fn < 0 || open < 0) {
+  const nextFn = code.indexOf("function ", fn + 1);
+  const sw = fn < 0 ? -1 : code.indexOf("switch (", fn);
+  // The switch must sit before the next function, or it belongs to another.
+  if (sw < 0 || (nextFn >= 0 && sw > nextFn)) {
     throw new Error(`no switch in function ${functionName}`);
   }
+  const open = code.indexOf("{", sw);
   let depth = 0;
   let close = open;
   do {
@@ -56,6 +59,15 @@ describe("page builder block registry", () => {
       }
       const later = { case: 'case "afterSwitch":' };`;
     expect([...casesIn(source, "dispatch")]).toEqual(["live"]);
+  });
+
+  it("refuses a function whose own body has no switch", () => {
+    const source = `
+      function dispatch(block) { return map[block._type]; }
+      function other() { switch (x) { case "elsewhere": } }`;
+    expect(() => casesIn(source, "dispatch")).toThrow(
+      "no switch in function dispatch"
+    );
   });
 
   it.each(Object.entries(DISPATCHERS))(

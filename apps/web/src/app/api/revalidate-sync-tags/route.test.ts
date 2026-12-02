@@ -48,6 +48,8 @@ describe("POST /api/revalidate-sync-tags", () => {
     // Headers trims the trailing space, so the route reads the secret "Bearer".
     ["a bare Bearer with no token", "Bearer "],
     // An empty header is the one value that leaves the route an empty secret.
+    // Belt and braces: the length check would refuse it too, and env forbids
+    // an empty configured secret.
     ["an empty authorization header", ""],
   ])("rejects %s with 401", async (_case, authorization) => {
     const res = await post({ syncTags: ["a1"] }, authorization);
