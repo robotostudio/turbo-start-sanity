@@ -43,6 +43,49 @@ const HOVER_PLAYBACK_RATE = 0.6;
 
 const CYCLE_CLASS = "flex shrink-0 items-center gap-12 pr-12";
 
+/**
+ * The real cycle, then the hidden copies that keep the marquee full while it
+ * loops.
+ */
+function LogoCycles({
+  logos,
+  repeats,
+}: Readonly<{ logos: LogoCloudLogo[]; repeats: number }>) {
+  // Each logo repeats once per cycle, so its key carries the cycle too.
+  const loopLogos = Array.from({ length: repeats }, (_, cycle) =>
+    logos.map((logo) => ({ key: `dup-${cycle}-${logo._key}`, logo })),
+  ).flat();
+
+  const fillerCycles = Math.max(0, repeats - 1);
+
+  return (
+    <>
+      <div className={CYCLE_CLASS}>
+        {logos.map((logo) => (
+          <Logo key={logo._key} logo={logo} />
+        ))}
+      </div>
+      {Array.from({ length: fillerCycles }, (_, cycle) => (
+        <div
+          aria-hidden="true"
+          className={CYCLE_CLASS}
+          inert
+          key={`fill-${cycle}`}
+        >
+          {logos.map((logo) => (
+            <Logo key={`fill-${cycle}-${logo._key}`} logo={logo} />
+          ))}
+        </div>
+      ))}
+      <div aria-hidden="true" className={CYCLE_CLASS} inert>
+        {loopLogos.map(({ key, logo }) => (
+          <Logo key={key} logo={logo} />
+        ))}
+      </div>
+    </>
+  );
+}
+
 export function LogoCloud({
   logos,
 }: Readonly<LogoCloudProps>): JSX.Element | null {
@@ -53,13 +96,6 @@ export function LogoCloud({
   }
 
   const repeats = Math.max(1, Math.ceil(20 / logos.length));
-
-  // Each logo repeats once per cycle, so its key carries the cycle too.
-  const loopLogos = Array.from({ length: repeats }, (_, cycle) =>
-    logos.map((logo) => ({ key: `dup-${cycle}-${logo._key}`, logo })),
-  ).flat();
-
-  const fillerCycles = Math.max(0, repeats - 1);
 
   const setPlaybackRate = (rate: number) => {
     for (const animation of trackRef.current?.getAnimations() ?? []) {
@@ -81,28 +117,7 @@ export function LogoCloud({
         ref={trackRef}
         style={{ animationDuration: `${repeats * 35}s` }}
       >
-        <div className={CYCLE_CLASS}>
-          {logos.map((logo) => (
-            <Logo key={logo._key} logo={logo} />
-          ))}
-        </div>
-        {Array.from({ length: fillerCycles }, (_, cycle) => (
-          <div
-            aria-hidden="true"
-            className={CYCLE_CLASS}
-            inert
-            key={`fill-${cycle}`}
-          >
-            {logos.map((logo) => (
-              <Logo key={`fill-${cycle}-${logo._key}`} logo={logo} />
-            ))}
-          </div>
-        ))}
-        <div aria-hidden="true" className={CYCLE_CLASS} inert>
-          {loopLogos.map(({ key, logo }) => (
-            <Logo key={key} logo={logo} />
-          ))}
-        </div>
+        <LogoCycles logos={logos} repeats={repeats} />
       </div>
     </section>
   );
