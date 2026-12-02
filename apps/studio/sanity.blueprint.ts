@@ -23,6 +23,20 @@ function requireEnv(name: string): string {
   return value;
 }
 
+const LOCAL_HOSTS = new Set(["localhost", "127.0.0.1", "[::1]", "0.0.0.0"]);
+
+// Sanity's runtime calls this URL, so it must be public and https.
+function requireSiteUrl(): string {
+  const value = requireEnv("NEXT_PUBLIC_SITE_URL");
+  const url = URL.parse(value);
+  if (url?.protocol !== "https:" || LOCAL_HOSTS.has(url.hostname)) {
+    throw new Error(
+      "NEXT_PUBLIC_SITE_URL must be the deployed https web URL, not localhost"
+    );
+  }
+  return value;
+}
+
 export default defineBlueprint({
   resources: [
     defineDocumentFunction({
@@ -41,7 +55,7 @@ export default defineBlueprint({
       name: "invalidate-tags",
       src: "./functions/invalidate-tags",
       env: {
-        NEXT_PUBLIC_SITE_URL: requireEnv("NEXT_PUBLIC_SITE_URL"),
+        NEXT_PUBLIC_SITE_URL: requireSiteUrl(),
         SANITY_REVALIDATE_SECRET: requireEnv("SANITY_REVALIDATE_SECRET"),
       },
       // Scope to this dataset so non-prod publishes don't purge prod cache.

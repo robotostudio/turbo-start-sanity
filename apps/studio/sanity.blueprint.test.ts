@@ -40,6 +40,18 @@ describe("sanity.blueprint", () => {
     }
   );
 
+  it.each([
+    "http://localhost:3000",
+    "https://localhost:3000",
+    "https://127.0.0.1",
+    "http://example.com",
+    "example.com",
+  ])("refuses a site URL a deployed Function cannot reach: %s", async (url) => {
+    await expect(loadBlueprint({ NEXT_PUBLIC_SITE_URL: url })).rejects.toThrow(
+      "NEXT_PUBLIC_SITE_URL"
+    );
+  });
+
   it("only fires auto-redirect for pages and blog posts", async () => {
     const blueprint = await loadBlueprint();
     const fn = blueprint.resources?.find((r) => r?.name === "auto-redirect");
