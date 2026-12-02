@@ -54,6 +54,7 @@ test("every lucide icon used in src is stubbed in the mock", () => {
 // `require` skips the Vite alias that points `lucide-react` at the mock.
 test("every icon stubbed in the mock is a real lucide export", () => {
   const realLucide = createRequire(import.meta.url)("lucide-react");
+
   const stale = Object.keys(lucideMock)
     .filter((icon) => !(icon in realLucide))
     .sort();

@@ -9,16 +9,19 @@ function hrefsFor(type: string, doc: Doc | null) {
   const resolver = (locations as Record<string, unknown>)[type] as
     | { resolve?: (doc: Doc | null) => unknown }
     | undefined;
+
   const state = resolver?.resolve?.(doc) as
     | { locations?: { href: string }[] }
     | undefined;
+
   return state?.locations?.map(({ href }) => href);
 }
 
-describe("Presentation locations", () => {
+describe("presentation locations", () => {
   it("keys every resolver on a real schema type", () => {
     // schema.json is the committed `sanity schema extract` output.
     const typeNames = new Set(schema.map(({ name }) => name));
+
     for (const type of Object.keys(locations)) {
       expect(typeNames, `"${type}" is not a schema type`).toContain(type);
     }

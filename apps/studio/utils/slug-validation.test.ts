@@ -91,15 +91,18 @@ describe("slug unique validator", () => {
     const fetch = vi.fn(
       async (_query: string, _params: Record<string, string>) => taken,
     );
+
     const context = {
       document: { _id: "drafts.abc", _type: "page" },
       getClient: () => ({ fetch }),
     } as unknown as ValidationContext;
+
     return { context, fetch };
   };
 
   it("rejects a slug another document already uses", async () => {
     const { context } = contextFor(1);
+
     await expect(
       createSlugUniqueValidator()({ current: "/about" }, context),
     ).resolves.toBe(
@@ -109,6 +112,7 @@ describe("slug unique validator", () => {
 
   it("accepts a free slug, excluding the document's own draft and published copies", async () => {
     const { context, fetch } = contextFor(0);
+
     await expect(
       createSlugUniqueValidator()({ current: "/about" }, context),
     ).resolves.toBe(true);
@@ -121,6 +125,7 @@ describe("slug unique validator", () => {
 
   it("skips the lookup when the slug is empty", async () => {
     const { context, fetch } = contextFor(1);
+
     await expect(createSlugUniqueValidator()(undefined, context)).resolves.toBe(
       true,
     );
@@ -128,7 +133,7 @@ describe("slug unique validator", () => {
   });
 });
 
-describe("generateSlugFromTitle", () => {
+describe(generateSlugFromTitle, () => {
   it.each([
     ["Hello World", "page", undefined, "/hello-world"],
     ["Hello World", "page", "/old", "/hello-world"],

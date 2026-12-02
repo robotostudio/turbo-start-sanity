@@ -29,6 +29,7 @@ const singletonFilters = Object.entries(queries).flatMap(([name, query]) =>
 describe("singleton queries", () => {
   it("finds a query for every singleton type", () => {
     const found = new Set(singletonFilters.map(({ type }) => type));
+
     expect([...found].sort()).toEqual([...SINGLETON_TYPES].sort());
   });
 
@@ -36,6 +37,7 @@ describe("singleton queries", () => {
     const unpinned = singletonFilters
       .filter(({ pinned }) => !pinned)
       .map(({ label }) => label);
+
     expect(unpinned).toEqual([]);
   });
 });

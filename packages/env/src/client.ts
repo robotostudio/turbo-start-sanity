@@ -6,6 +6,7 @@ function withScheme(url: string) {
   if (/^https?:\/\//i.test(url)) {
     return url;
   }
+
   return url.includes("localhost") ? `http://${url}` : `https://${url}`;
 }
 

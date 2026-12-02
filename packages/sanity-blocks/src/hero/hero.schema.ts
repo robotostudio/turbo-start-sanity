@@ -6,11 +6,8 @@ import {
 import { Star } from "lucide-react";
 import { defineField, defineType } from "sanity";
 
-import {
-  HERO_MEDIA_TYPES,
-  type HeroMediaType,
-  pickMediaType,
-} from "./pick-media-type";
+import { HERO_MEDIA_TYPES, pickMediaType } from "./pick-media-type";
+import type { HeroMediaType } from "./pick-media-type";
 
 /** The radio label for each path. A path added to the list needs one here. */
 const MEDIA_TYPE_TITLES: Record<HeroMediaType, string> = {
@@ -19,13 +16,13 @@ const MEDIA_TYPE_TITLES: Record<HeroMediaType, string> = {
   sanity: "Sanity — your own encoded files",
 };
 
-type HeroVariantValue = {
+interface HeroVariantValue {
   mediaType?: string;
   mux?: { asset?: unknown } | null;
   webm?: unknown;
   hevc?: unknown;
   mobileWebm?: unknown;
-};
+}
 
 /** Whether a variant carries any hand-encoded file, in any of the three slots. */
 const hasFiles = (variant?: HeroVariantValue) =>
@@ -127,16 +124,21 @@ const videoVariantFields = () => [
  */
 const checkVariant = (value: unknown): true | string => {
   const variant = value as HeroVariantValue | undefined;
+
   if (!variant) {
     return true;
   }
+
   const type = selected(variant);
+
   if (type !== "sanity" && !variant.mux?.asset && hasFiles(variant)) {
     return "Set to Mux, but only uploaded files are here. Upload a Mux video, or switch the source to Sanity.";
   }
+
   if (type === "sanity" && !hasFiles(variant) && variant.mux?.asset) {
     return "Set to Sanity, but only a Mux video is here. Upload the files, or switch the source to Mux.";
   }
+
   return true;
 };
 

@@ -11,6 +11,7 @@ function ownLocation(doc: SlugDoc | null) {
   if (!doc?.slug) {
     return [];
   }
+
   return [{ title: doc.title || "Untitled", href: doc.slug }];
 }
 

@@ -1,6 +1,8 @@
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 
+import { expect, test } from "vitest";
+
 // The gutter is aria-hidden but still read by sighted visitors, so its
 // numbers need WCAG 1.4.3 AA (4.5:1) against their own background.
 const css = readFileSync(
@@ -10,36 +12,46 @@ const css = readFileSync(
 
 function block(selector: string) {
   const start = css.indexOf(`\n${selector} {`);
+
   if (start === -1) {
     throw new Error(`${selector} not found in globals.css`);
   }
+
   return css.slice(start, css.indexOf("\n}", start));
 }
 
 function declaration(body: string, property: string) {
-  const match = body.match(new RegExp(`\\n\\s*${property}:\\s*([^;]+);`));
+  const match = new RegExp(`\\n\\s*${property}:\\s*([^;]+);`).exec(body);
+
   if (!match?.[1]) {
     throw new Error(`${property} not declared`);
   }
+
   return match[1].trim();
 }
 
 function resolve(value: string, tokens: Record<string, string>): string {
-  const ref = value.match(/^var\((--[\w-]+)\)$/);
+  const ref = /^var\((--[\w-]+)\)$/.exec(value);
+
   if (!ref?.[1]) {
     return value;
   }
+
   const next = tokens[ref[1]];
+
   if (!next) {
     throw new Error(`${ref[1]} not defined`);
   }
+
   return resolve(next, tokens);
 }
 
 function tokensFor(theme: "light" | "dark") {
   const tokens: Record<string, string> = {};
+
   const bodies =
     theme === "light" ? [block(":root")] : [block(":root"), block(".dark")];
+
   for (const body of bodies) {
     for (const [, name, value] of body.matchAll(
       /\n\s*(--[\w-]+):\s*([^;]+);/g,
@@ -49,6 +61,7 @@ function tokensFor(theme: "light" | "dark") {
       }
     }
   }
+
   return tokens;
 }
 
@@ -56,28 +69,33 @@ type Rgb = [number, number, number];
 
 // OKLCH to linear sRGB, with Björn Ottosson's OKLab matrices.
 function linearRgb(oklch: string): Rgb {
-  const match = oklch.match(/^oklch\(([\d.]+) ([\d.]+) ([\d.]+)\)$/);
+  const match = /^oklch\(([\d.]+) ([\d.]+) ([\d.]+)\)$/.exec(oklch);
+
   if (!match) {
     throw new Error(`Not a plain oklch() colour: ${oklch}`);
   }
+
   const [l, c, h] = match.slice(1).map(Number) as Rgb;
   const a = c * Math.cos((h * Math.PI) / 180);
   const b = c * Math.sin((h * Math.PI) / 180);
-  const m = (l + 0.396_337_777_4 * a + 0.215_803_757_3 * b) ** 3;
-  const s = (l - 0.105_561_345_8 * a - 0.063_854_172_8 * b) ** 3;
-  const n = (l - 0.089_484_177_5 * a - 1.291_485_548 * b) ** 3;
+  const m = (l + 0.3963377774 * a + 0.2158037573 * b) ** 3;
+  const s = (l - 0.1055613458 * a - 0.0638541728 * b) ** 3;
+  const n = (l - 0.0894841775 * a - 1.291485548 * b) ** 3;
+
   const rgb: Rgb = [
-    4.076_741_662_1 * m - 3.307_711_591_3 * s + 0.230_969_929_2 * n,
-    -1.268_438_004_6 * m + 2.609_757_401_1 * s - 0.341_319_396_5 * n,
-    -0.004_196_086_3 * m - 0.703_418_614_7 * s + 1.707_614_701 * n,
+    4.0767416621 * m - 3.3077115913 * s + 0.2309699292 * n,
+    -1.2684380046 * m + 2.6097574011 * s - 0.3413193965 * n,
+    -0.0041960863 * m - 0.7034186147 * s + 1.707614701 * n,
   ];
+
   return rgb.map((x) => Math.min(1, Math.max(0, x))) as Rgb;
 }
 
 const encode = (x: number) =>
-  x <= 0.003_130_8 ? 12.92 * x : 1.055 * x ** (1 / 2.4) - 0.055;
+  x <= 0.0031308 ? 12.92 * x : 1.055 * x ** (1 / 2.4) - 0.055;
+
 const decode = (x: number) =>
-  x <= 0.040_45 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4;
+  x <= 0.04045 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4;
 
 // A colour mixed with `transparent` is that colour at partial alpha, which
 // the browser composites over the background in gamma-encoded sRGB.
@@ -86,14 +104,17 @@ function composite(
   background: Rgb,
   tokens: Record<string, string>,
 ) {
-  const mix = value.match(
-    /^color-mix\(in oklab, (.+) ([\d.]+)%, transparent\)$/,
+  const mix = /^color-mix\(in oklab, (.+) ([\d.]+)%, transparent\)$/.exec(
+    value,
   );
+
   if (!mix?.[1] || !mix[2]) {
     return linearRgb(resolve(value, tokens));
   }
+
   const alpha = Number(mix[2]) / 100;
   const color = linearRgb(resolve(mix[1], tokens));
+
   return color.map((x, i) =>
     decode(alpha * encode(x) + (1 - alpha) * encode(background[i] as number)),
   ) as Rgb;
@@ -105,6 +126,7 @@ function contrast(foreground: Rgb, background: Rgb) {
   const [high, low] = [luminance(foreground), luminance(background)].sort(
     (x, y) => y - x,
   ) as [number, number];
+
   return (high + 0.05) / (low + 0.05);
 }
 
@@ -113,10 +135,13 @@ test.each(["light", "dark"] as const)(
   (theme) => {
     const tokens = tokensFor(theme);
     const gutter = block(".rich-code-gutter");
+
     const background = linearRgb(
       resolve(declaration(gutter, "background-color"), tokens),
     );
+
     const color = composite(declaration(gutter, "color"), background, tokens);
+
     expect(contrast(color, background)).toBeGreaterThanOrEqual(4.5);
   },
 );

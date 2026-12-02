@@ -21,9 +21,11 @@ async function loadResolver(studioPath: string) {
     },
     resolve(route: string, path: string, params: Record<string, string> = {}) {
       const resolver = mainDocuments.find((r) => r.route === route);
+
       if (!resolver?.resolve) {
         throw new Error(`no resolver for ${route}`);
       }
+
       return resolver.resolve({
         origin: "http://localhost:3000",
         params,
@@ -61,6 +63,7 @@ describe("mainDocuments", () => {
     r.resolve("/*pathSegments", "/draft-page");
 
     r.selectDocument("/presentation/page/other-id");
+
     expect(r.resolve("/*pathSegments", "/draft-page")).toEqual({
       filter: PAGE_BY_SLUG,
       params: { slug: "/draft-page" },
@@ -71,6 +74,7 @@ describe("mainDocuments", () => {
     "resolves at once when opened without a document id (%s)",
     async (studioPath) => {
       const r = await loadResolver(studioPath);
+
       expect(r.resolve("/", "/")).toEqual({
         filter: `_type == "homePage" && _id == "homePage"`,
         params: undefined,
@@ -84,6 +88,7 @@ describe("mainDocuments", () => {
     ["/blog/:slug", "/blog/hello", { slug: "hello" }, "/blog/hello"],
   ])("route %s at %s looks up slug %s", async (route, path, params, slug) => {
     const r = await loadResolver("/presentation");
+
     expect(r.resolve(route, path, params)?.params).toEqual({ slug });
   });
 });

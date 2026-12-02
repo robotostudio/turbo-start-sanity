@@ -30,5 +30,6 @@ export function pickMediaType(
   if (HERO_MEDIA_TYPES.includes(explicit as HeroMediaType)) {
     return explicit as HeroMediaType;
   }
+
   return hasMux ? "mux" : "sanity";
 }

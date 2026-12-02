@@ -35,6 +35,7 @@ const hiddenTemplateIds = new Set([
 // queries pin that id. A copy would never be read, and a delete or unpublish
 // blanks every page that reads it, so those actions are hidden on singletons.
 const singletonTypeSet = new Set<string>(singletonTypes);
+
 const singletonBlockedActions = new Set<string>([
   "duplicate",
   "delete",
@@ -96,6 +97,7 @@ export default defineConfig({
       if (!singletonTypeSet.has(schemaType)) {
         return prev;
       }
+
       return prev.filter(
         ({ action }) => !(action && singletonBlockedActions.has(action)),
       );

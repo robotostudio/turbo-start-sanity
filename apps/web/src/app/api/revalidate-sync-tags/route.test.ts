@@ -2,16 +2,18 @@ import { NextRequest } from "next/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const env: { SANITY_REVALIDATE_SECRET?: string } = {};
+
 const revalidateTag = vi.fn();
 
 vi.mock("@workspace/env/server", () => ({ env }));
+
 vi.mock("next/cache", () => ({ revalidateTag }));
 
 const { POST } = await import("./route");
 
 const SECRET = "s3cret-value";
 
-function post(body: unknown, authorization?: string) {
+async function post(body: unknown, authorization?: string) {
   return POST(
     new NextRequest("http://localhost:3000/api/revalidate-sync-tags", {
       method: "POST",
@@ -21,7 +23,7 @@ function post(body: unknown, authorization?: string) {
   );
 }
 
-describe("POST /api/revalidate-sync-tags", () => {
+describe("pOST /api/revalidate-sync-tags", () => {
   beforeEach(() => {
     env.SANITY_REVALIDATE_SECRET = SECRET;
     revalidateTag.mockReset();
@@ -29,8 +31,9 @@ describe("POST /api/revalidate-sync-tags", () => {
 
   it("revalidates each sync tag under the sanity: prefix with no stale window", async () => {
     const res = await post({ syncTags: ["a1", "b2"] }, `Bearer ${SECRET}`);
+
     expect(res.status).toBe(200);
-    expect(await res.json()).toEqual({
+    await expect(res.json()).resolves.toEqual({
       revalidated: true,
       syncTags: ["a1", "b2"],
     });
@@ -53,6 +56,7 @@ describe("POST /api/revalidate-sync-tags", () => {
     ["an empty authorization header", ""],
   ])("rejects %s with 401", async (_case, authorization) => {
     const res = await post({ syncTags: ["a1"] }, authorization);
+
     expect(res.status).toBe(401);
     expect(revalidateTag).not.toHaveBeenCalled();
   });
@@ -60,6 +64,7 @@ describe("POST /api/revalidate-sync-tags", () => {
   it("fails closed when the secret is not configured", async () => {
     env.SANITY_REVALIDATE_SECRET = undefined;
     const res = await post({ syncTags: ["a1"] }, "Bearer anything");
+
     expect(res.status).toBe(401);
     expect(revalidateTag).not.toHaveBeenCalled();
   });
@@ -74,6 +79,7 @@ describe("POST /api/revalidate-sync-tags", () => {
     ["more than 1000 tags", { syncTags: Array.from({ length: 1001 }, String) }],
   ])("rejects %s with 400", async (_case, body) => {
     const res = await post(body, `Bearer ${SECRET}`);
+
     expect(res.status).toBe(400);
     expect(revalidateTag).not.toHaveBeenCalled();
   });
@@ -81,6 +87,7 @@ describe("POST /api/revalidate-sync-tags", () => {
   it("accepts exactly 1000 tags", async () => {
     const syncTags = Array.from({ length: 1000 }, String);
     const res = await post({ syncTags }, `Bearer ${SECRET}`);
+
     expect(res.status).toBe(200);
     expect(revalidateTag).toHaveBeenCalledTimes(1000);
   });

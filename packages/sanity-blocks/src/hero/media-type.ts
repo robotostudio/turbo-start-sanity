@@ -1,7 +1,9 @@
 import { stegaClean } from "next-sanity";
 
-import { type MuxVideoData, muxPlaybackId } from "../internal/mux";
-import { type HeroMediaType, pickMediaType } from "./pick-media-type";
+import { muxPlaybackId } from "../internal/mux";
+import type { MuxVideoData } from "../internal/mux";
+import { pickMediaType } from "./pick-media-type";
+import type { HeroMediaType } from "./pick-media-type";
 
 export type { HeroMediaType } from "./pick-media-type";
 

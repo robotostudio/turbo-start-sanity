@@ -20,6 +20,7 @@ function item(
 function layout(html: string) {
   const order: string[] = [];
   let inCard = false;
+
   for (const [token, name] of html.matchAll(
     /<article|alt="(.+?) website screenshot"/g,
   )) {
@@ -30,6 +31,7 @@ function layout(html: string) {
       inCard = false;
     }
   }
+
   return order;
 }
 
