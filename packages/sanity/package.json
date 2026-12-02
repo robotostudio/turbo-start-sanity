@@ -4,9 +4,6 @@
   "type": "module",
   "private": true,
   "scripts": {
-    "lint": "biome lint .",
-    "format": "biome format --write .",
-    "format:check": "biome format .",
     "check-types": "tsc --noEmit"
   },
   "dependencies": {

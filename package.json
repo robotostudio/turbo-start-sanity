@@ -2,6 +2,7 @@
   "name": "turbo-start-sanity",
   "version": "1.0.0",
   "private": true,
+  "type": "module",
   "description": "Open-source Sanity + Next.js starter: a pnpm/Turborepo monorepo with a Next.js 16 frontend, a Sanity Studio 6 workspace, a shared page-builder block library, and Visual Editing wired end to end.",
   "keywords": [
     "sanity",
@@ -32,17 +33,20 @@
     "dev": "turbo run dev",
     "dev:studio": "turbo run dev --filter=studio",
     "dev:web": "turbo run dev --filter=web",
-    "lint": "turbo run lint",
-    "format": "turbo run format",
-    "format:check": "turbo run format:check",
+    "lint": "oxlint",
+    "format": "oxfmt",
+    "format:check": "oxfmt --check",
     "check-types": "turbo run check-types",
     "type": "turbo run type",
     "test": "turbo run test",
     "test:e2e": "turbo run test:e2e"
   },
   "devDependencies": {
-    "@biomejs/biome": "2.6.8",
+    "@robotostudio/oxc-config": "^0.1.0",
     "@workspace/typescript-config": "workspace:*",
+    "oxfmt": "^0.81.0",
+    "oxlint": "^1.96.0",
+    "oxlint-tsgolint": "^7.0.2009",
     "turbo": "^2.11.11",
     "typescript": "catalog:"
   },
