@@ -1,8 +1,8 @@
 import {
-  SanityImage,
   resolveAssetId,
   svgUrlFromAssetId,
-} from "@workspace/sanity-blocks/internal/sanity-image";
+} from "@workspace/sanity-blocks/internal/asset-id";
+import { SanityImage } from "@workspace/sanity-blocks/internal/sanity-image";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { expect, test } from "vitest";

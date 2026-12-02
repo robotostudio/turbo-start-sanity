@@ -2,9 +2,10 @@ import { cn } from "@workspace/tailwind-config/utils";
 import Link from "next/link";
 import type { CSSProperties, JSX } from "react";
 
+import { resolveAssetId } from "./asset-id";
 import { sanitizeHref } from "./safe-href";
 import type { SanityImageData } from "./sanity-image";
-import { resolveAssetId, SanityImage } from "./sanity-image";
+import { SanityImage } from "./sanity-image";
 
 export interface LogoLinkCellProps {
   image?: SanityImageData | null;

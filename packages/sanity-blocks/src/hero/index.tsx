@@ -1,13 +1,11 @@
+import { getImageDimensions } from "@workspace/sanity-blocks/internal/asset-id";
 import { BlockEyebrow } from "@workspace/sanity-blocks/internal/block-eyebrow";
 import type { RichTextValue } from "@workspace/sanity-blocks/internal/rich-text";
 import { RichText } from "@workspace/sanity-blocks/internal/rich-text";
 import type { ButtonProps } from "@workspace/sanity-blocks/internal/sanity-buttons";
 import { SanityButtons } from "@workspace/sanity-blocks/internal/sanity-buttons";
 import type { SanityImageData } from "@workspace/sanity-blocks/internal/sanity-image";
-import {
-  getImageDimensions,
-  SanityImage,
-} from "@workspace/sanity-blocks/internal/sanity-image";
+import { SanityImage } from "@workspace/sanity-blocks/internal/sanity-image";
 import { cn } from "@workspace/tailwind-config/utils";
 import type { JSX } from "react";
 import { Suspense } from "react";

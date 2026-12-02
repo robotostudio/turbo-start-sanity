@@ -1,4 +1,4 @@
-import { resolveAssetId } from "@workspace/sanity-blocks/internal/sanity-image";
+import { resolveAssetId } from "@workspace/sanity-blocks/internal/asset-id";
 import type { SanityImageData } from "@workspace/sanity-blocks/internal/sanity-image";
 import { cn } from "@workspace/tailwind-config/utils";
 import type { JSX } from "react";

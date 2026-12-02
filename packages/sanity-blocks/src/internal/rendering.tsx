@@ -1,4 +1,3 @@
-import { TriangleAlert } from "lucide-react";
 import { createElement } from "react";
 import type { ReactNode, JSX } from "react";
 
@@ -42,7 +41,6 @@ export interface PortableTextBlock {
 
 export type PortableTextValue = PortableTextBlock[] | null | undefined;
 
-// oxlint-disable-next-line react/only-export-components -- rendering.test.tsx imports it from this module (package export ./internal/rendering); a move breaks that import.
 export const getHref = (url?: CustomUrlValue | null): string | undefined => {
   if (!url) {
     return undefined;
@@ -63,7 +61,6 @@ export const getHref = (url?: CustomUrlValue | null): string | undefined => {
   return isSafeHref(external) ? external : undefined;
 };
 
-// oxlint-disable-next-line react/only-export-components -- rendering.test.tsx imports it from this module (package export ./internal/rendering); a move breaks that import.
 export const portableTextToPlainText = (value?: PortableTextValue): string =>
   (value ?? [])
     .map((block) => {
@@ -81,7 +78,6 @@ export const portableTextToPlainText = (value?: PortableTextValue): string =>
     .filter(Boolean)
     .join(" ");
 
-// oxlint-disable-next-line react/only-export-components -- rendering.test.tsx imports it from this module (package export ./internal/rendering); a move breaks that import.
 export const renderPortableText = (
   value?: PortableTextValue,
 ): (JSX.Element | null)[] =>
@@ -110,7 +106,6 @@ export const renderPortableText = (
     return createElement(tag, { key }, text);
   });
 
-// oxlint-disable-next-line react/only-export-components -- rendering.test.tsx imports it from this module (package export ./internal/rendering); a move breaks that import.
 export const renderButtons = (
   buttons?: ButtonValue[] | null,
 ): JSX.Element | null => {
@@ -149,15 +144,6 @@ export const renderButtons = (
   );
 };
 
-export function IconBadge({ name }: { name?: string | null }): JSX.Element {
-  if (!name) {
-    return <TriangleAlert size={16} />;
-  }
-
-  return <span>{name}</span>;
-}
-
-// oxlint-disable-next-line react/only-export-components -- rendering.test.tsx imports it from this module (package export ./internal/rendering); a move breaks that import.
 export const renderOptionalHeading = (
   content: string | null | undefined,
   tag: "h2" | "h3" | "p",

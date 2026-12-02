@@ -1,10 +1,8 @@
+import { resolveAssetId } from "@workspace/sanity-blocks/internal/asset-id";
 import type { ButtonProps } from "@workspace/sanity-blocks/internal/sanity-buttons";
 import { SanityButtons } from "@workspace/sanity-blocks/internal/sanity-buttons";
 import type { SanityImageData } from "@workspace/sanity-blocks/internal/sanity-image";
-import {
-  resolveAssetId,
-  SanityImage,
-} from "@workspace/sanity-blocks/internal/sanity-image";
+import { SanityImage } from "@workspace/sanity-blocks/internal/sanity-image";
 import type { JSX } from "react";
 
 export interface HeroSplitProps {

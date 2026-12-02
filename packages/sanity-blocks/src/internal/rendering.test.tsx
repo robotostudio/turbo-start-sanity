@@ -1,6 +1,6 @@
+import { IconBadge } from "@workspace/sanity-blocks/internal/icon-badge";
 import {
   getHref,
-  IconBadge,
   portableTextToPlainText,
   renderButtons,
   renderOptionalHeading,
