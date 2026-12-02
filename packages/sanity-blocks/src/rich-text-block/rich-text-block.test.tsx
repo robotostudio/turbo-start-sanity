@@ -47,3 +47,44 @@ test("RichTextBlock lets long links, inline code and text wrap", () => {
   expect(html).toMatch(/<code [^>]*class="[^"]*\[overflow-wrap:anywhere\]/);
   expect(html).not.toMatch(/<code [^>]*whitespace-nowrap/);
 });
+
+test("RichTextBlock keeps words whole in table cells so the table scrolls", () => {
+  const html = renderToStaticMarkup(
+    <RichTextBlock
+      richText={[
+        {
+          _type: "table",
+          _key: "table-1",
+          rows: [
+            {
+              _key: "r1",
+              cells: [
+                {
+                  _key: "c1",
+                  value: [
+                    {
+                      _type: "block",
+                      _key: "b1",
+                      children: [
+                        {
+                          _type: "span",
+                          _key: "s1",
+                          marks: ["code"],
+                          text: "useEffect",
+                        },
+                      ],
+                    },
+                  ],
+                },
+              ],
+            },
+          ],
+        },
+      ]}
+    />
+  );
+
+  expect(html).toMatch(
+    /<table [^>]*class="[^"]*\[&amp;_code\]:\[overflow-wrap:normal\]/
+  );
+});
