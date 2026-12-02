@@ -1,29 +1,44 @@
 import { NextRequest } from "next/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const env: { SANITY_REVALIDATE_SECRET?: string } = {};
+/** The env key the route reads; each test sets or clears it. */
+interface RevalidateEnv {
+  SANITY_REVALIDATE_SECRET?: string;
+}
 
-const revalidateTag = vi.fn();
+const env: RevalidateEnv = {};
 
+const revalidateTag =
+  vi.fn<(tag: string, profile: string | { expire?: number }) => undefined>();
+
+// oxlint-disable-next-line roboto/no-module-mocking, vitest/prefer-import-in-mock -- the route reads @workspace/env/server directly; a one-key env fails the typed form
 vi.mock("@workspace/env/server", () => ({ env }));
 
-vi.mock("next/cache", () => ({ revalidateTag }));
+// oxlint-disable-next-line roboto/no-module-mocking -- the route imports next/cache directly; no seam to inject
+vi.mock(import("next/cache"), () => ({ revalidateTag }));
 
 const { POST } = await import("./route");
 
 const SECRET = "s3cret-value";
 
-async function post(body: unknown, authorization?: string) {
+/** A raw request body, or a JSON one the test serializes. */
+type RevalidateBody =
+  | string
+  | null
+  | { syncTags?: string | (string | number)[] };
+
+async function post(body: RevalidateBody, authorization?: string) {
   return POST(
     new NextRequest("http://localhost:3000/api/revalidate-sync-tags", {
       method: "POST",
+      // oxlint-disable-next-line roboto/no-long-missing-check -- "" is a real case: it sends an empty Authorization header, unlike no header at all
       headers: authorization === undefined ? undefined : { authorization },
       body: typeof body === "string" ? body : JSON.stringify(body),
     }),
   );
 }
 
-describe("pOST /api/revalidate-sync-tags", () => {
+describe("the /api/revalidate-sync-tags POST handler", () => {
   beforeEach(() => {
     env.SANITY_REVALIDATE_SECRET = SECRET;
     revalidateTag.mockReset();
@@ -33,11 +48,11 @@ describe("pOST /api/revalidate-sync-tags", () => {
     const res = await post({ syncTags: ["a1", "b2"] }, `Bearer ${SECRET}`);
 
     expect(res.status).toBe(200);
-    await expect(res.json()).resolves.toEqual({
+    await expect(res.json()).resolves.toStrictEqual({
       revalidated: true,
       syncTags: ["a1", "b2"],
     });
-    expect(revalidateTag.mock.calls).toEqual([
+    expect(revalidateTag.mock.calls).toStrictEqual([
       ["sanity:a1", { expire: 0 }],
       ["sanity:b2", { expire: 0 }],
     ]);

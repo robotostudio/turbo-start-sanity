@@ -14,7 +14,7 @@ const DISPATCHERS = {
   ),
 };
 
-const COMMENTS = /\/\*[\s\S]*?\*\/|\/\/.*$/gm;
+const COMMENTS = /\/\*[\s\S]*?\*\/|\/\/.*$/gmu;
 
 /** The `case "x":` labels of the switch inside `function <name>`, comments
  * ignored, so a case elsewhere in the file or commented out doesn't count. */
@@ -35,18 +35,20 @@ function casesIn(source: string, functionName: string) {
 
   do {
     if (code[close] === "{") {
-      depth++;
+      depth += 1;
     }
+
     if (code[close] === "}") {
-      depth--;
+      depth -= 1;
     }
-    close++;
+
+    close += 1;
   } while (depth > 0 && close < code.length);
 
   const body = code.slice(open, close);
 
   return new Set(
-    Array.from(body.matchAll(/case "(\w+)":/g), (match) => match[1]),
+    Array.from(body.matchAll(/case "(\w+)":/gu), (match) => match[1]),
   );
 }
 
@@ -69,7 +71,7 @@ describe("page builder block registry", () => {
       }
       const later = { case: 'case "afterSwitch":' };`;
 
-    expect([...casesIn(source, "dispatch")]).toEqual(["live"]);
+    expect([...casesIn(source, "dispatch")]).toStrictEqual(["live"]);
   });
 
   it("refuses a function whose own body has no switch", () => {
@@ -87,7 +89,9 @@ describe("page builder block registry", () => {
     (name, file) => {
       const cases = casesIn(readFileSync(file, "utf8"), name);
 
-      expect(blockNames.filter((name) => !cases.has(name))).toEqual([]);
+      expect(
+        blockNames.filter((blockName) => !cases.has(blockName)),
+      ).toStrictEqual([]);
     },
   );
 });

@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const env: Record<string, string | undefined> = {};
 
+// oxlint-disable-next-line roboto/no-module-mocking, vitest/prefer-import-in-mock -- utils.ts reads @workspace/env/client directly; a mutable partial env fails the typed form
 vi.mock("@workspace/env/client", () => ({ env }));
 
 const { getBaseUrl, parseBlogPageParam } = await import("./utils");
@@ -9,7 +10,7 @@ const { getBaseUrl, parseBlogPageParam } = await import("./utils");
 describe("getBaseUrl", () => {
   beforeEach(() => {
     for (const key of Object.keys(env)) {
-      delete env[key];
+      Reflect.deleteProperty(env, key);
     }
 
     env.NEXT_PUBLIC_VERCEL_ENV = "development";
