@@ -20,6 +20,7 @@ import {
   BreadcrumbsJsonLd,
 } from "@/components/breadcrumbs";
 import { PageBuilderJsonLd } from "@/components/page-builder-json-ld";
+import { PageHeading } from "@/components/page-heading";
 import { PageBuilder } from "@/components/pagebuilder";
 import { seoFromDocument } from "@/lib/seo";
 import { PLACEHOLDER_SLUG } from "@/utils";
@@ -176,6 +177,7 @@ function SlugPageContent({
         <Breadcrumbs crumbs={crumbs} />
       )}
       <main className={hasLeadingHero ? "-mt-16" : undefined}>
+        <PageHeading pageBuilder={pageBuilder} title={title} />
         <PageBuilder id={_id} pageBuilder={pageBuilder} type={_type} />
       </main>
     </>
