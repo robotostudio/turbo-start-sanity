@@ -1,18 +1,35 @@
 import { heroVideoField } from "@workspace/sanity-blocks/hero/hero.schema";
+import type { HeroVariantValue } from "@workspace/sanity-blocks/hero/hero.schema";
 import { mediaTypeOf } from "@workspace/sanity-blocks/hero/media-type";
-import { describe, test, expect } from "vitest";
+import { describe, expect, it } from "vitest";
 
-interface FieldLike {
-  name: string;
-  hidden?: (context: { parent?: unknown }) => boolean;
-  validation?: (rule: unknown) => unknown;
+/** The Rule methods the hero's validation calls. */
+interface StubRule {
+  required: () => StubRule;
+  custom: (check: (value?: HeroVariantValue) => true | string) => StubRule;
+  warning: () => StubRule;
 }
 
-const variantField = (heroVideoField as unknown as { fields: FieldLike[] })
-  .fields[0] as unknown as {
+/** The parts of a schema field this test calls. */
+interface FieldLike {
+  name: string;
+  hidden?: (context: { parent?: HeroVariantValue }) => boolean;
+  validation?: (rule: StubRule) => StubRule;
+}
+
+interface VariantField {
   fields: FieldLike[];
-  validation: FieldLike["validation"];
-};
+  validation?: FieldLike["validation"];
+}
+
+/** What a `validation` callback did to the stub Rule. */
+interface ValidationSeen {
+  required: boolean;
+  result: true | string;
+}
+
+// oxlint-disable-next-line typescript/no-unsafe-type-assertion, roboto/no-chained-type-assertions -- SAFETY: the first field is the light variant object, and its callbacks read only what FieldLike and StubRule name; Sanity's Rule type has no stub.
+const variantField = heroVideoField.fields[0] as unknown as VariantField;
 
 const fieldsOf = variantField.fields;
 
@@ -29,17 +46,17 @@ const field = (name: string) => {
 /** Runs a `validation` callback against a stub Rule and returns what it saw. */
 function runValidation(
   validation: FieldLike["validation"],
-  value: unknown,
-): { required: boolean; result: unknown } {
-  const seen = { required: false, result: true as unknown };
+  value?: HeroVariantValue,
+): ValidationSeen {
+  const seen: ValidationSeen = { required: false, result: true };
 
-  const rule = {
+  const rule: StubRule = {
     required: () => {
       seen.required = true;
 
       return rule;
     },
-    custom: (check: (v: unknown) => unknown) => {
+    custom: (check) => {
       seen.result = check(value);
 
       return rule;
@@ -54,11 +71,13 @@ function runValidation(
 
 // What the Studio holds: a raw reference, never the resolved playback id.
 const STUDIO_MUX = {
-  _type: "mux.video",
   asset: { _type: "reference", _ref: "mux-asset-1" },
 };
 
-const STUDIO_FILE = { _type: "file", asset: { _ref: "file-webm-1" } };
+const STUDIO_FILE = {
+  _type: "file",
+  asset: { _type: "reference", _ref: "file-webm-1" },
+};
 
 // What the renderer reads after `muxVideoFields` resolves the same reference.
 const RENDERED_MUX = {
@@ -79,9 +98,9 @@ const CASES = [
 // from what is there", so the Studio must show the set the site renders, and
 // must not flag the variant as a mistake or block publishing.
 describe.each(CASES)("blank mediaType, $name", ({ hasMux, hasFiles }) => {
-  const studio = {
-    ...(hasMux ? { mux: STUDIO_MUX } : {}),
-    ...(hasFiles ? { webm: STUDIO_FILE, hevc: STUDIO_FILE } : {}),
+  const studio: HeroVariantValue = {
+    ...(hasMux && { mux: STUDIO_MUX }),
+    ...(hasFiles && { webm: STUDIO_FILE, hevc: STUDIO_FILE }),
   };
 
   const rendered = mediaTypeOf(hasMux ? { mux: RENDERED_MUX } : {});
@@ -97,9 +116,7 @@ describe.each(CASES)("blank mediaType, $name", ({ hasMux, hasFiles }) => {
 
   it("the variant passes validation", () => {
     expect(runValidation(variantField.validation, studio).result).toBe(true);
-    expect(
-      runValidation(field("mediaType").validation, undefined).required,
-    ).toBe(false);
+    expect(runValidation(field("mediaType").validation).required).toBe(false);
   });
 });
 
@@ -107,18 +124,22 @@ describe.each(CASES)("blank mediaType, $name", ({ hasMux, hasFiles }) => {
 // one mistake the variant check flags.
 describe("explicit mediaType", () => {
   it("mux with only uploaded files warns to set Mux content", () => {
-    const studio = { mediaType: "mux", webm: STUDIO_FILE, hevc: STUDIO_FILE };
+    const studio: HeroVariantValue = {
+      mediaType: "mux",
+      webm: STUDIO_FILE,
+      hevc: STUDIO_FILE,
+    };
 
     expect(runValidation(variantField.validation, studio).result).toMatch(
-      /^Set to Mux/,
+      /^Set to Mux/u,
     );
   });
 
   it("sanity with only a Mux video warns to set Sanity content", () => {
-    const studio = { mediaType: "sanity", mux: STUDIO_MUX };
+    const studio: HeroVariantValue = { mediaType: "sanity", mux: STUDIO_MUX };
 
     expect(runValidation(variantField.validation, studio).result).toMatch(
-      /^Set to Sanity/,
+      /^Set to Sanity/u,
     );
   });
 });

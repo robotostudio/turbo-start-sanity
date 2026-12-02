@@ -24,12 +24,11 @@ export type HeroMediaType = (typeof HERO_MEDIA_TYPES)[number];
  * playback id, the Studio only the asset reference.
  */
 export function pickMediaType(
-  explicit: unknown,
+  explicit: string | null | undefined,
   hasMux: boolean,
 ): HeroMediaType {
-  if (HERO_MEDIA_TYPES.includes(explicit as HeroMediaType)) {
-    return explicit as HeroMediaType;
-  }
-
-  return hasMux ? "mux" : "sanity";
+  return (
+    HERO_MEDIA_TYPES.find((type) => type === explicit) ||
+    (hasMux ? "mux" : "sanity")
+  );
 }
