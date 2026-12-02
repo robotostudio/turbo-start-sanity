@@ -62,9 +62,8 @@ export default defineConfig({
       rules: { "roboto/require-cache-life": "off" },
     },
     {
-      // The page builder's registries import every block by design: each new
-      // block adds one more import (CLAUDE.md, "To add a new page builder
-      // block").
+      // Registry: one import per block. Each new block adds one more import
+      // (CLAUDE.md, "To add a new page builder block").
       files: [
         "apps/web/src/components/pagebuilder.tsx",
         "packages/sanity-blocks/src/internal/page-builder-to-markdown.ts",
@@ -72,59 +71,6 @@ export default defineConfig({
         "packages/sanity/src/query.ts",
       ],
       rules: { "import/max-dependencies": "off" },
-    },
-    {
-      // Old code over the size limits when this config came in. Splitting it
-      // is a refactor, left to a cleanup job: remove a file from this list
-      // once it fits. The limits stay errors for every other file.
-      files: [
-        "apps/studio/components/nested-pages-structure.ts",
-        "apps/studio/components/slug-field-component.tsx",
-        "apps/studio/functions/auto-redirect/index.ts",
-        "apps/studio/sanity.config.ts",
-        "apps/studio/structure.ts",
-        "apps/studio/utils/slug-validation.ts",
-        String.raw`apps/web/src/app/\[...slug\]/page.tsx`,
-        "apps/web/src/app/api/ask/route.ts",
-        "apps/web/src/app/api/markdown/route.ts",
-        String.raw`apps/web/src/app/blog/\[slug\]/page.tsx`,
-        "apps/web/src/app/blog/page.tsx",
-        "apps/web/src/app/layout.tsx",
-        "apps/web/src/app/llms.txt/route.ts",
-        "apps/web/src/components/blog-page-content.tsx",
-        "apps/web/src/components/blog-pagination.tsx",
-        "apps/web/src/components/blog-search-layout.tsx",
-        "apps/web/src/components/blog-search.tsx",
-        "apps/web/src/components/breadcrumbs.tsx",
-        "apps/web/src/components/copy-markdown-button.tsx",
-        "apps/web/src/components/elements/table-of-content.tsx",
-        "apps/web/src/components/footer-theme-toggle.tsx",
-        "apps/web/src/components/footer.tsx",
-        "apps/web/src/components/inline-text.tsx",
-        "apps/web/src/components/json-ld.tsx",
-        "apps/web/src/components/logo.tsx",
-        "apps/web/src/components/mobile-menu.tsx",
-        "apps/web/src/components/navbar.tsx",
-        "apps/web/src/components/sticky-footer.tsx",
-        "apps/web/src/lib/seo.ts",
-        "packages/sanity-blocks/src/cta/index.tsx",
-        "packages/sanity-blocks/src/faq-accordion/index.tsx",
-        "packages/sanity-blocks/src/hero/hero-video.tsx",
-        "packages/sanity-blocks/src/hero/hero.schema.ts",
-        "packages/sanity-blocks/src/hero/index.tsx",
-        "packages/sanity-blocks/src/internal/mux-video.tsx",
-        "packages/sanity-blocks/src/internal/rich-text.tsx",
-        "packages/sanity-blocks/src/logo-cloud/index.tsx",
-        "packages/sanity-blocks/src/showcase-grid/index.tsx",
-        "packages/sanity-blocks/src/social-grid/index.tsx",
-        "packages/sanity-blocks/src/subscribe-newsletter/index.tsx",
-        "packages/sanity/src/query.ts",
-      ],
-      rules: {
-        "eslint/max-lines": "off",
-        "eslint/max-lines-per-function": "off",
-        "import/max-dependencies": "off",
-      },
     },
     {
       // Playwright specs, not Vitest: each step waits for the one browser
