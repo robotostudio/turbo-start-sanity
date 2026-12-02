@@ -60,6 +60,7 @@ describe("SOURCE_TAKEN_QUERY", () => {
       status: "inactive",
       source: { current: "/archived" },
     },
+    { _id: "me", _type: "redirect", source: { current: "/mine" } },
     { _id: "drafts.me", _type: "redirect", source: { current: "/mine" } },
     { _id: "versions.r1.me", _type: "redirect", source: { current: "/mine" } },
     { _id: "page", _type: "page", source: { current: "/elsewhere" } },
@@ -81,7 +82,7 @@ describe("SOURCE_TAKEN_QUERY", () => {
     expect(await countTaken("/archived")).toBe(1);
   });
 
-  it("ignores this redirect's own draft and release copies", async () => {
+  it("ignores this redirect's own published, draft and release copies", async () => {
     expect(await countTaken("/mine")).toBe(0);
   });
 
