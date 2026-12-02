@@ -8,6 +8,7 @@ import type { JSX } from "react";
 import type {
   Article,
   Organization,
+  Person,
   Thing,
   WebSite,
   WithContext,
@@ -65,6 +66,36 @@ interface ArticleJsonLdProps {
   settings?: QuerySettingsDataResult;
 }
 
+function articleAuthor(
+  author: NonNullable<NonNullable<QueryBlogSlugPageDataResult>["authors"]>,
+  baseUrl: string,
+): Person {
+  return {
+    "@type": "Person",
+    name: author.name,
+    url: baseUrl,
+    image: author.image
+      ? {
+          "@type": "ImageObject",
+          url: buildSafeImageUrl(author.image),
+        }
+      : undefined,
+  };
+}
+
+function articlePublisher(settings?: QuerySettingsDataResult): Organization {
+  return {
+    "@type": "Organization",
+    name: settings?.siteTitle || "Turbo Start Sanity",
+    logo: settings?.logo
+      ? {
+          "@type": "ImageObject",
+          url: settings.logo,
+        }
+      : undefined,
+  };
+}
+
 export function ArticleJsonLd({
   article: rawArticle,
   settings,
@@ -86,30 +117,9 @@ export function ArticleJsonLd({
     description: article.description || undefined,
     image: imageUrl ? [imageUrl] : undefined,
     author: article.authors
-      ? [
-          {
-            "@type": "Person",
-            name: article.authors.name,
-            url: baseUrl,
-            image: article.authors.image
-              ? {
-                  "@type": "ImageObject",
-                  url: buildSafeImageUrl(article.authors.image),
-                }
-              : undefined,
-          },
-        ]
+      ? [articleAuthor(article.authors, baseUrl)]
       : undefined,
-    publisher: {
-      "@type": "Organization",
-      name: settings?.siteTitle || "Turbo Start Sanity",
-      logo: settings?.logo
-        ? {
-            "@type": "ImageObject",
-            url: settings.logo,
-          }
-        : undefined,
-    },
+    publisher: articlePublisher(settings),
     // Sanity sets `_createdAt` and `_updatedAt` on every document.
     datePublished: new Date(
       article.publishedAt || article._createdAt,
