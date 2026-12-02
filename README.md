@@ -82,7 +82,8 @@ create API tokens or CORS origins, and the web app will not boot without them.
 3. Under **API > Tokens**, create a token with the **Viewer** role. This is your
    `SANITY_API_READ_TOKEN`, used for drafts, live preview, and Visual Editing.
 4. Optional: create a second token with the **Editor** role for
-   `SANITY_API_WRITE_TOKEN`. Only the Presentation e2e suite needs it.
+   `SANITY_API_WRITE_TOKEN`. Only the Presentation e2e suite and the
+   `generate-thumbnails-agentic` skill's placeholder upload need it.
 5. Under **API > CORS origins**, add `http://localhost:3000` with
    **Allow credentials** enabled.
 
@@ -106,7 +107,7 @@ a required value is missing:
 | `NEXT_PUBLIC_SANITY_STUDIO_URL` | yes | `http://localhost:3333` locally |
 | `NEXT_PUBLIC_SITE_URL` | off Vercel | Public origin for canonicals, OG urls, sitemap and JSON-LD, e.g. `https://example.com`. Unset off Vercel, they all point at localhost |
 | `SANITY_API_READ_TOKEN` | yes | Viewer token — drafts, live preview, Visual Editing |
-| `SANITY_API_WRITE_TOKEN` | no | Editor token. Only the Presentation e2e suite reads it |
+| `SANITY_API_WRITE_TOKEN` | no | Editor token. Read only by the Presentation e2e suite and the `generate-thumbnails-agentic` skill's placeholder upload, never by the site |
 | `SANITY_REVALIDATE_SECRET` | no | Shared secret for the `/api/revalidate-sync-tags` webhook. The route rejects all requests while unset |
 
 `apps/studio/.env` — read via plain `process.env`, no schema validation:
