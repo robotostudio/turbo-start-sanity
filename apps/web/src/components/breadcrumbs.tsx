@@ -1,7 +1,6 @@
 import { cn } from "@workspace/tailwind-config/utils";
 import Link from "next/link";
 import type { JSX } from "react";
-import { Fragment } from "react";
 
 import { CopyMarkdownButton } from "@/components/copy-markdown-button";
 import { JsonLdScript } from "@/components/json-ld";
@@ -47,6 +46,35 @@ export function BreadcrumbsJsonLd({
 const CRUMB_LINK_CLASS =
   "focus-ring inline-flex min-h-10 items-center hover:text-foreground motion-safe:transition-colors motion-safe:duration-150 motion-safe:ease-out";
 
+/** One crumb, after a `/` separator unless it is the first. */
+function CrumbItem({
+  crumb,
+  isCurrent,
+  isFirst,
+}: Readonly<{ crumb: Crumb; isCurrent: boolean; isFirst: boolean }>) {
+  return (
+    <>
+      {isFirst ? null : (
+        <li aria-hidden="true" className="shrink-0 select-none">
+          /
+        </li>
+      )}
+      <li
+        aria-current={isCurrent ? "page" : undefined}
+        className={isCurrent ? "min-w-0 truncate" : "shrink-0"}
+      >
+        {isCurrent || !crumb.href ? (
+          crumb.label
+        ) : (
+          <Link className={CRUMB_LINK_CLASS} href={crumb.href}>
+            {crumb.label}
+          </Link>
+        )}
+      </li>
+    </>
+  );
+}
+
 export function Breadcrumbs({
   crumbs,
   className,
@@ -72,31 +100,14 @@ export function Breadcrumbs({
         <div className="container flex min-h-13 items-center gap-2.5 pt-6 pb-2">
           <nav aria-label="Breadcrumb" className="min-w-0 flex-1">
             <ol className="flex min-w-0 items-center gap-1.5 font-mono text-sm leading-5 font-light tracking-[0.24px] text-muted-foreground uppercase">
-              {trail.map((crumb, index) => {
-                const isCurrent = index === trail.length - 1;
-
-                return (
-                  <Fragment key={crumb.href ?? crumb.label}>
-                    {index > 0 ? (
-                      <li aria-hidden="true" className="shrink-0 select-none">
-                        /
-                      </li>
-                    ) : null}
-                    <li
-                      aria-current={isCurrent ? "page" : undefined}
-                      className={isCurrent ? "min-w-0 truncate" : "shrink-0"}
-                    >
-                      {isCurrent || !crumb.href ? (
-                        crumb.label
-                      ) : (
-                        <Link className={CRUMB_LINK_CLASS} href={crumb.href}>
-                          {crumb.label}
-                        </Link>
-                      )}
-                    </li>
-                  </Fragment>
-                );
-              })}
+              {trail.map((crumb, index) => (
+                <CrumbItem
+                  crumb={crumb}
+                  isCurrent={index === trail.length - 1}
+                  isFirst={index === 0}
+                  key={crumb.href ?? crumb.label}
+                />
+              ))}
             </ol>
           </nav>
 
