@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it, vi } from "vitest";
 
@@ -27,12 +27,23 @@ describe("page builder client boundary", () => {
   });
 
   it("loads the optimistic reorder lazily, so visitors never download it", () => {
-    expect(read("pagebuilder.tsx")).not.toContain(
-      '"@/components/optimistic-block-order"'
+    // A static import from any module in the page graph would put it back
+    // into the page's entry chunk, so only the `next/dynamic` loader may
+    // name it.
+    const importers = readdirSync(path.join(__dirname, ".."), {
+      recursive: true,
+      encoding: "utf8",
+    }).filter(
+      (file) =>
+        /\.tsx?$/.test(file) &&
+        !file.endsWith(".test.ts") &&
+        readFileSync(path.join(__dirname, "..", file), "utf8").includes(
+          '"@/components/optimistic-block-order"'
+        )
     );
-    expect(read("optimistic-block-order-loader.tsx")).toMatch(
-      /dynamic\(\(\) =>\s*import\("@\/components\/optimistic-block-order"\)/
-    );
+    expect(importers).toEqual([
+      path.join("components", "optimistic-block-order-loader.tsx"),
+    ]);
   });
 });
 
