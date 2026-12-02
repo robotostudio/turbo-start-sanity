@@ -194,7 +194,8 @@ cancel, empty or a locally rejected patch (the Studio's own write is
 fire-and-forget, so a server rejection is not reported back), end without
 saving if React restructures the
 text mid-edit, clean up if the element is removed) live as comments in
-`inline-text.tsx`. No real click on an editable element reaches the overlay: a
+`inline-text.tsx` and its two helpers, `inline-text-session.ts` (the edit's
+state) and `inline-text-input.ts` (the typing handlers). No real click on an editable element reaches the overlay: a
 click opening the field makes the Studio focus its input, which ends an edit
 mid-word. A single click is replayed after the double-click window, and Enter
 opens the field with the saved value. Saving is last-write-wins, as in the
