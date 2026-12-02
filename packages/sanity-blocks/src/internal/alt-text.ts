@@ -1,9 +1,9 @@
 import type { StringRule } from "sanity";
 
 /**
- * Alt text is required once an image has an asset, unless the image carries
- * `decorative: true`, which renders it with `alt=""` so screen readers skip it.
- * Shared by every image field that asks for alt text.
+ * Alt text is required once an image has an asset. Images that offer a
+ * `decorative` toggle (the rich-text inline image) skip the rule when it is on,
+ * and render with `alt=""` so screen readers skip them.
  */
 export const altTextRule = (rule: StringRule) =>
   rule.custom((value, context) => {
