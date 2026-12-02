@@ -15,8 +15,16 @@ const logger = new Logger("AutoRedirect");
 // regex cannot backtrack exponentially.
 const SEGMENT = "(?!\\.+(?:/|$))[A-Za-z0-9._~-]+";
 const SITE_PATH = new RegExp(`^(?:/${SEGMENT})+$`);
-// Routes the web app owns, which a redirect must never shadow.
-const RESERVED = /^\/(?:api|_next)(?:\/|$)/;
+// Routes the web app owns, which a redirect must never shadow. Keep in step
+// with apps/web/src/app (plus /_next, public/ files, and the ".md" URLs that
+// src/proxy.ts serves as Markdown). /blog/<post> stays open: blog posts live
+// there, and their renames are what this Function redirects.
+const RESERVED = [
+  /^\/(?:api|_next)(?:\/|$)/,
+  /^\/(?:blog|robots\.txt|sitemap\.xml|llms\.txt|favicon\.ico|favicon\.svg)$/,
+  /\.md$/,
+];
+const isReserved = (path: string) => RESERVED.some((re) => re.test(path));
 const NOT_RELEASE_VERSION = '!(_id in path("versions.**"))';
 
 export const handler = documentEventHandler(async ({ context, event }) => {
@@ -40,8 +48,8 @@ export const handler = documentEventHandler(async ({ context, event }) => {
   // never runs on these redirects: write only plain site paths.
   if (
     !(SITE_PATH.test(slug) && SITE_PATH.test(beforeSlug)) ||
-    RESERVED.test(slug) ||
-    RESERVED.test(beforeSlug)
+    isReserved(slug) ||
+    isReserved(beforeSlug)
   ) {
     logger.warn("Slug is not a site path, no redirect written");
     return;

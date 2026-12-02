@@ -241,6 +241,14 @@ describe("auto-redirect", () => {
     ["/old", "/api/revalidate-sync-tags"],
     ["/api", "/b"],
     ["/_next/static/x.js", "/b"],
+    ["/blog", "/b"],
+    ["/old", "/blog"],
+    ["/robots.txt", "/b"],
+    ["/sitemap.xml", "/b"],
+    ["/llms.txt", "/b"],
+    ["/favicon.ico", "/b"],
+    // proxy.ts serves any "<page>.md" as Markdown.
+    ["/about.md", "/b"],
   ])(
     "writes nothing for a slug that is not a site path: %s -> %s",
     async (beforeSlug, slug) => {
@@ -250,14 +258,20 @@ describe("auto-redirect", () => {
     }
   );
 
-  it.each(["/a/b-c", "/blog/my-post-2", "/about-us/team", "/apis", "/v1.2"])(
-    "accepts a slug the Studio's validator accepts: %s",
-    async (slug) => {
-      await rename("/old", slug);
+  it.each([
+    "/a/b-c",
+    "/blog/my-post-2",
+    "/about-us/team",
+    "/apis",
+    "/v1.2",
+    "/blogging",
+    "/blog/x",
+    "/robots",
+  ])("accepts a slug the Studio's validator accepts: %s", async (slug) => {
+    await rename("/old", slug);
 
-      expect(store.mutations).toEqual([[created("/old", slug)]]);
-    }
-  );
+    expect(store.mutations).toEqual([[created("/old", slug)]]);
+  });
 
   it("rejects a long non-path slug quickly, without catastrophic backtracking", async () => {
     const started = performance.now();
