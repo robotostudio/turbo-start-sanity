@@ -1,12 +1,5 @@
+import { para } from "../internal/testing/fixtures";
 import { featureCardsIconToMarkdown } from "./markdown";
-
-const para = (text: string) => [
-  {
-    _type: "block",
-    style: "normal",
-    children: [{ _type: "span", text }],
-  },
-];
 
 test("featureCardsIconToMarkdown returns empty string for a fully empty block", () => {
   expect(featureCardsIconToMarkdown({}, {})).toBe("");
