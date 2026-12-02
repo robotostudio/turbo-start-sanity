@@ -117,8 +117,8 @@ a required value is missing:
 | `SANITY_STUDIO_API_VERSION` | no | Defaults to today's UTC date if unset |
 | `SANITY_STUDIO_PRESENTATION_URL` | non-dev | The deployed web URL. Only `NODE_ENV=development` gets the `http://localhost:3000` default; anything else (production, `test`, unset) throws when this is missing |
 | `SANITY_STUDIO_APP_ID` | no | Empty until your first `sanity deploy` returns one — see [Deploying](#sanity-studio) |
-| `NEXT_PUBLIC_SITE_URL` | blueprint deploy | The deployed `https` web URL; the blueprint refuses `http` and `localhost`. Passed to the `invalidate-tags` Sanity Function when you deploy the blueprint; the Studio UI never reads it |
-| `SANITY_REVALIDATE_SECRET` | blueprint deploy | Same, and must match the web app's value. Without both, `sanity blueprints deploy` stops with an error |
+| `NEXT_PUBLIC_SITE_URL` | blueprint | Web URL passed to the `invalidate-tags` Sanity Function. Every `sanity blueprints` and `sanity functions` command needs it; `blueprints deploy` also refuses `http` and `localhost`. The Studio UI never reads it |
+| `SANITY_REVALIDATE_SECRET` | no | Not read from `.env` at all: set it on the deployed Function with `sanity functions env add` (see "Deploying the blueprint"). Must match the web app's value |
 
 Notes:
 
@@ -440,25 +440,35 @@ until you deploy the blueprint, and `deploy-sanity.yml` does not deploy it.
 | `invalidate-tags` | Every sync-tag invalidation in this dataset | POSTs the tags to the web app's `/api/revalidate-sync-tags`, so published edits show up without a rebuild |
 | `auto-redirect` | Publishing a `page` or `blog` whose slug changed | Writes a `redirect` from the old slug to the new one, and repoints redirects that ended at the old slug |
 
-Deploy from `apps/studio`, with `NEXT_PUBLIC_SITE_URL` and
-`SANITY_REVALIDATE_SECRET` set in `apps/studio/.env` (or your shell):
+Deploy from `apps/studio`, with `NEXT_PUBLIC_SITE_URL` set to the deployed
+`https` web URL in `apps/studio/.env` (or your shell), then give
+`invalidate-tags` the web app's revalidate secret:
 
 ```sh
 cd apps/studio
 npx sanity blueprints deploy
+npx sanity functions env add invalidate-tags SANITY_REVALIDATE_SECRET "<web app's value>"
+npx sanity functions env list invalidate-tags   # shows keys, never values
 ```
 
-The deployed Functions never read `apps/studio/.env`. The blueprint reads it on
-your machine and sends both values to `invalidate-tags` as Function env, so
-deploy again whenever either value changes. Every `sanity blueprints` and
-`sanity functions` command loads the blueprint, so each one stops with an error
-while either value is blank, `functions env` and `functions test` included.
-The site URL must be the deployed `https` web URL: a deployed Function cannot
-reach `localhost`, so the blueprint refuses it, even for `functions test`.
-Removing a variable from the
-blueprint does not remove it from the deployed Function: use
-`npx sanity functions env remove invalidate-tags <NAME>`, and
-`npx sanity functions env list invalidate-tags` to check what is set.
+The deployed Functions never read `apps/studio/.env`. The blueprint reads
+`NEXT_PUBLIC_SITE_URL` on your machine and sends it as Function env, so deploy
+again whenever it changes. The secret stays out of the blueprint:
+`functions env add` stores it on the Function, it takes effect on the next invocation,
+and [a redeploy never removes it](https://www.sanity.io/docs/functions/function-env-vars).
+Add it only after the first deploy, because the Function has to exist.
+
+Every `sanity blueprints` and `sanity functions` command loads the blueprint,
+so each one stops with an error while `NEXT_PUBLIC_SITE_URL` is blank. Only
+`blueprints deploy` insists on a public `https` URL, so a local run can point
+at your dev server:
+
+```sh
+SANITY_REVALIDATE_SECRET=<local value> npx sanity functions test invalidate-tags
+```
+
+Removing a variable from the blueprint does not remove it from the deployed
+Function: use `npx sanity functions env remove invalidate-tags <NAME>`.
 
 Redirects take effect at the next web build: `apps/web/next.config.ts` reads
 them in `redirects()`, so a redirect written by `auto-redirect` stays dormant

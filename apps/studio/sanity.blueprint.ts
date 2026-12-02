@@ -13,28 +13,33 @@ if (!projectId) {
 }
 const dataset = process.env.SANITY_STUDIO_DATASET ?? "production";
 
-// The deployed Function only sees the env passed here: apps/studio/.env is
-// read on this machine at deploy time, never by Sanity's runtime.
-function requireEnv(name: string): string {
-  const value = process.env[name];
-  if (!value) {
-    throw new Error(`${name} must be set to deploy the blueprint`);
-  }
-  return value;
-}
-
 const LOCAL_HOSTS = new Set(["localhost", "127.0.0.1", "[::1]", "0.0.0.0"]);
 
-// Sanity's runtime calls this URL, so it must be public and https.
-function requireSiteUrl(): string {
-  const value = requireEnv("NEXT_PUBLIC_SITE_URL");
+// The CLI calls the blueprint with no arguments, so argv is the only way to
+// tell `blueprints deploy` from `functions test` and `dev`, which may point
+// at a local web app.
+const isDeploy = process.argv.includes("deploy");
+
+// The deployed Function only sees the env passed here: apps/studio/.env is
+// read on this machine, never by Sanity's runtime. On deploy the URL must be
+// public https, because Sanity's runtime calls it.
+function siteUrl(): string {
+  const value = process.env.NEXT_PUBLIC_SITE_URL;
+  if (!value) {
+    throw new Error("NEXT_PUBLIC_SITE_URL must be set in apps/studio/.env");
+  }
   const url = URL.parse(value);
-  if (url?.protocol !== "https:" || LOCAL_HOSTS.has(url.hostname)) {
+  if (
+    !url ||
+    (isDeploy &&
+      (url.protocol !== "https:" || LOCAL_HOSTS.has(url.hostname)))
+  ) {
     throw new Error(
-      "NEXT_PUBLIC_SITE_URL must be the deployed https web URL, not localhost"
+      "NEXT_PUBLIC_SITE_URL must be the deployed https web URL to deploy, not localhost"
     );
   }
-  return value;
+  // The origin drops a trailing slash, so the Function never calls //api.
+  return url.origin;
 }
 
 export default defineBlueprint({
@@ -54,10 +59,9 @@ export default defineBlueprint({
     defineSyncTagInvalidateFunction({
       name: "invalidate-tags",
       src: "./functions/invalidate-tags",
-      env: {
-        NEXT_PUBLIC_SITE_URL: requireSiteUrl(),
-        SANITY_REVALIDATE_SECRET: requireEnv("SANITY_REVALIDATE_SECRET"),
-      },
+      // SANITY_REVALIDATE_SECRET is set with `sanity functions env add`, so it
+      // never enters the stack definition.
+      env: { NEXT_PUBLIC_SITE_URL: siteUrl() },
       // Scope to this dataset so non-prod publishes don't purge prod cache.
       event: {
         resource: { type: "dataset", id: `${projectId}.${dataset}` },
