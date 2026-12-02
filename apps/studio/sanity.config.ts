@@ -1,20 +1,8 @@
-import { lucideIconPicker } from "@robotostudio/sanity-plugin-lucide-icon-picker";
-import { assist } from "@sanity/assist";
-import { visionTool } from "@sanity/vision";
 import { defineConfig } from "sanity";
-import { unsplashImageAsset } from "sanity-plugin-asset-source-unsplash";
-import { media } from "sanity-plugin-media";
-import { muxInput } from "sanity-plugin-mux-input";
-import { presentationTool } from "sanity/presentation";
-import { structureTool } from "sanity/structure";
 
 import { Logo } from "@/components/logo";
-import { mainDocuments } from "@/documents";
-import { locations } from "@/location";
-import { presentationUrl } from "@/plugins/presentation-url";
+import { studioPlugins } from "@/plugins/studio-plugins";
 import { schemaTypes, singletonTypes } from "@/schemaTypes/index";
-import { structure } from "@/structure";
-import { getPresentationUrl } from "@/utils/helper";
 
 const projectId = process.env.SANITY_STUDIO_PROJECT_ID || "";
 
@@ -52,35 +40,7 @@ export default defineConfig({
   releases: {
     enabled: true,
   },
-  plugins: [
-    presentationTool({
-      resolve: {
-        locations,
-        mainDocuments,
-      },
-      previewUrl: {
-        origin: getPresentationUrl(),
-        previewMode: {
-          enable: "/api/presentation-draft",
-        },
-      },
-    }),
-    structureTool({
-      structure,
-    }),
-    presentationUrl(),
-    visionTool(),
-    lucideIconPicker(),
-    unsplashImageAsset(),
-    media(),
-    // Plugin defaults: `video_quality: "plus"`, 1080p ceiling, public
-    // playback. Uploads are billed, so choose per project — `basic` is
-    // cheaper, `premium` plus `max_resolution_tier: "2160p"` unlocks 4K,
-    // `static_renditions` adds downloadable MP4s. `tool: false` hides the
-    // "Videos" tab this adds to the nav.
-    muxInput(),
-    assist(),
-  ],
+  plugins: studioPlugins,
   document: {
     newDocumentOptions: (prev, { creationContext }) => {
       const { type } = creationContext;
