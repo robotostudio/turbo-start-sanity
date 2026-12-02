@@ -4,8 +4,7 @@ import { describe, expect, it } from "vitest";
 
 import { reorderBlockKeys } from "@/lib/block-order";
 
-const read = (file: string) =>
-  readFileSync(path.join(__dirname, file), "utf8");
+const read = (file: string) => readFileSync(path.join(__dirname, file), "utf8");
 
 describe("page builder client boundary", () => {
   it("renders blocks on the server, so no block ships through it", () => {

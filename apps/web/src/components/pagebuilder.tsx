@@ -97,13 +97,7 @@ function createSanityDataAttribute(config: SanityDataAttributeConfig): string {
   }).toString();
 }
 
-function UnknownBlockError({
-  blockType,
-  blockKey,
-}: {
-  blockType: string;
-  blockKey: string;
-}) {
+function UnknownBlockError({ blockType }: { blockType: string }) {
   return (
     <div
       aria-label={`Unknown block type: ${blockType}`}
@@ -147,12 +141,7 @@ function renderBlock(
     );
 
   if (!content) {
-    return (
-      <UnknownBlockError
-        blockKey={block?._key ?? ""}
-        blockType={block?._type ?? "unknown"}
-      />
-    );
+    return <UnknownBlockError blockType={block?._type ?? "unknown"} />;
   }
 
   return (

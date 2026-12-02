@@ -25,8 +25,9 @@ export function OptimisticBlockOrder({
   dataSanity,
 }: OptimisticBlockOrderProps) {
   // biome-ignore lint/suspicious/noExplicitAny: the mutation stream's action is untyped
-  const keys = useOptimistic<string[], any>(initialKeys, (currentKeys, action) =>
-    reorderBlockKeys(currentKeys, action, documentId)
+  const keys = useOptimistic<string[], any>(
+    initialKeys,
+    (currentKeys, action) => reorderBlockKeys(currentKeys, action, documentId)
   );
 
   if (!keys.length) {
