@@ -225,6 +225,14 @@ describe("auto-redirect", () => {
     ["/a", "https://evil.com"],
     ["/a", "/\\evil.com"],
     ["a", "/b"],
+    // next.config.ts redirects() reads a source as a path-to-regexp pattern,
+    // so any of these would catch every one-segment page.
+    ["/:x", "/b"],
+    ["/(.*)", "/b"],
+    ["/a*", "/b"],
+    ["/a+", "/b"],
+    ["/a?b", "/b"],
+    ["/a", "/b c"],
   ])(
     "writes nothing for a slug that is not a site path: %s -> %s",
     async (beforeSlug, slug) => {
@@ -233,6 +241,24 @@ describe("auto-redirect", () => {
       expect(store.mutations).toEqual([]);
     }
   );
+
+  it.each(["/a/b-c", "/blog/my-post-2", "/about-us/team"])(
+    "accepts a slug the Studio's validator accepts: %s",
+    async (slug) => {
+      await rename("/old", slug);
+
+      expect(store.mutations).toEqual([[created("/old", slug)]]);
+    }
+  );
+
+  it("rejects a long non-path slug quickly, without catastrophic backtracking", async () => {
+    const started = performance.now();
+
+    await rename("/a", `/${"a".repeat(40)}!`);
+
+    expect(store.mutations).toEqual([]);
+    expect(performance.now() - started).toBeLessThan(100);
+  });
 
   it("throws when the write fails, instead of swallowing it", async () => {
     store.failWrites = true;

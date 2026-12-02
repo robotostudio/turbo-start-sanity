@@ -5,9 +5,15 @@ import { Logger } from "@workspace/logger";
 
 const logger = new Logger("AutoRedirect");
 
-// A browser reads a backslash as "/" in a Location header, so a slash then a
-// backslash is as protocol-relative as "//evil.com".
-const SITE_PATH = /^\/(?![/\\])/;
+// A whole-path allowlist of unreserved URL characters, segments joined by a
+// single "/". Anything else can do harm as a redirect source or destination:
+// "//evil.com" or a backslash is an open redirect, and ":x", "(.*)", "*",
+// "+" or "?" turn a source into a path-to-regexp pattern in next.config.ts
+// that catches other pages. Every slug the Studio's validator accepts
+// ([a-z0-9-] segments) passes. Each repeat starts with "/", so the regex
+// cannot backtrack exponentially.
+const SEGMENT = "[A-Za-z0-9._~-]+";
+const SITE_PATH = new RegExp(`^(?:/${SEGMENT})+/?$`);
 const NOT_RELEASE_VERSION = '!(_id in path("versions.**"))';
 
 export const handler = documentEventHandler(async ({ context, event }) => {
@@ -28,8 +34,7 @@ export const handler = documentEventHandler(async ({ context, event }) => {
     return;
   }
   // The Function writes with a robot token, so the Studio's slug validation
-  // never runs on these redirects. Only a single-slash site path is safe:
-  // "//evil.com" would become an open redirect in next.config.ts.
+  // never runs on these redirects: write only plain site paths.
   if (!(SITE_PATH.test(slug) && SITE_PATH.test(beforeSlug))) {
     logger.warn("Slug is not a site path, no redirect written");
     return;
