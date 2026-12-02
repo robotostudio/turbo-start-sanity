@@ -11,7 +11,7 @@ vi.mock("sanity/presentation", () => ({
 async function loadResolver(studioPath: string) {
   vi.resetModules();
   const location = { pathname: studioPath };
-  vi.stubGlobal("window", { location });
+  vi.stubGlobal("location", location);
   const { mainDocuments } = await import("./documents");
 
   return {
