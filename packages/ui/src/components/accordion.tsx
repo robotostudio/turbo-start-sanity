@@ -1,4 +1,5 @@
 "use client";
+
 import { Accordion as AccordionPrimitive } from "@base-ui/react/accordion";
 import { cn } from "@workspace/tailwind-config/utils";
 import { ChevronDownIcon } from "lucide-react";

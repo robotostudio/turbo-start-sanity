@@ -73,6 +73,7 @@ const processDocumentIntoStructure = (
 
   for (const [index, segment] of segments.entries()) {
     path = path ? `${path}/${segment}` : segment;
+
     const node = (level[segment] ??= {
       title: getTitleCase(segment),
       path,
@@ -80,6 +81,7 @@ const processDocumentIntoStructure = (
       documents: [],
       children: {},
     });
+
     node.count += 1;
 
     // The last segment is the document itself, not another folder.

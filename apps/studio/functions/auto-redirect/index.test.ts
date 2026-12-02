@@ -22,31 +22,28 @@ vi.mock("@sanity/client", () => ({
       const { redirects } = store;
 
       if (query.endsWith("]._id")) {
-        return Promise.resolve(
-          redirects
-            .filter(
-              (r) =>
-                r.destination.current === params.beforeSlug &&
-                (!query.includes('status == "active"') ||
-                  r.status === "active"),
-            )
-            .map((r) => r._id),
-        );
+        return redirects
+          .filter(
+            (r) =>
+              r.destination.current === params.beforeSlug &&
+              (!query.includes('status == "active"') || r.status === "active"),
+          )
+          .map((r) => r._id);
       }
 
       if (query.includes("source.current == $slug")) {
-        return Promise.resolve(
+        return (
           redirects.find(
             (r) =>
               r.source.current === params.slug &&
               r.destination.current === params.beforeSlug,
-          ) ?? null,
+          ) ?? null
         );
       }
 
       if (query.includes("source.current == $beforeSlug")) {
-        return Promise.resolve(
-          redirects.find((r) => r.source.current === params.beforeSlug) ?? null,
+        return (
+          redirects.find((r) => r.source.current === params.beforeSlug) ?? null
         );
       }
 
@@ -54,12 +51,12 @@ vi.mock("@sanity/client", () => ({
     },
     mutate: async (mutations: unknown) => {
       if (store.failWrites) {
-        return Promise.reject(new Error("write rejected"));
+        throw new Error("write rejected");
       }
 
       store.mutations.push(mutations);
 
-      return Promise.resolve({});
+      return {};
     },
   }),
 }));

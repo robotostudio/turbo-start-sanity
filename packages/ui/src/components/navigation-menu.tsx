@@ -1,4 +1,5 @@
 "use client";
+
 import { NavigationMenu as NavMenuPrimitive } from "@base-ui/react/navigation-menu";
 import { cn } from "@workspace/tailwind-config/utils";
 import { cva } from "class-variance-authority";

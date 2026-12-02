@@ -1,4 +1,5 @@
 "use client";
+
 import { useOptimistic } from "@sanity/visual-editing/react";
 import { env } from "@workspace/env/client";
 import { CTABlock } from "@workspace/sanity-blocks/cta/index";

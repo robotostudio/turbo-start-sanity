@@ -1,4 +1,5 @@
 "use client";
+
 import type { SanityImageData } from "@workspace/sanity-blocks/internal/sanity-image";
 import type { JSX } from "react";
 import { useRef } from "react";

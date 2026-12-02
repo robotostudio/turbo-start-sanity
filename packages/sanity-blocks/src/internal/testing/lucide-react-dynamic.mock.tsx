@@ -1,4 +1,5 @@
 import type { JSX } from "react";
+
 export const DynamicIcon = ({
   name,
   size,

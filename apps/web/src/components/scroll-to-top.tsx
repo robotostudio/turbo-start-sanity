@@ -1,4 +1,5 @@
 "use client";
+
 import { usePathname, useSearchParams } from "next/navigation";
 import type { JSX } from "react";
 import { Suspense, useEffect, useRef } from "react";

@@ -1,7 +1,5 @@
-import {
-  type MarkdownBlock,
-  pageBuilderToMarkdown,
-} from "@workspace/sanity-blocks/internal/page-builder-to-markdown";
+import { pageBuilderToMarkdown } from "@workspace/sanity-blocks/internal/page-builder-to-markdown";
+import type { MarkdownBlock } from "@workspace/sanity-blocks/internal/page-builder-to-markdown";
 import { expect, test } from "vitest";
 
 const para = (text: string) => [

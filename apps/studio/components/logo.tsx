@@ -1,4 +1,5 @@
 import type { JSX } from "react";
+
 export function Logo(): JSX.Element {
   return (
     <svg
