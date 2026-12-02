@@ -659,7 +659,7 @@
   line-height: inherit;
   text-align: right;
   font-variant-numeric: tabular-nums;
-  color: color-mix(in oklab, var(--muted-foreground) 60%, transparent);
+  color: var(--muted-foreground);
   user-select: none;
   border-right: 1px solid var(--border);
   background-color: var(--muted);
