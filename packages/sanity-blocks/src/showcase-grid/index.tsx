@@ -1,13 +1,12 @@
-import {
-  resolveAssetId,
-  SanityImage,
-} from "@workspace/sanity-blocks/internal/sanity-image";
+import { resolveAssetId } from "@workspace/sanity-blocks/internal/sanity-image";
 import type { SanityImageData } from "@workspace/sanity-blocks/internal/sanity-image";
 import { cn } from "@workspace/tailwind-config/utils";
 import type { JSX } from "react";
 
-import { normalizedLogoHeight } from "../internal/logo-height";
 import { sanitizeHref } from "../internal/safe-href";
+import { FeaturedBanner } from "./featured-banner";
+import { AttributionMark, ScreenshotImage } from "./showcase-media";
+import type { CardView, ImageSource } from "./showcase-media";
 
 export interface ShowcaseGridItem {
   _key: string;
@@ -23,19 +22,6 @@ export interface ShowcaseGridProps {
   title?: string | null;
   description?: string | null;
   items?: ShowcaseGridItem[] | null;
-}
-
-type ImageSource =
-  | { kind: "sanity"; image: SanityImageData }
-  | { kind: "none" };
-
-interface CardView {
-  id: string;
-  name: string;
-  url: string | null;
-  category: string | null;
-  screenshot: ImageSource;
-  logo: SanityImageData | null;
 }
 
 // Gate on the same canonical validity as SanityImage/resolveAssetId; the local
@@ -61,109 +47,6 @@ function cmsToView(item: ShowcaseGridItem): CardView {
     screenshot,
     logo: hasValidAssetId(item.attributionLogo) ? item.attributionLogo : null,
   };
-}
-
-function AttributionLogo({
-  item,
-  base = 20,
-  className,
-}: Readonly<{ item: CardView; base?: number; className?: string }>) {
-  if (!item.logo) {
-    return null;
-  }
-
-  return (
-    <SanityImage
-      alt={`${item.name} logo`}
-      className={cn("w-auto shrink-0 object-contain", className)}
-      height={24}
-      image={item.logo}
-      style={{
-        height: normalizedLogoHeight(item.logo, {
-          base,
-          min: Math.round(base * 0.8),
-          max: Math.round(base * 1.2),
-        }),
-      }}
-      width={96}
-    />
-  );
-}
-
-function AttributionMark({ item }: Readonly<{ item: CardView }>) {
-  return (
-    <span className="flex size-6 shrink-0 items-center justify-center overflow-hidden bg-zinc-900 text-white">
-      {item.logo ? (
-        <SanityImage
-          alt={`${item.name} logo`}
-          className="size-full object-contain"
-          height={24}
-          image={item.logo}
-          width={24}
-        />
-      ) : (
-        <span className="text-sm leading-none font-medium">
-          {item.name.charAt(0).toUpperCase()}
-        </span>
-      )}
-    </span>
-  );
-}
-
-function ScreenshotImage({
-  screenshot,
-  name,
-  sizes,
-  className,
-  loading,
-}: Readonly<{
-  screenshot: ImageSource;
-  name: string;
-  sizes: string;
-  className?: string;
-  loading?: "eager" | "lazy";
-}>) {
-  if (screenshot.kind === "sanity") {
-    return (
-      <SanityImage
-        alt={`${name} website screenshot`}
-        className={cn("absolute inset-0 size-full object-cover", className)}
-        height={810}
-        image={screenshot.image}
-        loading={loading}
-        sizes={sizes}
-        width={1440}
-      />
-    );
-  }
-
-  return null;
-}
-
-function FocusBrackets() {
-  const corner =
-    "absolute size-2 border-accent-green-foreground opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100";
-
-  return (
-    <>
-      <span
-        aria-hidden="true"
-        className={cn(corner, "-top-3 -left-3 border-r border-b")}
-      />
-      <span
-        aria-hidden="true"
-        className={cn(corner, "-top-3 -right-3 border-b border-l")}
-      />
-      <span
-        aria-hidden="true"
-        className={cn(corner, "-bottom-3 -left-3 border-t border-r")}
-      />
-      <span
-        aria-hidden="true"
-        className={cn(corner, "-right-3 -bottom-3 border-t border-l")}
-      />
-    </>
-  );
 }
 
 function ShowcaseHeader({
@@ -192,96 +75,6 @@ function ShowcaseHeader({
           {description}
         </p>
       ) : null}
-    </div>
-  );
-}
-
-function FeaturedBanner({
-  featured,
-  side = "left",
-}: Readonly<{ featured: CardView; side?: "left" | "right" }>) {
-  const panelRight = side === "right";
-  const clickable = Boolean(featured.url);
-
-  const chip = (
-    <span className="relative flex items-center justify-center bg-background px-4 py-4 text-foreground group-hover:bg-black group-hover:text-white group-focus-visible:bg-black group-focus-visible:text-white">
-      {clickable ? <FocusBrackets /> : null}
-      {featured.logo ? (
-        <AttributionLogo
-          base={28}
-          className="invert group-hover:invert-0 group-focus-visible:invert-0 dark:invert-0"
-          item={featured}
-        />
-      ) : (
-        <span className="text-lg font-normal tracking-[-0.015em]">
-          {featured.name}
-        </span>
-      )}
-    </span>
-  );
-
-  const panel = (
-    <div className="relative flex min-h-64 items-center justify-center overflow-hidden bg-grid-dots p-8 text-foreground sm:min-h-80 lg:min-h-0 lg:p-14">
-      {clickable ? (
-        <span
-          aria-hidden="true"
-          className="absolute inset-0 bg-accent-green opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100"
-        />
-      ) : null}
-      {chip}
-    </div>
-  );
-
-  const screenshot = (
-    <div
-      className="relative aspect-video w-full overflow-hidden bg-muted before:pointer-events-none before:absolute before:inset-x-0 before:top-0 before:z-10 before:h-28 before:bg-gradient-to-b before:from-black/60 before:to-transparent before:content-['']"
-      data-nav-contrast="dark"
-    >
-      <ScreenshotImage
-        loading="lazy"
-        name={featured.name}
-        screenshot={featured.screenshot}
-        sizes="(min-width: 1024px) calc(100vw - 376px), 100vw"
-      />
-    </div>
-  );
-
-  const inner = (
-    <div
-      className={cn(
-        "grid gap-2 lg:grid-cols-[minmax(0,23rem)_minmax(0,1fr)]",
-        panelRight && "lg:grid-cols-[minmax(0,1fr)_minmax(0,23rem)]",
-      )}
-    >
-      {panelRight ? (
-        <>
-          <div className="order-last lg:order-none">{screenshot}</div>
-          {panel}
-        </>
-      ) : (
-        <>
-          {panel}
-          {screenshot}
-        </>
-      )}
-    </div>
-  );
-
-  return (
-    <div className="container">
-      {clickable && featured.url ? (
-        <a
-          className="group focus-ring block outline-none"
-          href={featured.url}
-          rel="noopener noreferrer"
-          target="_blank"
-        >
-          <span className="sr-only">{`Visit ${featured.name}`}</span>
-          {inner}
-        </a>
-      ) : (
-        inner
-      )}
     </div>
   );
 }
@@ -370,17 +163,15 @@ function ShowcaseCard({ item }: Readonly<{ item: CardView }>) {
   );
 }
 
-export function ShowcaseGrid({
-  title,
-  description,
-  items,
-}: Readonly<ShowcaseGridProps>): JSX.Element {
-  const cmsItems = items ?? [];
-  const label = title?.trim() || "Showcase";
+/**
+ * The items marked featured become banners; with none marked, the first one
+ * does. The rest become cards.
+ */
+function splitFeatured(cmsItems: ShowcaseGridItem[]) {
   const allViews = cmsItems.map(cmsToView);
 
   const explicitFeaturedKeys = new Set(
-    cmsItems.filter((item) => item.featured === true).map((item) => item._key),
+    cmsItems.flatMap((item) => (item.featured === true ? [item._key] : [])),
   );
 
   const featuredItems =
@@ -390,6 +181,17 @@ export function ShowcaseGrid({
 
   const featuredIds = new Set(featuredItems.map((item) => item.id));
   const cards = allViews.filter((item) => !featuredIds.has(item.id));
+
+  return { cards, featuredItems };
+}
+
+export function ShowcaseGrid({
+  title,
+  description,
+  items,
+}: Readonly<ShowcaseGridProps>): JSX.Element {
+  const label = title?.trim() || "Showcase";
+  const { cards, featuredItems } = splitFeatured(items ?? []);
 
   const [leadBanner, ...trailingBanners] = featuredItems;
 
