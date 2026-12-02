@@ -11,7 +11,7 @@ const exported = Object.entries(queries);
 // numbers; the other parameters only need to be bound.
 const params = { category: "", end: 9, slug: "", start: 0 };
 
-describe("gROQ queries", () => {
+describe("the GROQ queries", () => {
   it("finds the exported queries", () => {
     expect(exported.length).toBeGreaterThanOrEqual(15);
   });
