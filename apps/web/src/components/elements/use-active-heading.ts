@@ -59,6 +59,14 @@ function watchScrollEnd(onScrollEnd: () => void): () => void {
   };
 }
 
+/**
+ * The slugs joined into `slugKey`. A page with no headings joins to `""`, which
+ * splits to `[""]`, and `querySelector("#")` throws on it.
+ */
+export function headingSlugs(slugKey: string): string[] {
+  return slugKey.split("|").filter(Boolean);
+}
+
 /** Keeps `activeSlug` on the heading at the reading line while the page scrolls. */
 function useTrackActiveHeading(
   slugKey: string,
@@ -66,9 +74,9 @@ function useTrackActiveHeading(
   setActiveSlug: Dispatch<SetStateAction<string | null>>,
 ) {
   useEffect(() => {
-    const elements = slugKey
-      .split("|")
-      .flatMap((slug) => document.querySelector(`#${CSS.escape(slug)}`) ?? []);
+    const elements = headingSlugs(slugKey).flatMap(
+      (slug) => document.querySelector(`#${CSS.escape(slug)}`) ?? [],
+    );
 
     if (elements.length === 0) {
       return;
