@@ -63,7 +63,7 @@ function stillOf(variant?: HeroVideoVariant | null): HeroStill | null {
 
 function HeroPoster({
   className,
-  eager,
+  eager = false,
   still,
 }: Readonly<{
   className?: string;
@@ -78,7 +78,7 @@ function HeroPoster({
 
   if (still.url) {
     return (
-      // biome-ignore lint/performance/noImgElement: Mux serves this already sized and encoded from its own CDN; next/image would add a proxy hop for nothing.
+      // oxlint-disable-next-line nextjs/no-img-element -- Mux serves this already sized and encoded from its own CDN; next/image would add a proxy hop for nothing.
       <img
         alt=""
         className={shared}
@@ -89,7 +89,12 @@ function HeroPoster({
     );
   }
 
-  const image = still.image as SanityImageData;
+  const { image } = still;
+
+  if (!image) {
+    return null;
+  }
+
   const dimensions = getImageDimensions(image);
 
   return (
@@ -118,13 +123,13 @@ function HeroPosters({
   video,
 }: Readonly<{ eager?: boolean; video?: HeroVideoData | null }>) {
   const light = stillOf(video?.light) ?? stillOf(video?.dark);
-  const dark = stillOf(video?.dark) ?? light;
 
   if (!light) {
     return null;
   }
 
-  const split = dark !== null && dark.key !== light.key;
+  const dark = stillOf(video?.dark) ?? light;
+  const split = dark.key !== light.key;
 
   return (
     <>
@@ -148,7 +153,7 @@ export function HeroBlock({
   badge,
   dataSanity,
   richText,
-  isFirst,
+  isFirst = false,
   video,
 }: Readonly<HeroBlockProps>): JSX.Element {
   const banner = (

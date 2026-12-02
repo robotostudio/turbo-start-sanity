@@ -15,8 +15,6 @@ import { isMuxPath, mediaTypeOf } from "./media-type";
 
 export type { HeroMediaType } from "./media-type";
 
-export { isMuxPath, mediaTypeOf } from "./media-type";
-
 /**
  * Loaded on demand: a static import would ship hls.js and mux-embed
  * (194 KB gzip, measured) to every route through the client-side page builder,
@@ -88,9 +86,10 @@ interface Connection {
  * decides. `saveData` and `effectiveType` are Chromium-only, so Safari and
  * Firefox fall through to the width, which is the answer they had before.
  */
+// oxlint-disable-next-line react/only-export-components -- media-type.test.ts imports it from this module; a move breaks that import.
 export function rungFor(width: number, connection?: Connection): DeliveryRung {
   if (
-    connection?.saveData ||
+    connection?.saveData === true ||
     /(^|-)2g$/u.test(connection?.effectiveType || "")
   ) {
     return "480p";
@@ -106,6 +105,7 @@ export function rungFor(width: number, connection?: Connection): DeliveryRung {
  * because `HeroVideo` only renders in the browser.
  */
 function deliveryRung(): DeliveryRung {
+  // SAFETY: lib.dom omits the Chromium-only Network Information API; `connection` stays optional, so other browsers read undefined.
   const { connection } = navigator as Navigator & { connection?: Connection };
 
   return rungFor(window.innerWidth, connection);
@@ -295,7 +295,7 @@ export function HeroVideo({
 
   const sourceKey = sourceKeyOf(variant);
 
-  if (prefersReducedMotion || !(variant && hasSource(variant))) {
+  if (prefersReducedMotion === true || !(variant && hasSource(variant))) {
     return null;
   }
 
@@ -308,17 +308,15 @@ export function HeroVideo({
   const onReady = () => setReadyKey(sourceKey);
   const props = { className: shared, onReady, variant };
 
-  switch (mediaTypeOf(variant)) {
-    case "mux": {
-      return <MuxBackground {...props} />;
-    }
+  const mediaType = mediaTypeOf(variant);
 
-    case "mux-mp4": {
-      return <MuxMp4Background {...props} />;
-    }
-
-    default: {
-      return <FileBackground {...props} />;
-    }
+  if (mediaType === "mux") {
+    return <MuxBackground {...props} />;
   }
+
+  if (mediaType === "mux-mp4") {
+    return <MuxMp4Background {...props} />;
+  }
+
+  return <FileBackground {...props} />;
 }

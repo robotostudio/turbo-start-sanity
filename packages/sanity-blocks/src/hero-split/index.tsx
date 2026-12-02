@@ -18,7 +18,7 @@ export interface HeroSplitProps {
 export function HeroSplit({
   buttons,
   image,
-  isFirst,
+  isFirst = false,
   subtitle,
   title,
 }: Readonly<HeroSplitProps>): JSX.Element {
