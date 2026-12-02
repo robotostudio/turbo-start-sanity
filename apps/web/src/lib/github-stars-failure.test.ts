@@ -17,6 +17,7 @@ describe("getGithubStars when GitHub fails", () => {
     cacheLife.mockReset();
     fetchMock.mockReset();
     vi.stubGlobal("fetch", fetchMock);
+    vi.spyOn(console, "warn").mockImplementation(() => {});
   });
 
   afterEach(() => {
@@ -48,6 +49,21 @@ describe("getGithubStars when GitHub fails", () => {
     expect(cacheLife.mock.calls).toEqual([[FAILURE_LIFE]]);
   });
 
+  it("logs the repo and status of a failure, never the body", async () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    fetchMock.mockResolvedValue(new Response("secret body", { status: 403 }));
+
+    await getGithubStars("https://github.com/fail/logged");
+    expect(warn).toHaveBeenCalledWith(
+      expect.stringContaining("request failed"),
+      {
+        repo: "fail/logged",
+        status: 403,
+      }
+    );
+    expect(JSON.stringify(warn.mock.calls)).not.toContain("secret body");
+  });
+
   it("caches a count for an hour", async () => {
     fetchMock.mockResolvedValue(Response.json({ stargazers_count: 7 }));
 
@@ -64,5 +80,6 @@ describe("getGithubStars when GitHub fails", () => {
     fetchMock.mockResolvedValueOnce(new Response("{}", { status: 403 }));
     expect(await getGithubStars("https://github.com/ok/stale")).toBe(9);
     expect(fetchMock).toHaveBeenCalledTimes(2);
+    expect(cacheLife.mock.lastCall).toEqual([FAILURE_LIFE]);
   });
 });

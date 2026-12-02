@@ -1,3 +1,4 @@
+import { Logger } from "@workspace/logger";
 import { cacheLife, cacheTag } from "next/cache";
 
 const REVALIDATE_SECONDS = 3600;
@@ -8,6 +9,8 @@ const REQUEST_TIMEOUT_MS = 3000;
 const MEMO_TTL_MS = REVALIDATE_SECONDS * 1000;
 // Owner/repo: word chars, dots, dashes only — no slashes can escape /repos/ (SSRF guard).
 const SEGMENT = /^[\w.-]+$/;
+
+const logger = new Logger("GithubStars");
 
 const lastKnownStars = new Map<string, { stars: number; staleAt: number }>();
 
@@ -49,15 +52,23 @@ async function requestGithubStars(repo: string): Promise<number | null> {
       headers: { Accept: "application/vnd.github+json" },
       signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
     });
+    // Never log the body: only the repo and the status or error name.
     if (!response.ok) {
+      logger.warn("request failed", { repo, status: response.status });
       return null;
     }
     const { stargazers_count } = (await response.json()) as {
       stargazers_count?: unknown;
     };
-    return typeof stargazers_count === "number" ? stargazers_count : null;
-  } catch {
+    if (typeof stargazers_count !== "number") {
+      logger.warn("response has no stargazers_count", { repo });
+      return null;
+    }
+    return stargazers_count;
+  } catch (error) {
     // Network error, timeout or a body that is not JSON.
+    const name = error instanceof Error ? error.name : "UnknownError";
+    logger.warn("request threw", { repo, error: name });
     return null;
   }
 }
