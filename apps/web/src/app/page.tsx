@@ -2,7 +2,6 @@ import {
   DRAFTS_WITHOUT_SESSION,
   type DynamicFetchOptions,
   getDynamicFetchOptions,
-  resolvePageFetchOptions,
   sanityFetch,
   sanityFetchMetadata,
 } from "@workspace/sanity/live";
@@ -39,7 +38,7 @@ export default async function Page() {
 }
 
 async function HomeContent() {
-  const { perspective, stega } = await resolvePageFetchOptions();
+  const { perspective, stega } = await getDynamicFetchOptions();
   return <CachedHome perspective={perspective} stega={stega} />;
 }
 

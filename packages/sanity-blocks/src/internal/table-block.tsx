@@ -4,17 +4,17 @@ import {
   type PortableTextReactComponents,
 } from "next-sanity";
 
-export interface TableCellValue {
+interface TableCellValue {
   _key: string;
   value?: PortableTextBlock[] | null;
 }
 
-export interface TableRowValue {
+interface TableRowValue {
   _key: string;
   cells?: TableCellValue[] | null;
 }
 
-export interface TableBlockValue {
+interface TableBlockValue {
   headerRows?: number | null;
   rows?: TableRowValue[] | null;
 }

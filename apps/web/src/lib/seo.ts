@@ -139,7 +139,7 @@ export function seoFromDocument(
   });
 }
 
-export async function getSEOMetadata(
+async function getSEOMetadata(
   page: PageSeoData = {}
 ): Promise<Metadata> {
   const {

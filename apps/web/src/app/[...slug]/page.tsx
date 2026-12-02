@@ -3,7 +3,6 @@ import {
   DRAFTS_WITHOUT_SESSION,
   type DynamicFetchOptions,
   getDynamicFetchOptions,
-  resolvePageFetchOptions,
   sanityFetch,
   sanityFetchMetadata,
   sanityFetchStaticParams,
@@ -119,7 +118,7 @@ async function SlugPageInner({
 }: Readonly<{ params: Promise<SlugParams> }>) {
   const [{ slug }, { perspective, stega }] = await Promise.all([
     params,
-    resolvePageFetchOptions(),
+    getDynamicFetchOptions(),
   ]);
   const pageData = await getDraftSlugPage({ slug, perspective, stega });
   if (!pageData) {

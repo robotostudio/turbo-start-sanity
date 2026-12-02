@@ -11,8 +11,6 @@ import { browser } from "react-dom";
 import { type MuxVideoData, muxMp4Url, muxPlaybackId } from "../internal/mux";
 import { isMuxPath, mediaTypeOf } from "./media-type";
 
-export type { HeroMediaType } from "./media-type";
-export { isMuxPath, mediaTypeOf } from "./media-type";
 
 /**
  * Loaded on demand: a static import would ship hls.js and mux-embed
