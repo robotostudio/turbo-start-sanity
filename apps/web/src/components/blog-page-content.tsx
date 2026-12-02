@@ -22,6 +22,29 @@ interface BlogPageContentProps {
   children?: ReactNode;
 }
 
+/** The grid of posts, with pagination when there is more than one page. */
+function PagedBlogList({
+  activeCategory,
+  blogs,
+  paginationMetadata,
+}: Readonly<
+  Pick<BlogPageContentProps, "activeCategory" | "blogs" | "paginationMetadata">
+>) {
+  return (
+    <>
+      <BlogList blogs={blogs} />
+      {paginationMetadata.totalPages > 1 && (
+        <BlogPagination
+          category={activeCategory}
+          className="mt-12"
+          currentPage={paginationMetadata.currentPage}
+          totalPages={paginationMetadata.totalPages}
+        />
+      )}
+    </>
+  );
+}
+
 export function BlogPageContent({
   indexPageData,
   blogs,
@@ -61,17 +84,11 @@ export function BlogPageContent({
           showFeatured={showFeatured}
           searchResults={searchResults}
           list={
-            <>
-              <BlogList blogs={blogs} />
-              {paginationMetadata.totalPages > 1 && (
-                <BlogPagination
-                  category={activeCategory}
-                  className="mt-12"
-                  currentPage={paginationMetadata.currentPage}
-                  totalPages={paginationMetadata.totalPages}
-                />
-              )}
-            </>
+            <PagedBlogList
+              activeCategory={activeCategory}
+              blogs={blogs}
+              paginationMetadata={paginationMetadata}
+            />
           }
         />
       </div>
