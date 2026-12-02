@@ -45,6 +45,61 @@ function markdownPath(pathname: string): string {
   return pathname === "/" ? "/index.md" : `${pathname}.md`;
 }
 
+/** One icon per status, stacked; only the current one shows. */
+function StatusIcons({ status }: Readonly<{ status: CopyStatus }>) {
+  return (
+    <span
+      aria-hidden="true"
+      className="grid size-4.5 flex-none place-items-center"
+    >
+      {STATUSES.map((s) => {
+        const Icon = STATUS_ICONS[s];
+        const active = s === status;
+
+        return (
+          <Icon
+            className={cn(
+              SWAP_LAYER,
+              "size-4.5",
+              active ? SWAP_SHOWN : SWAP_HIDDEN,
+              active &&
+                s === "loading" &&
+                "animate-spin motion-reduce:animate-none",
+            )}
+            key={s}
+          />
+        );
+      })}
+    </span>
+  );
+}
+
+/** One label per status, stacked over the widest, plus the live region. */
+function StatusLabels({ status }: Readonly<{ status: CopyStatus }>) {
+  return (
+    <span className="grid text-left">
+      <span aria-hidden="true" className="invisible col-start-1 row-start-1">
+        {LABELS.idle}
+      </span>
+      {STATUSES.map((s) => (
+        <span
+          aria-hidden="true"
+          className={cn(
+            SWAP_LAYER,
+            "truncate",
+            s === status ? SWAP_TEXT_SHOWN : SWAP_TEXT_HIDDEN,
+          )}
+          key={s}
+        >
+          {LABELS[s]}
+        </span>
+      ))}
+      {/* Live region: the spoken confirmation that the copy landed. */}
+      <output className="sr-only">{LABELS[status]}</output>
+    </span>
+  );
+}
+
 export function CopyMarkdownButton({
   className,
 }: Readonly<{ className?: string }>): JSX.Element {
@@ -75,49 +130,8 @@ export function CopyMarkdownButton({
       }}
       type="button"
     >
-      <span
-        aria-hidden="true"
-        className="grid size-4.5 flex-none place-items-center"
-      >
-        {STATUSES.map((s) => {
-          const Icon = STATUS_ICONS[s];
-          const active = s === status;
-
-          return (
-            <Icon
-              className={cn(
-                SWAP_LAYER,
-                "size-4.5",
-                active ? SWAP_SHOWN : SWAP_HIDDEN,
-                active &&
-                  s === "loading" &&
-                  "animate-spin motion-reduce:animate-none",
-              )}
-              key={s}
-            />
-          );
-        })}
-      </span>
-      <span className="grid text-left">
-        <span aria-hidden="true" className="invisible col-start-1 row-start-1">
-          {LABELS.idle}
-        </span>
-        {STATUSES.map((s) => (
-          <span
-            aria-hidden="true"
-            className={cn(
-              SWAP_LAYER,
-              "truncate",
-              s === status ? SWAP_TEXT_SHOWN : SWAP_TEXT_HIDDEN,
-            )}
-            key={s}
-          >
-            {LABELS[s]}
-          </span>
-        ))}
-        {/* Live region: the spoken confirmation that the copy landed. */}
-        <output className="sr-only">{LABELS[status]}</output>
-      </span>
+      <StatusIcons status={status} />
+      <StatusLabels status={status} />
     </button>
   );
 }
