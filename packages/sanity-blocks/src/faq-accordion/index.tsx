@@ -72,7 +72,7 @@ function Disclosure({
   title,
 }: Readonly<{
   animationDelay: string;
-  children?: ReactNode;
+  children?: JSX.Element | null;
   defaultOpen: boolean;
   name: string;
   title: ReactNode;
@@ -113,7 +113,7 @@ function FaqDisclosure({
 }>) {
   return (
     <Disclosure {...props} title={faq.title}>
-      {faq.richText?.length ? (
+      {(faq.richText?.length ?? 0) > 0 ? (
         <RichText className="body-text" richText={faq.richText} />
       ) : null}
     </Disclosure>
@@ -121,10 +121,17 @@ function FaqDisclosure({
 }
 
 async function readErrorMessage(response: Response) {
-  if (response.headers.get("content-type")?.includes("application/json")) {
-    const body = (await response.json()) as { error?: unknown };
+  const contentType = response.headers.get("content-type");
 
-    return typeof body.error === "string" ? body.error : ASK_FALLBACK_ERROR;
+  if (contentType?.includes("application/json") === true) {
+    const body: unknown = await response.json();
+
+    return body instanceof Object &&
+      "error" in body &&
+      // oxlint-disable-next-line roboto/no-runtime-typeof -- the I/O boundary: /api/ask's error body is unparsed JSON, and this package has no schema library to parse it with.
+      typeof body.error === "string"
+      ? body.error
+      : ASK_FALLBACK_ERROR;
   }
 
   return (await response.text()) || ASK_FALLBACK_ERROR;
@@ -144,6 +151,7 @@ async function readTextStream(
   const decoder = new TextDecoder();
 
   for (;;) {
+    // oxlint-disable-next-line eslint/no-await-in-loop -- a stream reader hands out chunks in order: each read waits for the one before.
     const { done, value } = await reader.read();
 
     if (done) {
@@ -190,6 +198,7 @@ function ArrowGlyph() {
             dot.blinkDelay &&
               "animate-[arrow-dot_1280ms_linear_infinite] motion-reduce:animate-none",
           )}
+          // oxlint-disable-next-line react/no-array-index-key -- ARROW_DOTS is a fixed constant: its order never changes.
           key={index}
           style={
             dot.blinkDelay ? { animationDelay: dot.blinkDelay } : undefined
@@ -302,7 +311,7 @@ function AskItem({ animationDelay }: Readonly<{ animationDelay: string }>) {
   const [isAsking, startAsking] = useTransition();
 
   const trimmed = question.trim();
-  const hasAnswer = asked !== "";
+  const hasAnswer = Boolean(asked);
   const expanded = open && hasAnswer;
 
   const isNewQuestion =
@@ -378,7 +387,7 @@ function AskItem({ animationDelay }: Readonly<{ animationDelay: string }>) {
   };
 
   return (
-    // biome-ignore lint/a11y/noStaticElementInteractions: pointer shortcut; the input is already tabbable
+    // oxlint-disable-next-line jsx-a11y/no-static-element-interactions -- a pointer shortcut only: the input inside is already tabbable.
     <div
       className={cn(
         "cursor-text border border-border bg-background px-4 transition-colors duration-150 has-[input:focus-visible]:[outline:2px_dotted_var(--foreground)] has-[input:focus-visible]:[outline-offset:-2px] motion-reduce:transition-none",
@@ -458,12 +467,12 @@ function AskItem({ animationDelay }: Readonly<{ animationDelay: string }>) {
 
 function FaqList({ faqs }: Readonly<{ faqs: FaqItem[] }>) {
   const name = useId();
-  const defaultFaq = faqs.find((faq) => faq?.title);
+  const defaultFaq = faqs.find((faq) => faq.title);
 
   return (
     <div className="grid content-start gap-4">
       {faqs.map((faq, index) => {
-        if (!faq?.title) {
+        if (!faq.title) {
           return null;
         }
 
@@ -577,6 +586,8 @@ function FaqContactLink({ link }: Readonly<{ link: FaqLink }>) {
     return null;
   }
 
+  const newTab = link.openInNewTab === true;
+
   return (
     <div className="flex flex-wrap items-center justify-end gap-2">
       {link.title && (
@@ -588,8 +599,8 @@ function FaqContactLink({ link }: Readonly<{ link: FaqLink }>) {
         aria-label={link.description || link.title || "Learn more"}
         className="focus-ring group inline-flex items-center gap-2 rounded-full py-1.5 pr-1.5 pl-1 focus-visible:outline-offset-0!"
         href={link.href}
-        rel={link.openInNewTab ? "noopener noreferrer" : undefined}
-        target={link.openInNewTab ? "_blank" : "_self"}
+        rel={newTab ? "noopener noreferrer" : undefined}
+        target={newTab ? "_blank" : "_self"}
       >
         {link.description && (
           <p className="text-base leading-7 font-normal text-foreground">
@@ -617,8 +628,8 @@ export function FaqAccordion({
 }: Readonly<FaqAccordionProps>): JSX.Element {
   const [activeIndex, setActiveIndex] = useState(0);
 
-  const validCategories = (categories ?? []).filter((category) =>
-    category?.faqs?.some((faq) => faq?.title),
+  const validCategories = (categories ?? []).filter(
+    (category) => category.faqs?.some((faq) => faq.title) === true,
   );
 
   const hasCategories = validCategories.length > 0;

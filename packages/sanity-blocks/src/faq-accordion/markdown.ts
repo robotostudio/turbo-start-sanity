@@ -15,8 +15,8 @@ export function faqAccordionToMarkdown(
   options: MarkdownOptions,
 ): string {
   const faqs = (block.categories ?? [])
-    .flatMap((category) => category?.faqs ?? [])
-    .filter((faq) => faq?.title)
+    .flatMap((category) => category.faqs ?? [])
+    .filter((faq) => faq.title)
     .map((faq) =>
       joinSections([
         headingToMarkdown(faq.title, 3),

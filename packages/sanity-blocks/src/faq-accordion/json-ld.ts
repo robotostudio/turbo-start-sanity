@@ -25,12 +25,16 @@ export interface FaqAccordionInput {
 
 function extractPlainText(richText: RichTextBlock[]): string {
   return richText
-    .filter((block) => block._type === "block" && Array.isArray(block.children))
-    .map((block) =>
-      (block.children ?? [])
-        .filter((child) => child._type === "span")
-        .map((child) => child.text || "")
-        .join(""),
+    .flatMap((block) =>
+      block._type === "block" && Array.isArray(block.children)
+        ? [
+            block.children
+              .flatMap((child) =>
+                child._type === "span" ? [child.text || ""] : [],
+              )
+              .join(""),
+          ]
+        : [],
     )
     .join(" ")
     .trim();
@@ -50,7 +54,7 @@ export function faqAccordionToJsonLd(
 ): WithContext<FAQPage> | null {
   // Serialize every question across all categories (that's what the UI shows).
   const sourceFaqs = (block.categories ?? []).flatMap(
-    (category) => category?.faqs ?? [],
+    (category) => category.faqs ?? [],
   );
 
   const validFaqs = sourceFaqs.filter(
@@ -71,7 +75,7 @@ export function faqAccordionToJsonLd(
       acceptedAnswer: {
         "@type": "Answer",
         text: extractPlainText(faq.richText),
-      } as Answer,
+      } satisfies Answer,
     })),
   };
 }
