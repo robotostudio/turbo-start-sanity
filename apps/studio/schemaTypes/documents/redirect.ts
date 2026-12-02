@@ -9,7 +9,7 @@ import {
   isSourceTaken,
   type RedirectPair,
   validateRedirectDestination,
-  validateRedirectPath,
+  validateRedirectSource,
 } from "./redirect-rules";
 
 interface RedirectDocument {
@@ -84,7 +84,7 @@ export const redirect = defineType({
           if (!source) {
             return "Can't be blank";
           }
-          const pathError = validateRedirectPath(source);
+          const pathError = validateRedirectSource(source);
           if (pathError !== true) {
             return pathError;
           }
@@ -117,10 +117,7 @@ export const redirect = defineType({
           }
           const redirect = document as RedirectDocument | undefined;
           const source = redirect?.source?.current;
-          const destinationError = validateRedirectDestination(
-            destination,
-            source
-          );
+          const destinationError = validateRedirectDestination(destination);
           if (destinationError !== true) {
             return destinationError;
           }

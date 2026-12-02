@@ -4,7 +4,7 @@ import {
   findRedirectLoop,
   isSourceTaken,
   validateRedirectDestination,
-  validateRedirectPath,
+  validateRedirectSource,
 } from "./redirect-rules";
 
 describe("findRedirectLoop", () => {
@@ -50,47 +50,15 @@ describe("findRedirectLoop", () => {
   });
 });
 
-describe("findRedirectLoop with placeholders", () => {
-  it("rejects a placeholder source whose destination it also matches", () => {
-    expect(
-      findRedirectLoop({ source: "/blog/:slug", destination: "/blog/new" }, [])
-    ).toEqual(["/blog/:slug", "/blog/new"]);
-  });
-
-  it("rejects a loop through an existing placeholder redirect", () => {
-    const existing = [{ source: "/news/:slug", destination: "/blog/:slug" }];
-    expect(
-      findRedirectLoop(
-        { source: "/blog/old", destination: "/news/old" },
-        existing
-      )
-    ).toEqual(["/blog/old", "/news/old", "/blog/old"]);
-  });
-
-  it("allows a placeholder redirect that lands on another slug", () => {
-    const existing = [{ source: "/news/:slug", destination: "/blog/:slug" }];
-    expect(
-      findRedirectLoop(
-        { source: "/blog/old", destination: "/news/new" },
-        existing
-      )
-    ).toBe(null);
-  });
-
-  it("allows moving a whole section", () => {
-    expect(
-      findRedirectLoop(
-        { source: "/blog/:slug", destination: "/news/:slug" },
-        []
-      )
-    ).toBe(null);
-  });
-});
-
 describe("isSourceTaken", () => {
   it("rejects a second redirect from the same source", () => {
     const existing = [{ source: "/a", destination: "/c" }];
     expect(isSourceTaken("/a", existing)).toBe(true);
+  });
+
+  it("treats a source in other capitals as taken", () => {
+    const existing = [{ source: "/Old-Page.html", destination: "/c" }];
+    expect(isSourceTaken("/old-page.html", existing)).toBe(true);
   });
 
   it("allows a new source", () => {
@@ -99,43 +67,66 @@ describe("isSourceTaken", () => {
   });
 });
 
-describe("validateRedirectPath", () => {
-  it.each(["/old-page", "/blog/old-post", "/", "/blog/:slug"])(
-    "accepts %s",
+describe("findRedirectLoop ignores case, like Next", () => {
+  it("rejects a loop that differs only in capitals", () => {
+    const existing = [{ source: "/b", destination: "/old-page" }];
+    expect(
+      findRedirectLoop({ source: "/Old-Page", destination: "/b" }, existing)
+    ).toEqual(["/Old-Page", "/b", "/old-page"]);
+  });
+});
+
+describe("validateRedirectSource", () => {
+  it.each([
+    "/old-page",
+    "/blog/old-post",
+    "/",
+    "/old-page.html",
+    "/about.php",
+    "/Old-Page",
+    "/old_page",
+    "/Archive/2019/Old_Post.HTML",
+  ])("accepts %s", (path) => {
+    expect(validateRedirectSource(path)).toBe(true);
+  });
+
+  it.each([
+    ["/old:page", ":"],
+    ["/old(page)", "("],
+    ["/old*", "*"],
+    ["/old+page", "+"],
+    ["/old{page}", "{"],
+  ])("rejects %s", (path, character) => {
+    expect(validateRedirectSource(path)).toBe(
+      `The URL can't contain "${character}". Remove it or replace it with a hyphen.`
+    );
+  });
+
+  it.each(["/old?page=1", "/old.html?ref=x", "/old?"])(
+    "rejects the query in %s",
     (path) => {
-      expect(validateRedirectPath(path)).toBe(true);
+      expect(validateRedirectSource(path)).toBe(
+        "Leave out the ? and everything after it. Redirects match the page address only."
+      );
     }
   );
 
-  it.each([
-    "/old:page",
-    "/old(page)",
-    "/old*",
-    "/old+page",
-    "/old?page=1",
-    "/blog/:slug*",
-    "old-page",
-  ])("rejects %s", (path) => {
-    expect(validateRedirectPath(path)).not.toBe(true);
-  });
-
-  it("explains a rejected character in plain words", () => {
-    expect(validateRedirectPath("/old:page")).toBe(
-      "Only lowercase letters, numbers, and hyphens are allowed."
+  it("needs a leading slash", () => {
+    expect(validateRedirectSource("old-page")).toBe(
+      "The URL must start with a forward slash (/)"
     );
   });
 });
 
 describe("validateRedirectDestination", () => {
-  it("accepts a placeholder the source also has", () => {
-    expect(validateRedirectDestination("/news/:slug", "/blog/:slug")).toBe(
-      true
-    );
+  it.each(["/new-page", "/blog/new-post", "/"])("accepts %s", (path) => {
+    expect(validateRedirectDestination(path)).toBe(true);
   });
 
-  it("rejects a placeholder the source does not have", () => {
-    expect(validateRedirectDestination("/news/:slug", "/blog/old")).toBe(
-      'The source has no ":slug" part, so the destination can\'t use it.'
-    );
-  });
+  it.each(["/new:page", "/New-Page", "/new_page", "/new.html", "new-page"])(
+    "rejects %s",
+    (path) => {
+      expect(validateRedirectDestination(path)).not.toBe(true);
+    }
+  );
 });
