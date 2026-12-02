@@ -11,6 +11,8 @@ import { browser } from "react-dom";
 
 import { muxMp4Url, muxPlaybackId } from "../internal/mux";
 import type { MuxVideoData } from "../internal/mux";
+import { rungFor } from "./delivery-rung";
+import type { Connection, DeliveryRung } from "./delivery-rung";
 import { isMuxPath, mediaTypeOf } from "./media-type";
 
 export type { HeroMediaType } from "./media-type";
@@ -69,33 +71,6 @@ function sourceKeyOf(variant?: HeroVideoVariant | null): string | null {
   return (
     stegaClean(variant?.webm ?? variant?.hevc ?? variant?.mobileWebm) ?? null
   );
-}
-
-/** The resolutions every path picks between. */
-export type DeliveryRung = "1080p" | "720p" | "480p";
-
-interface Connection {
-  effectiveType?: string;
-  saveData?: boolean;
-}
-
-/**
- * The rendition for this screen and connection.
- *
- * Split from the globals so it is testable: `deliveryRung` reads them, this
- * decides. `saveData` and `effectiveType` are Chromium-only, so Safari and
- * Firefox fall through to the width, which is the answer they had before.
- */
-// oxlint-disable-next-line react/only-export-components -- media-type.test.ts imports it from this module; a move breaks that import.
-export function rungFor(width: number, connection?: Connection): DeliveryRung {
-  if (
-    connection?.saveData === true ||
-    /(^|-)2g$/u.test(connection?.effectiveType || "")
-  ) {
-    return "480p";
-  }
-
-  return width >= 1280 ? "1080p" : "720p";
 }
 
 /**

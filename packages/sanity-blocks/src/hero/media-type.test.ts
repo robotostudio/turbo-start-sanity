@@ -1,4 +1,4 @@
-import { rungFor } from "@workspace/sanity-blocks/hero/hero-video";
+import { rungFor } from "@workspace/sanity-blocks/hero/delivery-rung";
 import {
   isMuxPath,
   mediaTypeOf,
