@@ -6,6 +6,8 @@ import type { DynamicFetchOptions } from "@workspace/sanity/live";
 import { queryGlobalSeoSettings } from "@workspace/sanity/query";
 import type { Metadata } from "next";
 
+import { openGraphMetadata, twitterMetadata } from "@/lib/seo-social";
+import type { PageType, SocialCard } from "@/lib/seo-social";
 import type { Maybe } from "@/types";
 import { capitalize, getBaseUrl } from "@/utils";
 
@@ -27,7 +29,7 @@ type PageSeoData = Metadata & {
   slug?: string;
   keywords?: string[];
   seoNoIndex?: boolean;
-  pageType?: Extract<Metadata["openGraph"], { type: string }>["type"];
+  pageType?: PageType;
 };
 
 const NOT_FOUND_TITLE = "Page not found";
@@ -155,78 +157,64 @@ export async function seoFromDocument(
   });
 }
 
-export async function getSEOMetadata(
-  page: PageSeoData = {},
-): Promise<Metadata> {
-  const {
-    title: pageTitle,
-    description: pageDescription,
-    ogTitle,
-    ogDescription,
-    ogImage: pageOgImage,
-    slug = "/",
-    keywords: pageKeywords = [],
-    seoNoIndex = false,
-    pageType = "website",
-    ...pageOverrides
-  } = page;
+// SVG first so browsers that support it take it. Each slot falls back
+// separately: an SVG-only setting must still emit the ICO for Safari.
+function faviconIcons(favicon: SiteConfig["favicon"], baseUrl: string) {
+  return [
+    {
+      url: favicon?.svg || `${baseUrl}/favicon.svg`,
+      type: "image/svg+xml",
+    },
+    {
+      url: favicon?.ico || `${baseUrl}/favicon.ico`,
+      sizes: "16x16 32x32 48x48",
+    },
+  ];
+}
 
+/** The page's own fields, defaults applied; the rest of `PageSeoData` overrides. */
+interface SeoFields {
+  title?: string;
+  description?: string;
+  ogTitle?: Maybe<string>;
+  ogDescription?: Maybe<string>;
+  ogImage?: Maybe<string>;
+  slug: string;
+  keywords: string[];
+  seoNoIndex: boolean;
+  pageType: PageType;
+}
+
+async function defaultSeoMetadata(fields: SeoFields): Promise<Metadata> {
+  const { slug, seoNoIndex } = fields;
   const siteConfig = await resolveSiteConfig();
   const baseUrl = getBaseUrl();
   const pageUrl = buildPageUrl({ baseUrl, slug });
 
   const defaultTitle = extractTitle({
-    pageTitle,
+    pageTitle: fields.title,
     slug,
     siteTitle: siteConfig.title,
   });
 
-  const defaultDescription = pageDescription || siteConfig.description;
-  const socialTitle = ogTitle || defaultTitle;
-  const socialDescription = ogDescription || defaultDescription;
-  const allKeywords = [...siteConfig.keywords, ...pageKeywords];
+  const defaultDescription = fields.description || siteConfig.description;
 
-  // Per-page image wins, else the Settings default; neither = no OG image.
-  const ogImage = pageOgImage ?? siteConfig.ogImage;
-
-  const ogImages = ogImage
-    ? [
-        {
-          url: ogImage,
-          width: 1200,
-          height: 630,
-          alt: socialTitle,
-          secureUrl: ogImage,
-        },
-      ]
-    : undefined;
+  const card: SocialCard = {
+    title: fields.ogTitle || defaultTitle,
+    description: fields.ogDescription || defaultDescription,
+    // Per-page image wins, else the Settings default; neither = no OG image.
+    image: fields.ogImage ?? siteConfig.ogImage,
+  };
 
   // "Page / Site" tab titles, unless the title already carries the site name —
   // the homepage, and any `seoTitle` override written as a complete meta title
   // ("Careers — Acme"), which must not come out as "Careers — Acme / Acme".
   const fullTitle = withSiteTitle(defaultTitle, siteConfig.title);
 
-  // SVG first so browsers that support it take it. Each slot falls back
-  // separately: an SVG-only setting must still emit the ICO for Safari.
-  const faviconIcons = [
-    {
-      url: siteConfig.favicon?.svg || `${baseUrl}/favicon.svg`,
-      type: "image/svg+xml",
-    },
-    {
-      url: siteConfig.favicon?.ico || `${baseUrl}/favicon.ico`,
-      sizes: "16x16 32x32 48x48",
-    },
-  ];
-
   const markdownUrl =
     slug && slug !== "/" ? `${pageUrl}.md` : `${baseUrl}/index.md`;
 
-  const markdownTypes = seoNoIndex
-    ? undefined
-    : { "text/markdown": [{ url: markdownUrl, title: fullTitle }] };
-
-  const defaultMetadata: Metadata = {
+  return {
     title: fullTitle,
     description: defaultDescription,
     metadataBase: new URL(baseUrl),
@@ -235,30 +223,52 @@ export async function getSEOMetadata(
     // The fallback pair lives in `public/`, not `app/`: a `favicon.ico` under
     // `app/` is a Next file convention and gets its own <link> injected next to
     // this one, which can outrank the Sanity icon.
-    icons: { icon: faviconIcons },
-    keywords: allKeywords,
+    icons: { icon: faviconIcons(siteConfig.favicon, baseUrl) },
+    keywords: [...siteConfig.keywords, ...fields.keywords],
     robots: seoNoIndex ? "noindex, nofollow" : "index, follow",
-    twitter: {
-      card: "summary_large_image",
-      images: ogImage ? [ogImage] : undefined,
-      creator: siteConfig.twitterHandle,
-      title: socialTitle,
-      description: socialDescription,
-    },
+    twitter: twitterMetadata(card, siteConfig.twitterHandle),
     alternates: {
       canonical: pageUrl,
-      types: markdownTypes,
+      types: seoNoIndex
+        ? undefined
+        : { "text/markdown": [{ url: markdownUrl, title: fullTitle }] },
     },
-    openGraph: {
-      type: pageType,
-      countryName: "UK",
-      description: socialDescription,
-      title: socialTitle,
-      siteName: siteConfig.title,
-      images: ogImages,
-      url: pageUrl,
-    },
+    openGraph: openGraphMetadata(
+      card,
+      fields.pageType,
+      siteConfig.title,
+      pageUrl,
+    ),
   };
+}
+
+export async function getSEOMetadata(
+  page: PageSeoData = {},
+): Promise<Metadata> {
+  const {
+    title,
+    description,
+    ogTitle,
+    ogDescription,
+    ogImage,
+    slug = "/",
+    keywords = [],
+    seoNoIndex = false,
+    pageType = "website",
+    ...pageOverrides
+  } = page;
+
+  const defaultMetadata = await defaultSeoMetadata({
+    title,
+    description,
+    ogTitle,
+    ogDescription,
+    ogImage,
+    slug,
+    keywords,
+    seoNoIndex,
+    pageType,
+  });
 
   const { alternates: alternatesOverride, ...restOverrides } = pageOverrides;
 
