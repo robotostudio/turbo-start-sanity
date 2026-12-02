@@ -14,7 +14,7 @@ import { cn } from "@workspace/tailwind-config/utils";
 import { createDataAttribute } from "next-sanity";
 
 import { BlockGrid } from "@/components/block-grid";
-import { OptimisticBlockOrder } from "@/components/optimistic-block-order";
+import { OptimisticBlockOrder } from "@/components/optimistic-block-order-loader";
 import { blockKeys } from "@/lib/block-order";
 import type { PageBuilderBlock, PagebuilderType } from "@/types";
 

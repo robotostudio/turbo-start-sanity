@@ -3,7 +3,7 @@ import path from "node:path";
 import { describe, expect, it, vi } from "vitest";
 
 import { BlockGrid } from "@/components/block-grid";
-import { OptimisticBlockOrder } from "@/components/optimistic-block-order";
+import { OptimisticBlockOrder } from "@/components/optimistic-block-order-loader";
 import { PageBuilder } from "@/components/pagebuilder";
 import { reorderBlockKeys } from "@/lib/block-order";
 import type { PageBuilderBlock } from "@/types";
@@ -23,6 +23,15 @@ describe("page builder client boundary", () => {
     expect(read("pagebuilder.tsx")).not.toMatch(/^\s*["']use client["']/m);
     expect(read("optimistic-block-order.tsx")).not.toContain(
       "@workspace/sanity-blocks"
+    );
+  });
+
+  it("loads the optimistic reorder lazily, so visitors never download it", () => {
+    expect(read("pagebuilder.tsx")).not.toContain(
+      '"@/components/optimistic-block-order"'
+    );
+    expect(read("optimistic-block-order-loader.tsx")).toMatch(
+      /dynamic\(\(\) =>\s*import\("@\/components\/optimistic-block-order"\)/
     );
   });
 });

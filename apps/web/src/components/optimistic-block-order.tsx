@@ -6,7 +6,7 @@ import type { ReactNode } from "react";
 import { BlockGrid } from "@/components/block-grid";
 import { reorderBlockKeys } from "@/lib/block-order";
 
-interface OptimisticBlockOrderProps {
+export interface OptimisticBlockOrderProps {
   readonly documentId: string;
   readonly initialKeys: string[];
   /** Rendered blocks, one per key in `initialKeys`, in the same order. */
