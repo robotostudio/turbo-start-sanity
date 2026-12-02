@@ -2,7 +2,7 @@
 
 import { at, set } from "@sanity/mutate";
 import { useDocuments } from "@sanity/visual-editing/react";
-import type { OverlayComponent } from "@sanity/visual-editing/react";
+import type { OverlayComponentProps } from "@sanity/visual-editing/react";
 import { Logger } from "@workspace/logger";
 import { stegaClean } from "next-sanity";
 import { useEffect } from "react";
@@ -23,6 +23,7 @@ const SPAN_TEXT = /\.children\[_key=="[^"]+"\]\.text$/u;
  * its text. Never inside a click target, whose handler the click capture would
  * swallow. Only flag `string` fields: a multi-line `text` field looks the same.
  */
+// oxlint-disable-next-line react/only-export-components -- the overlay resolver imports this gate with the component it gates, and CLAUDE.md documents both in this file
 export function isInlineEditable(element: Element, path: string): boolean {
   const onlyText =
     element.childNodes.length === 1 && element.firstChild instanceof Text;
@@ -40,7 +41,11 @@ export function isInlineEditable(element: Element, path: string): boolean {
 function caretOffset(element: HTMLElement): number | null {
   const selection = element.ownerDocument.getSelection();
 
-  if (!selection?.rangeCount || !element.contains(selection.anchorNode)) {
+  if (
+    !selection ||
+    selection.rangeCount === 0 ||
+    !element.contains(selection.anchorNode)
+  ) {
     return null;
   }
 
@@ -76,7 +81,7 @@ function placeCaret(element: HTMLElement, offset: number) {
  */
 function startEditing(
   element: HTMLElement,
-  save: (text: string) => Promise<unknown>,
+  save: (text: string) => boolean,
   onEnter: () => void,
 ) {
   const own = element.firstChild;
@@ -212,6 +217,14 @@ function startEditing(
     keepOwnNode();
   };
 
+  const end = () => {
+    listeners.abort();
+    observer.disconnect();
+    element.removeAttribute("contenteditable");
+    element.removeAttribute("spellcheck");
+    element.style.removeProperty("outline");
+  };
+
   const onSelectionChange = () => {
     // Firefox fires no blur when a focused element is removed.
     if (!element.isConnected) {
@@ -242,15 +255,15 @@ function startEditing(
     }
 
     missedRender = false;
-    const { text, start, end } = composeFrom;
+    const { text, start, end: selectionEnd } = composeFrom;
 
     // Empty data is a cancelled composition, which browsers undo in full.
     if (event.data) {
-      typed = text.slice(0, start) + event.data + text.slice(end);
+      typed = text.slice(0, start) + event.data + text.slice(selectionEnd);
       caret = start + event.data.length;
     } else {
       typed = text;
-      caret = end;
+      caret = selectionEnd;
     }
 
     restoreTyped();
@@ -289,7 +302,7 @@ function startEditing(
     event.preventDefault();
     const selection = element.ownerDocument.getSelection();
 
-    if (!selection?.rangeCount) {
+    if (!selection || selection.rangeCount === 0) {
       return;
     }
 
@@ -308,14 +321,6 @@ function startEditing(
     staleUndo = true;
     // A DOM insert fires no `input` event.
     onInput();
-  };
-
-  const end = () => {
-    listeners.abort();
-    observer.disconnect();
-    element.removeAttribute("contenteditable");
-    element.removeAttribute("spellcheck");
-    element.style.removeProperty("outline");
   };
 
   const onBlur = () => {
@@ -337,12 +342,12 @@ function startEditing(
     }
 
     show(text);
-    // Only a local failure rejects; the Studio's own write is fire-and-forget.
-    save(text).catch(() => {
-      if (element.contains(own) && own.data === text) {
-        own.textContent = rendered;
-      }
-    });
+
+    // Only a local failure returns false; the Studio's own write is
+    // fire-and-forget.
+    if (!save(text) && element.contains(own) && own.data === text) {
+      own.textContent = rendered;
+    }
   };
 
   // Plain text only: Cmd+B/I and rich drops would add formatting no save keeps.
@@ -376,7 +381,7 @@ function startEditing(
  * Double-click to type into the text; renders nothing. Writes to the overlay
  * node's own `id` and `path`, so text from a referenced document saves there.
  */
-export const InlineText: OverlayComponent = ({ element, node }) => {
+export function InlineText({ element, node }: OverlayComponentProps): null {
   const { getDocument } = useDocuments();
   const { id, path } = node;
 
@@ -386,11 +391,14 @@ export const InlineText: OverlayComponent = ({ element, node }) => {
     }
 
     const target = element;
-    let pendingClick: ReturnType<typeof setTimeout> | undefined;
+    let pendingClick: ReturnType<typeof setTimeout> | null = null;
 
     const cancelPending = () => {
-      clearTimeout(pendingClick);
-      pendingClick = undefined;
+      if (pendingClick) {
+        clearTimeout(pendingClick);
+      }
+
+      pendingClick = null;
     };
 
     // A synthetic click passes the capture below and reaches the overlay,
@@ -408,11 +416,7 @@ export const InlineText: OverlayComponent = ({ element, node }) => {
 
     // The overlay unmounts this component on leave, taking the timer with it.
     const onLeaveCapture = (event: MouseEvent) => {
-      if (
-        event.isTrusted &&
-        event.target === target &&
-        pendingClick !== undefined
-      ) {
+      if (event.isTrusted && event.target === target && pendingClick) {
         openInStudio();
       }
     };
@@ -429,14 +433,18 @@ export const InlineText: OverlayComponent = ({ element, node }) => {
 
       startEditing(
         target,
-        async (text) =>
-          // In the chain, because `getDocument` can throw for an untracked id.
-          Promise.resolve()
-            .then(() => getDocument(id).patch([at(path, set(text))]))
-            .catch((error: unknown) => {
-              logger.error(`patch failed for ${path}`, error);
-              throw error;
-            }),
+        (text) => {
+          // `getDocument` can throw for an untracked id.
+          try {
+            getDocument(id).patch([at(path, set(text))]);
+
+            return true;
+          } catch (error) {
+            logger.error(`patch failed for ${path}`, error);
+
+            return false;
+          }
+        },
         openInStudio,
       );
     };
@@ -467,6 +475,7 @@ export const InlineText: OverlayComponent = ({ element, node }) => {
     // Before the overlay's schema handshake mounts this, a double-click falls
     // through to stock click-to-edit; the text cursor marks it armed.
     const { cursor } = target.style;
+    // oxlint-disable-next-line react/immutability -- `element` is a live DOM node the overlay hands over, not React data; the cleanup below restores its cursor
     target.style.cursor = "text";
     const view = target.ownerDocument.defaultView;
     view?.addEventListener("click", onClickCapture, { capture: true, signal });
@@ -475,6 +484,7 @@ export const InlineText: OverlayComponent = ({ element, node }) => {
       signal,
     });
 
+    // oxlint-disable-next-line typescript/consistent-return -- a React effect returns a cleanup only once it subscribes; the bare early `return` is React's "nothing to clean up"
     return () => {
       cancelPending();
       listeners.abort();
@@ -483,4 +493,4 @@ export const InlineText: OverlayComponent = ({ element, node }) => {
   }, [element, id, path, getDocument]);
 
   return null;
-};
+}
