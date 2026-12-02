@@ -252,6 +252,7 @@ function startEditing(
       typed = text;
       caret = end;
     }
+
     restoreTyped();
   };
 

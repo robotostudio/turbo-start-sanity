@@ -44,36 +44,47 @@ function renderBlockComponent(
     case "cta": {
       return <CTABlock {...block} />;
     }
+
     case "faqAccordion": {
       return <FaqAccordion {...block} />;
     }
+
     case "hero": {
       return <HeroBlock {...block} dataSanity={dataSanity} isFirst={isFirst} />;
     }
+
     case "heroSplit": {
       return <HeroSplit {...block} isFirst={isFirst} />;
     }
+
     case "featureCardsIcon": {
       return <FeatureCardsWithIcon {...block} />;
     }
+
     case "subscribeNewsletter": {
       return <SubscribeNewsletter {...block} />;
     }
+
     case "logoCloud": {
       return <LogoCloud {...block} />;
     }
+
     case "socialGrid": {
       return <SocialGrid {...block} />;
     }
+
     case "showcaseGrid": {
       return <ShowcaseGrid {...block} />;
     }
+
     case "richTextBlock": {
       return <RichTextBlock {...block} />;
     }
+
     case "videoFeature": {
       return <VideoFeature {...block} />;
     }
+
     default: {
       return null;
     }

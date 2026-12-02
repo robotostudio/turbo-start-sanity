@@ -53,6 +53,7 @@ function isRateLimited(ip: string) {
   if (!limited) {
     recent.push(now);
   }
+
   recentRequests.set(ip, recent);
 
   return limited;
@@ -125,6 +126,7 @@ async function streamAnswer(
     if (streamError) {
       throw streamError;
     }
+
     if (finishReason === "content-filter") {
       onText("Sorry, I can't answer that.");
 
@@ -179,6 +181,7 @@ export async function POST(req: NextRequest) {
         if (req.signal.aborted || !text) {
           return;
         }
+
         sentText = true;
         controller.enqueue(encoder.encode(text));
       };

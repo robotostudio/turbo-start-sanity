@@ -26,36 +26,47 @@ function blockToMarkdown(
     case "hero": {
       return heroToMarkdown(block, options);
     }
+
     case "heroSplit": {
       return heroSplitToMarkdown(block, options);
     }
+
     case "cta": {
       return ctaToMarkdown(block, options);
     }
+
     case "richTextBlock": {
       return richTextBlockToMarkdown(block, options);
     }
+
     case "featureCardsIcon": {
       return featureCardsIconToMarkdown(block, options);
     }
+
     case "logoCloud": {
       return logoCloudToMarkdown(block, options);
     }
+
     case "socialGrid": {
       return socialGridToMarkdown(block, options);
     }
+
     case "showcaseGrid": {
       return showcaseGridToMarkdown(block, options);
     }
+
     case "faqAccordion": {
       return faqAccordionToMarkdown(block, options);
     }
+
     case "subscribeNewsletter": {
       return subscribeNewsletterToMarkdown(block, options);
     }
+
     case "videoFeature": {
       return videoFeatureToMarkdown(block, options);
     }
+
     default: {
       return "";
     }

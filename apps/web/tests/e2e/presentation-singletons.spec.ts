@@ -299,6 +299,7 @@ test("navbar: publish puts the link on every route", async ({
   request,
 }) => {
   const visitor = await browser.newContext();
+
   const tabs = await Promise.all(
     ROUTES.map(async (path) => visit(visitor, path)),
   );
@@ -354,6 +355,7 @@ test("footer: draft subtitle shows in Presentation only, publish puts it on ever
   request,
 }) => {
   const visitor = await browser.newContext();
+
   const tabs = await Promise.all(
     ROUTES.map(async (path) => visit(visitor, path)),
   );

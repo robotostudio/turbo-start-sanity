@@ -45,6 +45,7 @@ export function mediaTypeOf(
   variant?: HeroMediaSelection | null,
 ): HeroMediaType {
   const explicit = stegaClean(variant?.mediaType) as HeroMediaType;
+
   if (PATHS.has(explicit)) {
     return explicit;
   }

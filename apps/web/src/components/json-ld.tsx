@@ -63,6 +63,7 @@ interface ArticleJsonLdProps {
   article: QueryBlogSlugPageDataResult;
   settings?: QuerySettingsDataResult;
 }
+
 export function ArticleJsonLd({
   article: rawArticle,
   settings,

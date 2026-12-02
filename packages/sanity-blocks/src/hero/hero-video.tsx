@@ -308,9 +308,11 @@ export function HeroVideo({
     case "mux": {
       return <MuxBackground {...props} />;
     }
+
     case "mux-mp4": {
       return <MuxMp4Background {...props} />;
     }
+
     default: {
       return <FileBackground {...props} />;
     }

@@ -4,6 +4,7 @@ interface RichTextChild {
   _type: string;
   text?: string;
 }
+
 interface RichTextBlock {
   _type: string;
   children?: RichTextChild[];
@@ -13,6 +14,7 @@ interface FaqInput {
   title?: string | null;
   richText?: RichTextBlock[] | null;
 }
+
 interface FaqCategoryInput {
   faqs?: FaqInput[] | null;
 }

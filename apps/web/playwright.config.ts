@@ -14,9 +14,11 @@ function resolveBaseURL(): string {
   if (!process.env.CI || !deployedURL) {
     return "http://localhost:3000";
   }
+
   if (deployedURL.startsWith("http")) {
     return deployedURL;
   }
+
   return `https://${deployedURL}`;
 }
 

@@ -148,6 +148,7 @@ async function readTextStream(
     if (done) {
       return;
     }
+
     onChunk(decoder.decode(value, { stream: true }));
   }
 }
@@ -156,6 +157,7 @@ function askButtonLabel(showsAsk: boolean, expanded: boolean) {
   if (showsAsk) {
     return "Ask";
   }
+
   return expanded ? "Hide answer" : "Show answer";
 }
 
@@ -216,6 +218,7 @@ function AskAnswer({
   if (error) {
     return <p>{error}</p>;
   }
+
   if (isAsking && !answer) {
     return <Thinking />;
   }
@@ -278,6 +281,7 @@ function focusInputFromPadding(
   if (!(onPadding && input)) {
     return;
   }
+
   event.preventDefault();
   input.focus();
 }
@@ -343,10 +347,12 @@ function AskItem({ animationDelay }: Readonly<{ animationDelay: string }>) {
     if (isAsking) {
       return;
     }
+
     if (!isNewQuestion) {
       if (hasAnswer) {
         setOpen((current) => !current);
       }
+
       return;
     }
 
@@ -459,6 +465,7 @@ function FaqList({ faqs }: Readonly<{ faqs: FaqItem[] }>) {
         if (!faq?.title) {
           return null;
         }
+
         const itemId = faq._key ?? faq._id;
 
         return (

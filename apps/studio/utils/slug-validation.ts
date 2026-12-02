@@ -289,6 +289,7 @@ function cleanSlug(slug: string): string {
   if (!slug) {
     return "";
   }
+
   return slugify(slug, { lower: true, strict: true });
 }
 
@@ -312,15 +313,19 @@ export function generateSlugFromTitle(
     case "homePage": {
       return "/";
     }
+
     case "blogIndex": {
       return "/blog";
     }
+
     case "author": {
       return `/author/${clean}`;
     }
+
     case "blog": {
       return `/blog/${clean}`;
     }
+
     case "page": {
       if (currentSlug?.includes("/")) {
         const segments = currentSlug.split("/").filter(Boolean);

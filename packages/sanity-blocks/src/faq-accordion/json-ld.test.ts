@@ -7,6 +7,7 @@ interface JsonLdQuestion {
   name: unknown;
   acceptedAnswer: unknown;
 }
+
 interface JsonLdAnswer {
   "@type": string;
   text: unknown;

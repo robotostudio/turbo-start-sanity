@@ -21,6 +21,7 @@ export function PageBuilderJsonLd({
     if (block?._type !== "faqAccordion") {
       return [];
     }
+
     const data = faqAccordionToJsonLd(stegaClean(block));
 
     return data?.mainEntity ?? [];
