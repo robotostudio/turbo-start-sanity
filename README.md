@@ -117,7 +117,7 @@ a required value is missing:
 | `SANITY_STUDIO_API_VERSION` | no | Defaults to today's UTC date if unset |
 | `SANITY_STUDIO_PRESENTATION_URL` | non-dev | The deployed web URL. Only `NODE_ENV=development` gets the `http://localhost:3000` default; anything else (production, `test`, unset) throws when this is missing |
 | `SANITY_STUDIO_APP_ID` | no | Empty until your first `sanity deploy` returns one — see [Deploying](#sanity-studio) |
-| `NEXT_PUBLIC_SITE_URL` | blueprint | Web URL passed to the `invalidate-tags` Sanity Function. Every `sanity blueprints` and `sanity functions` command needs it, as the deployed `https` URL; only `functions test` and `functions dev` accept `localhost`. The Studio UI never reads it |
+| `NEXT_PUBLIC_SITE_URL` | blueprint | Web root URL (no path; the web app has no basePath) passed to the `invalidate-tags` Sanity Function. Every `sanity blueprints` and `sanity functions` command needs it, as the deployed `https` URL; only `functions test` and `functions dev` accept `localhost`. The Studio UI never reads it |
 | `SANITY_REVALIDATE_SECRET` | no | Never deployed from `.env`: set it on the deployed Function with `sanity functions env add` (see "Deploying the blueprint"). Must match the web app's value |
 
 Notes:

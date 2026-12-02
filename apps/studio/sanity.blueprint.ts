@@ -44,8 +44,14 @@ function siteUrl(): string {
       "NEXT_PUBLIC_SITE_URL must be the deployed https web URL; localhost works only for `functions test` and `functions dev`"
     );
   }
-  // Drop a trailing slash so the Function never calls //api.
-  return `${url.origin}${url.pathname.replace(/\/+$/, "")}`;
+  // The web app has no basePath, so a path here would make the Function POST
+  // to <path>/api and 404. The origin also drops a bare trailing slash.
+  if (url.pathname !== "/") {
+    throw new Error(
+      "NEXT_PUBLIC_SITE_URL must be the site root, with no path: the web app has no basePath"
+    );
+  }
+  return url.origin;
 }
 
 export default defineBlueprint({

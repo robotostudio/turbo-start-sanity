@@ -101,15 +101,14 @@ describe("sanity.blueprint", () => {
     ).rejects.toThrow("NEXT_PUBLIC_SITE_URL");
   });
 
-  it("keeps a subpath, dropping only the trailing slash", async () => {
-    const blueprint = await loadBlueprint({
-      NEXT_PUBLIC_SITE_URL: "https://example.com/app/",
-    });
-
-    expect(invalidateTags(blueprint)).toMatchObject({
-      env: { NEXT_PUBLIC_SITE_URL: "https://example.com/app" },
-    });
-  });
+  it.each(["https://example.com/en", "https://example.com/app/"])(
+    "refuses a site URL with a path, since the web app has no basePath: %s",
+    async (url) => {
+      await expect(
+        loadBlueprint({ NEXT_PUBLIC_SITE_URL: url })
+      ).rejects.toThrow("NEXT_PUBLIC_SITE_URL");
+    }
+  );
 
   it("refuses a URL without an http scheme on functions test", async () => {
     await expect(
