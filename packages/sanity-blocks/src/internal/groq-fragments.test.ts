@@ -1,16 +1,35 @@
+import { readFileSync } from "node:fs";
 import { richTextFragment } from "@workspace/sanity-blocks/internal/groq-fragments";
 
-/** The `"alt": ...` projection inside the fragment's `_type == "image"` branch. */
-function richTextImageAlt() {
-  const branch = richTextFragment.split(`_type == "image" => {`)[1] ?? "";
-  // Up to the next projected key, so a multi-line `coalesce(...)` is read whole.
-  return branch.match(/"alt":\s*([\s\S]*?),\s*\n\s*(?:"|hotspot)/)?.[1]?.trim();
+// `packages/sanity/src/query.ts` keeps its own copy of the rich-text
+// projection, and it is the one the blog and page queries run.
+const queryTs = readFileSync(
+  new URL("../../../sanity/src/query.ts", import.meta.url),
+  "utf8"
+);
+
+/** The `"alt": ...` projection inside a rich-text `_type == "image"` branch. */
+function richTextImageAlt(source: string) {
+  const branch = source.split(`_type == "image" => {`)[1] ?? "";
+  // Up to the next projected key, so a multi-line `coalesce(...)` is read
+  // whole; through `${...}` too, since query.ts is read as raw source.
+  const fields = branch.includes("${richTextImageFields}")
+    ? (source.split("const richTextImageFields")[1] ?? "")
+    : branch;
+  return fields.match(/"alt":\s*([\s\S]*?),\s*\n\s*(?:"|hotspot)/)?.[1]?.trim();
 }
 
-test("a rich-text image's alt is the editor's alt, or empty when decorative", () => {
-  expect(richTextImageAlt()).toBe(`select(decorative == true => "", alt)`);
-});
+describe.each([
+  { name: "groq-fragments.ts", source: richTextFragment },
+  { name: "query.ts", source: queryTs },
+])("$name rich-text image alt", ({ source }) => {
+  test("is the editor's alt, or empty when decorative", () => {
+    expect(richTextImageAlt(source)).toBe(
+      `select(decorative == true => "", alt)`
+    );
+  });
 
-test("a rich-text image's alt never falls back to its caption", () => {
-  expect(richTextImageAlt()).not.toMatch(/caption/);
+  test("never falls back to the caption", () => {
+    expect(richTextImageAlt(source)).not.toMatch(/caption/);
+  });
 });
