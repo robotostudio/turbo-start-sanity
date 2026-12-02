@@ -1,20 +1,23 @@
-import type { JSX } from "react";
+import type { ComponentProps, JSX, ReactNode } from "react";
 
-export const DynamicIcon = ({
+interface DynamicIconProps extends ComponentProps<"span"> {
+  fallback?: () => ReactNode;
+  name?: string;
+  size?: number;
+}
+
+export function DynamicIcon({
   name,
   size,
   fallback,
   ...props
-}: {
-  fallback?: unknown;
-  name?: string;
-  size?: number;
-  [key: string]: unknown;
-}): JSX.Element => (
-  <span
-    data-fallback={fallback ? "true" : undefined}
-    data-icon={name}
-    data-size={size}
-    {...props}
-  />
-);
+}: DynamicIconProps): JSX.Element {
+  return (
+    <span
+      data-fallback={fallback ? "true" : undefined}
+      data-icon={name}
+      data-size={size}
+      {...props}
+    />
+  );
+}
