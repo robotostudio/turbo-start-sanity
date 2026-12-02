@@ -42,6 +42,30 @@ function UsedByTeamsLogo({ logo }: Readonly<{ logo: CtaUsedByTeamsLogo }>) {
   );
 }
 
+/** The "used by teams" heading over its grid of logos. */
+function UsedByTeamsCard({
+  logos,
+  title,
+}: Readonly<{ logos: CtaUsedByTeamsLogo[]; title?: string | null }>) {
+  return (
+    <div className="bleed-x flex flex-col items-start gap-2 lg:mx-0 lg:w-[557px] lg:shrink-0">
+      {title && (
+        <p
+          className="px-4 font-mono text-sm leading-6 font-light tracking-[0.24px] text-zinc-600 uppercase lg:px-0 dark:text-zinc-300"
+          data-inline-edit
+        >
+          {title}
+        </p>
+      )}
+      <div className="grid w-full grid-cols-3 gap-[15.6px] bg-grid-dots [background-size:5.3px_5.2px] p-[15.6px] text-zinc-800 dark:text-zinc-50">
+        {logos.map((logo) => (
+          <UsedByTeamsLogo key={logo._key} logo={logo} />
+        ))}
+      </div>
+    </div>
+  );
+}
+
 export function CTABlock({
   richText,
   title,
@@ -75,21 +99,7 @@ export function CTABlock({
             // The logo card keeps its designed size at lg (557px → 165px
             // cells); the text column beside it is the flexible one — it
             // shrinks and wraps, so the card never overflows its dotted frame.
-            <div className="bleed-x flex flex-col items-start gap-2 lg:mx-0 lg:w-[557px] lg:shrink-0">
-              {usedByTeams?.title && (
-                <p
-                  className="px-4 font-mono text-sm leading-6 font-light tracking-[0.24px] text-zinc-600 uppercase lg:px-0 dark:text-zinc-300"
-                  data-inline-edit
-                >
-                  {usedByTeams.title}
-                </p>
-              )}
-              <div className="grid w-full grid-cols-3 gap-[15.6px] bg-grid-dots [background-size:5.3px_5.2px] p-[15.6px] text-zinc-800 dark:text-zinc-50">
-                {logos.map((logo) => (
-                  <UsedByTeamsLogo key={logo._key} logo={logo} />
-                ))}
-              </div>
-            </div>
+            <UsedByTeamsCard logos={logos} title={usedByTeams?.title} />
           )}
         </div>
         <div className="my-20 sm:my-28 lg:my-34">
