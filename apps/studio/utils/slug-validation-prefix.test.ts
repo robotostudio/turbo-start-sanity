@@ -9,14 +9,12 @@ const validatePage = createSlugErrorValidator(getDocumentTypeConfig("page"));
 const validateBlog = createSlugErrorValidator(getDocumentTypeConfig("blog"));
 
 describe("page slug reserved prefixes", () => {
-  it.each([
-    "/blogging",
-    "/apiary",
-    "/authority",
-    "/administration",
-  ])("accepts %s, which only starts with a reserved word", (current) => {
-    expect(validatePage({ current })).toBe(true);
-  });
+  it.each(["/blogging", "/apiary", "/authority", "/administration"])(
+    "accepts %s, which only starts with a reserved word",
+    (current) => {
+      expect(validatePage({ current })).toBe(true);
+    }
+  );
 
   it.each([
     ["/blog", "/blog"],
