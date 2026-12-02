@@ -1,11 +1,11 @@
 import type { ValidationContext } from "sanity";
 import { describe, expect, it, vi } from "vitest";
 
+import { generateSlugFromTitle } from "./slug-generation";
 import {
   createSlugErrorValidator,
   createSlugUniqueValidator,
   createSlugWarningValidator,
-  generateSlugFromTitle,
   getDocumentTypeConfig,
 } from "./slug-validation";
 

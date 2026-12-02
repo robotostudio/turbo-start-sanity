@@ -7,7 +7,7 @@ import type { ObjectFieldProps, SlugValue } from "sanity";
 
 import { ValidationMessages } from "@/components/url-slug/validation-messages";
 import { PRESENTATION_ORIGIN_URL } from "@/utils/constant";
-import { generateSlugFromTitle } from "@/utils/slug-validation";
+import { generateSlugFromTitle } from "@/utils/slug-generation";
 
 const monoStyle = { fontFamily: "monospace" } as const;
 
