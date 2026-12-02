@@ -134,11 +134,11 @@ const richTextMembers = [
         code: "code",
       },
       prepare({ filename, language, code }) {
-        const firstLine = (code ?? "").split("\n")[0]?.trim();
+        const firstLine = (code || "").split("\n")[0]?.trim();
 
         return {
           title: filename || firstLine || "Code Block",
-          subtitle: language ?? "Code",
+          subtitle: language || "Code",
         };
       },
     },

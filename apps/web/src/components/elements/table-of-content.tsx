@@ -295,8 +295,8 @@ function ShareOptions({
   const { status: copyStatus, copy } = useCopyToClipboard(getShareUrl);
   const copied = copyStatus === "copied";
 
-  const encodedUrl = encodeURIComponent(shareUrl ?? "");
-  const encodedTitle = encodeURIComponent(title ?? "");
+  const encodedUrl = encodeURIComponent(shareUrl || "");
+  const encodedTitle = encodeURIComponent(title || "");
 
   const handleWebShare = async (fallbackUrl: string) => {
     const resolvedUrl = getShareUrl();

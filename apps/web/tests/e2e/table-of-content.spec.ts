@@ -24,7 +24,7 @@ async function activeLabel(page: import("@playwright/test").Page) {
     return "nothing";
   }
 
-  return (await active.first().textContent())?.trim() ?? "nothing";
+  return (await active.first().textContent())?.trim() || "nothing";
 }
 
 test.describe("table of contents", () => {
@@ -49,7 +49,7 @@ test.describe("table of contents", () => {
 
       for (let i = 0; i < count; i++) {
         const link = links.nth(i);
-        const label = (await link.textContent())?.trim() ?? `#${i}`;
+        const label = (await link.textContent())?.trim() || `#${i}`;
         await link.click();
         checked++;
 

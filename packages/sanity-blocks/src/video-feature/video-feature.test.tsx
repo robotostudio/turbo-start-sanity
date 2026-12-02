@@ -18,12 +18,12 @@ test("videoFeature renders the copy and a poster to press", () => {
     video: { asset: READY },
   });
 
-  expect(html).toMatch(/Watch/);
-  expect(html).toMatch(/The tour/);
-  expect(html).toMatch(/Recorded live/);
-  expect(html).toMatch(/aria-label="Play video: The tour"/);
+  expect(html).toMatch(/Watch/u);
+  expect(html).toMatch(/The tour/u);
+  expect(html).toMatch(/Recorded live/u);
+  expect(html).toMatch(/aria-label="Play video: The tour"/u);
   expect(html).toMatch(
-    /https:\/\/image\.mux\.com\/abc123\/thumbnail\.webp\?width=1200/,
+    /https:\/\/image\.mux\.com\/abc123\/thumbnail\.webp\?width=1200/u,
   );
 });
 
@@ -61,11 +61,11 @@ test.each([
       video: { asset },
     });
 
-    expect(html).toMatch(/Watch/);
-    expect(html).toMatch(/The tour/);
-    expect(html).toMatch(/Recorded live/);
-    expect(html).not.toMatch(/Play video/);
-    expect(html).not.toMatch(/image\.mux\.com/);
+    expect(html).toMatch(/Watch/u);
+    expect(html).toMatch(/The tour/u);
+    expect(html).toMatch(/Recorded live/u);
+    expect(html).not.toMatch(/Play video/u);
+    expect(html).not.toMatch(/image\.mux\.com/u);
   },
 );
 
@@ -88,8 +88,8 @@ test("videoFeature skips the facade when the editor asks for autoplay", () => {
     video: { asset: READY, autoPlay: true },
   });
 
-  expect(html).not.toMatch(/Play video/);
-  expect(html).toMatch(/The tour/);
+  expect(html).not.toMatch(/Play video/u);
+  expect(html).toMatch(/The tour/u);
 });
 
 test("videoFeature reserves the box from Mux's aspect ratio", () => {
@@ -98,7 +98,7 @@ test("videoFeature reserves the box from Mux's aspect ratio", () => {
     video: { asset: { ...READY, aspectRatio: "21:9" } },
   });
 
-  expect(html).toMatch(/aspect-ratio:21\/9/);
+  expect(html).toMatch(/aspect-ratio:21\/9/u);
 });
 
 // Draft mode encodes the Studio edit URL into every string. It has no business
@@ -112,7 +112,7 @@ test("videoFeature strips stega from the title it passes on", () => {
     video: { asset: READY },
   });
 
-  const label = /aria-label="([^"]*)"/.exec(html)?.[1] ?? "";
+  const label = /aria-label="([^"]*)"/u.exec(html)?.[1] || "";
 
   expect(label).toBe("Play video: The tour");
   expect(html).toContain(zeroWidth);

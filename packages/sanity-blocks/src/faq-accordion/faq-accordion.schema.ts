@@ -97,7 +97,7 @@ export const faqAccordionSchema = defineType({
               faqs: "faqs",
             },
             prepare: ({ title, faqs }) => ({
-              title: title ?? "Untitled category",
+              title: title || "Untitled category",
               subtitle: `${faqs?.length ?? 0} FAQ${
                 faqs?.length === 1 ? "" : "s"
               }`,
@@ -112,7 +112,7 @@ export const faqAccordionSchema = defineType({
       title: "title",
     },
     prepare: ({ title }) => ({
-      title: title ?? "Untitled",
+      title: title || "Untitled",
       subtitle: "FAQ Accordion",
     }),
   },

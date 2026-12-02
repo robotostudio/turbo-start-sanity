@@ -8,22 +8,22 @@ export default defineConfig({
   resolve: {
     alias: [
       {
-        find: /^@workspace\/sanity-blocks$/,
+        find: /^@workspace\/sanity-blocks$/u,
         replacement: path.resolve(__dirname, "src/sanity-blocks.ts"),
       },
       {
-        find: /^@workspace\/sanity-blocks\/(.*)$/,
+        find: /^@workspace\/sanity-blocks\/(.*)$/u,
         replacement: `${path.resolve(__dirname, "src")}/$1`,
       },
       {
-        find: /^@workspace\/env\/client$/,
+        find: /^@workspace\/env\/client$/u,
         replacement: path.resolve(
           __dirname,
           "src/internal/testing/env.mock.ts",
         ),
       },
       {
-        find: /^@workspace\/ui\/(.*)$/,
+        find: /^@workspace\/ui\/(.*)$/u,
         replacement: `${path.resolve(__dirname, "../ui/src")}/$1`,
       },
       {

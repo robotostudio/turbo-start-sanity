@@ -129,7 +129,7 @@ export function joinSections(sections: (string | null | undefined)[]): string {
 }
 
 export function eyebrowToMarkdown(eyebrow?: string | null): string {
-  const text = eyebrow?.trim().replaceAll(/\s+/g, " ");
+  const text = eyebrow?.trim().replaceAll(/\s+/gu, " ");
 
   return text ? `**${escapeMarkdown(text)}**` : "";
 }
@@ -138,7 +138,7 @@ export function headingToMarkdown(
   title: string | null | undefined,
   level: 2 | 3,
 ): string {
-  const text = title?.trim().replaceAll(/\s+/g, " ");
+  const text = title?.trim().replaceAll(/\s+/gu, " ");
 
   return text ? `${"#".repeat(level)} ${escapeMarkdown(text)}` : "";
 }
@@ -153,7 +153,7 @@ export function buttonsToMarkdown(
 
   return buttons
     .map((button) => {
-      const text = (button.text ?? "").trim();
+      const text = (button.text || "").trim();
       const { href } = button;
 
       if (href && href !== "#") {
@@ -172,8 +172,8 @@ export function imageToMarkdown(
   image: MarkdownImage | null | undefined,
   options: MarkdownOptions,
 ): string {
-  const alt = (image?.alt ?? "").trim();
-  const caption = (image?.caption ?? "").trim();
+  const alt = (image?.alt || "").trim();
+  const caption = (image?.caption || "").trim();
   const url = image?.id ? options.resolveImageUrl?.(image) : undefined;
 
   // Mirror portable-text: image when a URL resolves, else caption/alt text.
@@ -206,7 +206,7 @@ export function muxVideoToMarkdown(
     return "";
   }
 
-  const label = (alt ?? video?.title ?? "").trim();
+  const label = (alt || video?.title || "").trim();
 
   return `![${escapeMarkdown(label)}](${formatUrl(url)})`;
 }

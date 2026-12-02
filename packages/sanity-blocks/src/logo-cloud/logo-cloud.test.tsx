@@ -16,8 +16,8 @@ test("logoCloud renders the logos", () => {
     />,
   );
 
-  expect(html).toMatch(/alt="Acme"/);
-  expect(html).toMatch(/href="https:\/\/example\.com"/);
+  expect(html).toMatch(/alt="Acme"/u);
+  expect(html).toMatch(/href="https:\/\/example\.com"/u);
   expect(html).toContain('target="_blank"');
 });
 
@@ -33,7 +33,7 @@ test("logoCloud renders logos without a link", () => {
     />,
   );
 
-  expect(html).toMatch(/alt="Beta"/);
+  expect(html).toMatch(/alt="Beta"/u);
   expect(html).not.toContain("<a ");
 });
 

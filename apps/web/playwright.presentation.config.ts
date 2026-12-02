@@ -26,13 +26,13 @@ process.env.SANITY_REVALIDATE_SECRET ||= `e2e-${Date.now()}`;
 // Complex (array) perspectives need >= 2025-02-19; a lower pin silently skips
 // the Releases perspective test. Unset falls back to today's UTC date.
 if (
-  (process.env.NEXT_PUBLIC_SANITY_API_VERSION ?? "").replace(/^v/, "") <
+  (process.env.NEXT_PUBLIC_SANITY_API_VERSION || "").replace(/^v/u, "") <
   "2025-02-19"
 ) {
   process.env.NEXT_PUBLIC_SANITY_API_VERSION = "";
 }
 
-if (/^prod/i.test(process.env.NEXT_PUBLIC_SANITY_DATASET)) {
+if (/^prod/iu.test(process.env.NEXT_PUBLIC_SANITY_DATASET)) {
   throw new Error(
     `This suite publishes into the real navbar/footer/settings — refusing to run against "${process.env.NEXT_PUBLIC_SANITY_DATASET}"`,
   );
@@ -50,7 +50,7 @@ if (/^prod/i.test(process.env.NEXT_PUBLIC_SANITY_DATASET)) {
  */
 export default defineConfig({
   testDir: "./tests/e2e",
-  testMatch: /presentation.*\.spec\.ts$/,
+  testMatch: /presentation.*\.spec\.ts$/u,
   fullyParallel: false,
   workers: 1,
   // Absorbs live-propagation timing, not logic. Serial mode re-runs the whole
@@ -109,7 +109,7 @@ export default defineConfig({
       // never more — nothing accumulates. Suppressed for this server only.
       env: {
         NODE_OPTIONS:
-          `${process.env.NODE_OPTIONS ?? ""} --disable-warning=MaxListenersExceededWarning`.trim(),
+          `${process.env.NODE_OPTIONS || ""} --disable-warning=MaxListenersExceededWarning`.trim(),
       },
       // Never reuse: a `next dev` already on 3000 would serve drafts to the
       // anonymous checks. Playwright fails fast on the busy port.

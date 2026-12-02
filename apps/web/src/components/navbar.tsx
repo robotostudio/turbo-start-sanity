@@ -102,7 +102,7 @@ const BAR_MIDDLE = 32;
 // Stamps the section's contrast on a link, or clears it when no section covers
 // it. Compared first so an unchanged value never touches the DOM.
 function applyContrast(el: HTMLElement, value: string) {
-  if ((el.dataset.navOn ?? "") === value) {
+  if ((el.dataset.navOn || "") === value) {
     return;
   }
 
@@ -136,7 +136,7 @@ function useNavContrast(headerRef: React.RefObject<HTMLElement | null>) {
 
         for (const [section, sectionRect] of behindBar) {
           if (sectionRect.left < middle && sectionRect.right > middle) {
-            value = section.dataset.navContrast ?? "";
+            value = section.dataset.navContrast || "";
           }
         }
 
@@ -210,7 +210,7 @@ export function Navbar({
         <div className="flex h-16 items-center justify-between">
           <div className="flex h-10 flex-1 items-center">
             <Logo
-              alt={siteTitle ?? "Turbo Start Sanity"}
+              alt={siteTitle || "Turbo Start Sanity"}
               className="h-5 w-auto object-left"
               image={logos?.logo}
               imageDark={logos?.logoDark}
@@ -241,7 +241,7 @@ export function Navbar({
                               <NavigationMenuLink
                                 className="group focus-ring-inset flex flex-col gap-0.5 rounded-none hover-surface px-3 py-2.5"
                                 closeOnClick
-                                render={<NavLink href={link.href ?? "#"} />}
+                                render={<NavLink href={link.href || "#"} />}
                               >
                                 <span className="font-mono text-sm font-light tracking-normal text-foreground uppercase">
                                   {link.name}

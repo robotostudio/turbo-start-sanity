@@ -13,7 +13,7 @@ export function socialGridToMarkdown(
 ): string {
   const socials = (block.socials ?? [])
     .map((social) => {
-      const label = (social.label ?? social.platform ?? "").trim();
+      const label = (social.label || social.platform || "").trim();
 
       if (!label) {
         return "";

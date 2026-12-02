@@ -27,7 +27,7 @@ function extractPlainText(richText: RichTextBlock[]): string {
     .map((block) =>
       (block.children ?? [])
         .filter((child) => child._type === "span")
-        .map((child) => child.text ?? "")
+        .map((child) => child.text || "")
         .join(""),
     )
     .join(" ")

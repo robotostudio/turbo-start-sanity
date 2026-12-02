@@ -38,7 +38,7 @@ export async function generateMetadata({
 
   const data = await fetchBlogIndexPage({
     currentPage,
-    category: category ?? "",
+    category: category || "",
     perspective,
     stega: false,
   });
@@ -139,7 +139,7 @@ async function BlogIndexView({ searchParams }: BlogPageProps) {
     notFound();
   }
 
-  const activeCategory = category ?? "";
+  const activeCategory = category || "";
   const searchQuery = parseBlogSearchParam(q);
 
   const [data, allPostsPage, searchResults] = await Promise.all([

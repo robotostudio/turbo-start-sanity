@@ -12,7 +12,7 @@ function printSeedDataImportInstructions() {
   // ANSI codes are stripped first so colored text still aligns to the box edge.
   function padLine(text = ""): string {
     // biome-ignore lint/suspicious/noControlCharactersInRegex: control characters are used for styling
-    const visibleLength = text.replaceAll(/\x1B\[[0-9;]*m/g, "").length;
+    const visibleLength = text.replaceAll(/\x1B\[[0-9;]*m/gu, "").length;
     const totalPadding = BOX_WIDTH - visibleLength;
     const left = " ".repeat(SIDE_PADDING);
     const right = " ".repeat(Math.max(0, totalPadding - SIDE_PADDING));

@@ -39,7 +39,7 @@ function getFlatHeadings(
       continue;
     }
 
-    const level = HEADING_LEVELS[block.style ?? ""];
+    const level = HEADING_LEVELS[block.style || ""];
     const children = block.children ?? [];
 
     const allText = children.every(
@@ -51,7 +51,7 @@ function getFlatHeadings(
     }
 
     const text = children
-      .map((child) => child.text?.trim() ?? "")
+      .map((child) => child.text?.trim() || "")
       .filter(Boolean)
       .join(" ");
 

@@ -49,7 +49,7 @@ export function PathnameFieldComponent(props: ObjectFieldProps<SlugValue>) {
     ? currentSlug
     : `/${currentSlug}`;
 
-  const fullUrl = `${presentationOriginUrl ?? ""}${localizedPathname}`;
+  const fullUrl = `${presentationOriginUrl || ""}${localizedPathname}`;
 
   const handleChange = useCallback(
     (newValue?: string) => {

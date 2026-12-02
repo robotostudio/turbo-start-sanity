@@ -35,7 +35,7 @@ const ImageWrapper = <T extends ElementType = "img">(
 ) => <BaseSanityImage baseUrl={SANITY_BASE_URL} {...props} />;
 
 // A well-formed Sanity image asset id: `image-<assetId>-<width>x<height>-<format>`.
-const SANITY_ASSET_ID = /^image-[a-zA-Z0-9]+-\d+x\d+-\w+$/;
+const SANITY_ASSET_ID = /^image-[a-zA-Z0-9]+-\d+x\d+-\w+$/u;
 
 // Build the URL for the ORIGINAL SVG asset on the CDN, or null when the id
 // isn't an SVG. The `sanity-image` lib emits width-based `?w=…` srcsets, which
@@ -49,7 +49,7 @@ export function svgUrlFromAssetId(id: string | null): string | null {
     return null;
   }
 
-  const filename = `${id.replace(/^image-/, "").replace(/-svg$/, "")}.svg`;
+  const filename = `${id.replace(/^image-/u, "").replace(/-svg$/u, "")}.svg`;
 
   return `${SANITY_BASE_URL}${filename}`;
 }
@@ -67,7 +67,7 @@ export function resolveAssetId(
     return null;
   }
 
-  const id = image.id.replace(/^drafts\./, "");
+  const id = image.id.replace(/^drafts\./u, "");
 
   return SANITY_ASSET_ID.test(id) ? id : null;
 }
@@ -86,7 +86,7 @@ export function getImageDimensions(
     return null;
   }
 
-  const match = /-(\d+)x(\d+)-/.exec(id);
+  const match = /-(\d+)x(\d+)-/u.exec(id);
 
   if (!match) {
     return null;
@@ -134,16 +134,18 @@ export function SanityImage({ image, ...props }: SanityImageProps) {
   // `object-contain` keeps the logo from being cropped by the global
   // `img{object-fit:cover}`.
   const svgUrl = svgUrlFromAssetId(id);
+  // oxlint-disable-next-line roboto/no-nullish-string-default -- alt="" from the caller marks the image decorative; `||` would replace it with the asset's alt.
+  const alt = props.alt ?? image.alt ?? "";
 
   if (svgUrl) {
     return (
       // biome-ignore lint/performance/noImgElement: intentional plain <img> to serve the original SVG untouched by the CDN transform pipeline.
       <img
-        alt={props.alt ?? image.alt ?? ""}
+        alt={alt}
         className={cn("object-contain", props.className)}
         decoding="async"
         height={props.height}
-        loading={props.loading ?? "lazy"}
+        loading={props.loading || "lazy"}
         src={svgUrl}
         style={props.style}
         width={props.width}
@@ -153,7 +155,7 @@ export function SanityImage({ image, ...props }: SanityImageProps) {
 
   const processedData = {
     id,
-    alt: props.alt ?? image.alt ?? "",
+    alt,
     ...(image.preview && { preview: image.preview }),
     ...(isFiniteAll(image.hotspot, HOTSPOT_KEYS) && { hotspot: image.hotspot }),
     ...(isFiniteAll(image.crop, CROP_KEYS) && { crop: image.crop }),

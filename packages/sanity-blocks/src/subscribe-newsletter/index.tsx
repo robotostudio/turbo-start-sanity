@@ -153,7 +153,7 @@ export function SubscribeNewsletter({
               <form
                 action={action}
                 className="flex w-full items-center gap-1.5 bg-muted py-1.5 pr-1.5 pl-4 has-[input:focus-visible]:[outline:2px_dotted_var(--foreground)] has-[input:focus-visible]:outline-offset-2"
-                method={method ?? "post"}
+                method={method || "post"}
                 onSubmit={onSubmit}
               >
                 <input

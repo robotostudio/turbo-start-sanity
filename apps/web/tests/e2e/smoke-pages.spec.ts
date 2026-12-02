@@ -50,7 +50,7 @@ test.describe("Smoke: dynamic slug pages", { tag: "@smoke" }, () => {
 
       const title = await page.title();
 
-      if (/404|not found/i.test(title)) {
+      if (/404|not found/iu.test(title)) {
         failures.push({ slug, reason: "page shows 404" });
         continue;
       }

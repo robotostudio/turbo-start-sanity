@@ -81,7 +81,7 @@ export const redirect = defineType({
           const client = getClient({ apiVersion: API_VERSION });
 
           const existingRedirect = await validateRedirectLoop(client, {
-            _id: document?._id ?? "",
+            _id: document?._id || "",
             slug: source,
           });
 
@@ -122,7 +122,7 @@ export const redirect = defineType({
           const client = getClient({ apiVersion: API_VERSION });
 
           const existingRedirect = await validateRedirectLoop(client, {
-            _id: document?._id ?? "",
+            _id: document?._id || "",
             slug: destination,
           });
 
@@ -157,7 +157,7 @@ export const redirect = defineType({
       status: "status",
     },
     prepare: ({ title, subtitle, permanent, status }) => ({
-      title: `${title ?? "Untitled"} to ${subtitle ?? "Untitled"}`,
+      title: `${title || "Untitled"} to ${subtitle || "Untitled"}`,
       subtitle: `${permanent ? "Permanent" : "Temporary"}, ${status}`,
       media: TrendingUpDown,
     }),

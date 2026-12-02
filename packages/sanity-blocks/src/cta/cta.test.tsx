@@ -11,6 +11,6 @@ test("cTABlock renders primary content", () => {
     />,
   );
 
-  expect(html).toMatch(/Launch with confidence/);
-  expect(html).toMatch(/Contact us/);
+  expect(html).toMatch(/Launch with confidence/u);
+  expect(html).toMatch(/Contact us/u);
 });

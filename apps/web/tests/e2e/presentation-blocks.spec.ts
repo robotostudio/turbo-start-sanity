@@ -35,7 +35,7 @@ const presentationUrl = `${STUDIO_URL}/presentation/page/${pageDoc.id}?preview=$
 
 /** `videoFeature` → `video-feature`, matching the insert menu's `previewImageUrl`. */
 const kebab = (name: string) =>
-  name.replaceAll(/([a-z])([A-Z])/g, "$1-$2").toLowerCase();
+  name.replaceAll(/([a-z])([A-Z])/gu, "$1-$2").toLowerCase();
 
 let assets: BlockAssets = { imageId: null, muxAssetId: null };
 
@@ -234,7 +234,7 @@ test.describe("markdown", () => {
     // The serializers emit structured Markdown, never JSX — a `<Capitalised`
     // in the output means a component reached the string.
     expect(markdown.length, "no markdown was serialized").toBeGreaterThan(0);
-    expect(markdown).not.toMatch(/<[A-Z][A-Za-z]*/);
+    expect(markdown).not.toMatch(/<[A-Z][A-Za-z]*/u);
   });
 });
 
@@ -286,7 +286,7 @@ test("insert a block from the Studio menu and watch the preview render it", asyn
   });
   // Origin from `baseURL`, not a hardcoded port: against a deployed preview a
   // port check matches nothing and the assertion below passes vacuously.
-  const siteOrigin = new URL(baseURL ?? "http://localhost:3000").origin;
+  const siteOrigin = new URL(baseURL || "http://localhost:3000").origin;
   studio.on("request", (request) => {
     const url = new URL(request.url());
 
@@ -322,7 +322,7 @@ test("insert a block from the Studio menu and watch the preview render it", asyn
 
   expect(inserted, "the insert menu did not add a block").toHaveLength(1);
 
-  const blockKey = inserted[0]?._key ?? "";
+  const blockKey = inserted[0]?._key || "";
 
   await fillStable(
     studio

@@ -59,5 +59,5 @@ test("subscribeNewsletterToMarkdown emits no form or input markup", () => {
     {},
   );
 
-  expect(result).not.toMatch(/<(form|input|button)/i);
+  expect(result).not.toMatch(/<(form|input|button)/iu);
 });

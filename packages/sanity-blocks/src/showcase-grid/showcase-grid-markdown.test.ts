@@ -91,5 +91,5 @@ test("showcaseGridToMarkdown emits no HTML or JSX tags", () => {
     {},
   );
 
-  expect(result).not.toMatch(/<[A-Za-z]/);
+  expect(result).not.toMatch(/<[A-Za-z]/u);
 });

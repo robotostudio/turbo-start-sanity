@@ -20,7 +20,7 @@ function BlogImage({ image, title, className }: Readonly<BlogImageProps>) {
 
   return (
     <SanityImage
-      alt={title ?? "Blog post"}
+      alt={title || "Blog post"}
       className={cn(
         "absolute inset-0 size-full rounded-none object-cover",
         className,
@@ -55,7 +55,7 @@ function BlogDate({
   return (
     <time
       className={cn("text-sm text-zinc-800 dark:text-zinc-200", className)}
-      dateTime={publishedAt ?? ""}
+      dateTime={publishedAt || ""}
     >
       {formatted}
     </time>
@@ -132,7 +132,7 @@ export function FeaturedBlogCard({ blog }: BlogCardProps) {
         <div className="grid gap-4">
           <BlogMeta category={category} publishedAt={publishedAt} />
           <h2 className="text-3xl leading-tight font-normal tracking-tight text-balance sm:text-4xl">
-            <Link className="outline-none" href={slug ?? "#"}>
+            <Link className="outline-none" href={slug || "#"}>
               <span className="absolute inset-0 z-10" />
               {title}
             </Link>
@@ -162,7 +162,7 @@ export function BlogCard({ blog }: BlogCardProps) {
       <BlogMeta category={category} publishedAt={publishedAt} />
       <div className="flex flex-col gap-3">
         <h3 className="text-2xl leading-8.5 font-normal text-zinc-900 dark:text-zinc-50">
-          <Link className="outline-none" href={slug ?? "#"}>
+          <Link className="outline-none" href={slug || "#"}>
             <span className="absolute inset-0 z-10" />
             {title}
           </Link>

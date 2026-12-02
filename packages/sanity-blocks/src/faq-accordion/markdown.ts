@@ -28,7 +28,7 @@ export function faqAccordionToMarkdown(
   const linkLabel = (link?.description || link?.title || "").trim();
   const linkMarkdown = linkLabel ? mdLink(linkLabel, link?.href, options) : "";
 
-  const subtitle = (block.subtitle ?? "").trim();
+  const subtitle = (block.subtitle || "").trim();
 
   return joinSections([
     eyebrowToMarkdown(block.eyebrow),

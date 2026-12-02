@@ -54,7 +54,7 @@ async function fetchIndex() {
 
 function slugToTitle(slug: string): string {
   return slug
-    .replace(/^\//, "")
+    .replace(/^\//u, "")
     .split("/")
     .filter(Boolean)
     .map((segment) =>
@@ -98,8 +98,8 @@ export async function GET(): Promise<Response> {
   const slugs = index?.slugPages ?? [];
   const posts = index?.blogPages ?? [];
 
-  const siteTitle = settings?.siteTitle ?? "Turbo Start Sanity";
-  const siteDescription = settings?.siteDescription ?? "";
+  const siteTitle = settings?.siteTitle || "Turbo Start Sanity";
+  const siteDescription = settings?.siteDescription || "";
 
   const pageLines = [
     `- [Home](${mdHref("/index")})`,

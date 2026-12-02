@@ -7,7 +7,7 @@ import * as lucideMock from "./lucide-react.mock";
 
 const SRC_DIR = join(__dirname, "../..");
 
-const LUCIDE_IMPORT = /import\s*\{([^}]+)\}\s*from\s*"lucide-react"/g;
+const LUCIDE_IMPORT = /import\s*\{([^}]+)\}\s*from\s*"lucide-react"/gu;
 
 function sourceFiles(dir: string): string[] {
   return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
@@ -17,7 +17,7 @@ function sourceFiles(dir: string): string[] {
       return sourceFiles(full);
     }
 
-    return /\.tsx?$/.test(entry.name) ? [full] : [];
+    return /\.tsx?$/u.test(entry.name) ? [full] : [];
   });
 }
 
@@ -28,10 +28,10 @@ function importedIcons(): Set<string> {
     const source = readFileSync(file, "utf8");
 
     for (const match of source.matchAll(LUCIDE_IMPORT)) {
-      const names = match[1] ?? "";
+      const names = match[1] || "";
 
       for (const name of names.split(",")) {
-        const identifier = name.replace(/\btype\b/, "").trim();
+        const identifier = name.replace(/\btype\b/u, "").trim();
 
         if (identifier) {
           icons.add(identifier);

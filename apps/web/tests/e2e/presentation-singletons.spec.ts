@@ -85,7 +85,7 @@ const writeSnapshot = async () =>
 const SNAPSHOT_MAX_AGE_SECONDS = 6 * 3600;
 
 /** Text only this suite writes into the singletons. */
-const E2E_CONTENT = /E2E (\d{6,}|footer|site)/;
+const E2E_CONTENT = /E2E (\d{6,}|footer|site)/u;
 
 const restore = async (entries: Snapshot) => {
   let tx = client.transaction();
@@ -213,7 +213,7 @@ const draftHas = async (id: SingletonId, value: string) =>
     .poll(
       soft(
         async () =>
-          JSON.stringify(await client.getDocument(`drafts.${id}`)) ?? "",
+          JSON.stringify(await client.getDocument(`drafts.${id}`)) || "",
       ),
       { timeout: SYNC_TIMEOUT },
     )
@@ -419,14 +419,14 @@ test("settings: site title reaches <title> on / after publish", async ({
 
   await publish(studio, "settings", siteTitle);
 
-  await expect(home).toHaveTitle(new RegExp(siteTitle), {
+  await expect(home).toHaveTitle(new RegExp(siteTitle, "u"), {
     timeout: LIVE_TIMEOUT,
   });
 
   await expectStamped(home);
 
   expect(await html(request, "/")()).toMatch(
-    new RegExp(`<title>[^<]*${siteTitle}`),
+    new RegExp(`<title>[^<]*${siteTitle}`, "u"),
   );
 
   await visitor.close();

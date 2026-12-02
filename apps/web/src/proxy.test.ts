@@ -17,7 +17,7 @@ const { proxy } = await import("./proxy");
 
 const REWRITE_HEADER = "x-middleware-rewrite";
 
-const NOT_FOUND = /\/__not-found__$/;
+const NOT_FOUND = /\/__not-found__$/u;
 
 async function get(path: string, cookie?: string) {
   return proxy(

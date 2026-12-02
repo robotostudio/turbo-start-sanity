@@ -23,9 +23,9 @@ test("featureCardsWithIcon renders the card list", () => {
     />,
   );
 
-  expect(html).toMatch(/Highlights/);
-  expect(html).toMatch(/Reusable/);
-  expect(html).toMatch(/One shared implementation/);
+  expect(html).toMatch(/Highlights/u);
+  expect(html).toMatch(/Reusable/u);
+  expect(html).toMatch(/One shared implementation/u);
 });
 
 test("featureCardsWithIcon renders with no cards", () => {
@@ -33,5 +33,5 @@ test("featureCardsWithIcon renders with no cards", () => {
     <FeatureCardsWithIcon title="No cards yet" />,
   );
 
-  expect(html).toMatch(/No cards yet/);
+  expect(html).toMatch(/No cards yet/u);
 });

@@ -103,7 +103,7 @@ test("heroToMarkdown does not emit HTML or JSX tags", () => {
     {},
   );
 
-  expect(result).not.toMatch(/<[A-Za-z]/);
+  expect(result).not.toMatch(/<[A-Za-z]/u);
 });
 
 test("heroToMarkdown falls back to the dark mux still when light errored", () => {

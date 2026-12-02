@@ -126,7 +126,7 @@ test("seo: overrides reach the metadata, noindex hides the page from the sitemap
 
   const asset = await client.fetch<{ _id: string; url: string } | null>(
     `*[_type == "sanity.imageAsset" && _id != $fallback][0]{_id, url}`,
-    { fallback: fallback ?? "" },
+    { fallback: fallback || "" },
     PUBLISHED,
   );
 
@@ -156,7 +156,7 @@ test("seo: overrides reach the metadata, noindex hides the page from the sitemap
   const publicTab = await visitor.newPage();
   await publicTab.goto(seoPage.slug);
 
-  await expect(publicTab).toHaveTitle(new RegExp(seoPage.seoTitle));
+  await expect(publicTab).toHaveTitle(new RegExp(seoPage.seoTitle, "u"));
   await expect(publicTab.locator('meta[name="description"]')).toHaveAttribute(
     "content",
     seoPage.seoDescription,
@@ -167,7 +167,7 @@ test("seo: overrides reach the metadata, noindex hides the page from the sitemap
   if (asset) {
     await expect(
       publicTab.locator('meta[property="og:image"]').first(),
-    ).toHaveAttribute("content", new RegExp(`^${asset.url}`));
+    ).toHaveAttribute("content", new RegExp(`^${asset.url}`, "u"));
   } else {
     test.info().annotations.push({
       type: "skipped",
@@ -177,7 +177,7 @@ test("seo: overrides reach the metadata, noindex hides the page from the sitemap
 
   await expect(publicTab.locator('meta[name="robots"]')).toHaveAttribute(
     "content",
-    /index, follow/,
+    /index, follow/u,
   );
 
   const sitemapLocs = html(request, "/sitemap.xml");
@@ -195,7 +195,7 @@ test("seo: overrides reach the metadata, noindex hides the page from the sitemap
     .not.toContain(`${seoPage.slug}<`);
   await expect(publicTab.locator('meta[name="robots"]')).toHaveAttribute(
     "content",
-    /noindex/,
+    /noindex/u,
     { timeout: SYNC_TIMEOUT },
   );
 
@@ -312,7 +312,7 @@ test("blog index: drafts filter by category and paginate in Presentation only", 
   // `aria-label` sets the accessible name (blog-pagination.tsx), and the window
   // around the current page truncates — only the last page is always rendered,
   // so assert on that one. It may exceed `expectedPages` if other drafts exist.
-  const pageLinks = pagination.getByRole("link", { name: /^Go to page \d+$/ });
+  const pageLinks = pagination.getByRole("link", { name: /^Go to page \d+$/u });
 
   // Polled, not read once: the drafts reach the listing over the live channel
   // after the first render, so a single read catches the pre-draft page count.
@@ -321,7 +321,7 @@ test("blog index: drafts filter by category and paginate in Presentation only", 
       soft(async () => {
         const label = await pageLinks.last().getAttribute("aria-label");
 
-        return Number(label?.replaceAll(/\D+/g, ""));
+        return Number(label?.replaceAll(/\D+/gu, ""));
       }),
       {
         message: `drafts did not push the listing past ${basePages} pages`,

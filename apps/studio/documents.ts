@@ -11,7 +11,7 @@ import { defineDocuments } from "sanity/presentation";
 // Slugs are stored with their leading slash and full nested path
 // (`/about/team`), which is exactly the preview pathname — minus the optional
 // trailing slash the route matcher allows through.
-const toSlug = (path: string) => path.replace(/\/+$/, "") || "/";
+const toSlug = (path: string) => path.replace(/\/+$/u, "") || "/";
 
 // A new page opened by id (`/presentation/page/<id>?preview=`) matches no slug,
 // so Sanity clears the id and shows "Missing a main document". Resolvers can't
@@ -23,7 +23,7 @@ const toSlug = (path: string) => path.replace(/\/+$/, "") || "/";
 let openedOn: { id: string; path: string } | undefined | null = null;
 
 const selectedId = () =>
-  /^\/presentation\/(?!intent\/)[^/]+\/([^/]+)/.exec(
+  /^\/presentation\/(?!intent\/)[^/]+\/([^/]+)/u.exec(
     window.location.pathname,
   )?.[1];
 

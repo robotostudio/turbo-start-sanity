@@ -18,8 +18,8 @@ type Heading = ReturnType<typeof heading>;
 function renderedIds(blocks: Heading[]): string[] {
   const html = renderToStaticMarkup(<RichText richText={blocks} />);
 
-  return [...html.matchAll(/<h\d[^>]* id="([^"]*)"/g)].map(
-    (match) => match[1] ?? "",
+  return [...html.matchAll(/<h\d[^>]* id="([^"]*)"/gu)].map(
+    (match) => match[1] || "",
   );
 }
 

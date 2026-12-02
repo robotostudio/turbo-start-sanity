@@ -16,7 +16,7 @@ const EDIT_ATTR = "data-inline-edit";
 const DOUBLE_CLICK_MS = 500;
 
 /** A Portable Text span's text: its own plain string, so its words are typeable. */
-const SPAN_TEXT = /\.children\[_key=="[^"]+"\]\.text$/;
+const SPAN_TEXT = /\.children\[_key=="[^"]+"\]\.text$/u;
 
 /**
  * Opt-in: a flagged element, or a Portable Text span whose element holds only
@@ -123,7 +123,7 @@ function startEditing(
 
     staleUndo = true;
     const offset = caretOffset(element) ?? caret;
-    typed = element.textContent ?? "";
+    typed = element.textContent || "";
     show(typed);
     placeCaret(element, offset);
   };
@@ -142,7 +142,7 @@ function startEditing(
       return;
     }
 
-    const now = element.textContent ?? "";
+    const now = element.textContent || "";
 
     if (now === typed) {
       return;
@@ -207,7 +207,7 @@ function startEditing(
       return;
     }
 
-    typed = element.textContent ?? "";
+    typed = element.textContent || "";
     caret = caretOffset(element) ?? caret;
     keepOwnNode();
   };
@@ -226,7 +226,7 @@ function startEditing(
   const onCompositionStart = () => {
     composing = true;
     // `caret` is the selection end; a composition replaces the selection.
-    const selected = element.ownerDocument.getSelection()?.toString() ?? "";
+    const selected = element.ownerDocument.getSelection()?.toString() || "";
     composeFrom = {
       text: typed,
       start: Math.max(0, caret - selected.length),
@@ -278,10 +278,10 @@ function startEditing(
   };
 
   const onPaste = (event: ClipboardEvent) => {
-    const text = event.clipboardData?.getData("text/plain") ?? "";
+    const text = event.clipboardData?.getData("text/plain") || "";
 
     // A one-line paste goes through the browser, so undo still covers it.
-    if (!/[\r\n\t]/.test(text)) {
+    if (!/[\r\n\t]/u.test(text)) {
       return;
     }
 
@@ -294,7 +294,7 @@ function startEditing(
 
     // Newlines to spaces: `textContent` drops line breaks and glues the words.
     const pasted = element.ownerDocument.createTextNode(
-      text.replaceAll(/\s+/g, " "),
+      text.replaceAll(/\s+/gu, " "),
     );
 
     const range = selection.getRangeAt(0);

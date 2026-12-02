@@ -16,7 +16,7 @@ export const pageBuilder = defineType({
           name: "grid",
           previewImageUrl: (schemaTypeName) => {
             const kebabCaseName = schemaTypeName
-              .replaceAll(/([a-z])([A-Z])/g, "$1-$2")
+              .replaceAll(/([a-z])([A-Z])/gu, "$1-$2")
               .toLowerCase();
 
             const filePath = `/static/thumbnails/preview-${kebabCaseName}.png`;

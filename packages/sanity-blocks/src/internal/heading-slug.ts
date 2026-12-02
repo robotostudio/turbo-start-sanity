@@ -79,7 +79,7 @@ export function getHeadingSlugs(
   const headings = (blocks ?? []).flatMap((block) => {
     if (
       block._type !== "block" ||
-      !HEADING_STYLES.has(block.style ?? "") ||
+      !HEADING_STYLES.has(block.style || "") ||
       !block._key
     ) {
       return [];

@@ -30,7 +30,7 @@ export interface SlugValidationOptions {
   customValidators?: ((slug: string) => string[])[];
 }
 
-const SEGMENT_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+const SEGMENT_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/u;
 
 const MIN_LEN = 3;
 
@@ -163,7 +163,7 @@ function validatePathStructure(
     segments.length !== options.segmentCount
   ) {
     errors.push(
-      `${options.documentType ?? "Document"} URLs must have ${options.segmentCount} segments`,
+      `${options.documentType || "Document"} URLs must have ${options.segmentCount} segments`,
     );
   }
 
@@ -176,11 +176,11 @@ function validateDocTypeRules(
   options: SlugValidationOptions,
 ): string[] {
   const errors: string[] = [];
-  const label = options.documentType ?? "this document type";
+  const label = options.documentType || "this document type";
 
   if (options.requiredPrefix && !slug.startsWith(options.requiredPrefix)) {
     errors.push(
-      `${options.documentType ?? "Document"} URLs must start with "${options.requiredPrefix}"`,
+      `${options.documentType || "Document"} URLs must start with "${options.requiredPrefix}"`,
     );
   }
 
@@ -260,7 +260,7 @@ export function createSlugUniqueValidator(): (
       return true;
     }
 
-    const id = getPublishedId(context.document?._id ?? "");
+    const id = getPublishedId(context.document?._id || "");
 
     const taken = await context
       .getClient({ apiVersion: API_VERSION })

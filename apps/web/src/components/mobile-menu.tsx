@@ -123,7 +123,7 @@ export function MobileMenu({
                 </DrawerTitle>
                 <div className="flex items-center [&_img]:h-5 [&_img]:w-auto [&_img]:rounded-none">
                   <Logo
-                    alt={siteTitle ?? "Turbo Start Sanity"}
+                    alt={siteTitle || "Turbo Start Sanity"}
                     image={logos?.logo}
                     imageDark={logos?.logoDark}
                   />

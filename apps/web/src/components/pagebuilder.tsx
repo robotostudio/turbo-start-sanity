@@ -182,8 +182,8 @@ function useBlockRenderer(id: string, type: string) {
     if (!content) {
       return (
         <UnknownBlockError
-          blockKey={block?._key ?? ""}
-          blockType={block?._type ?? "unknown"}
+          blockKey={block?._key || ""}
+          blockType={block?._type || "unknown"}
           key={`${block?._type}-${block?._key}`}
         />
       );

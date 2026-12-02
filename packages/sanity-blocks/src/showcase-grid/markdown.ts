@@ -8,14 +8,14 @@ export function showcaseGridToMarkdown(
 ): string {
   const items = (block.items ?? [])
     .map((item) => {
-      const name = (item.siteName ?? "").trim();
+      const name = (item.siteName || "").trim();
 
       if (!name) {
         return "";
       }
 
       const link = mdLink(name, item.url, options);
-      const category = (item.category ?? "").trim();
+      const category = (item.category || "").trim();
 
       return category ? `- ${link} — ${escapeMarkdown(category)}` : `- ${link}`;
     })

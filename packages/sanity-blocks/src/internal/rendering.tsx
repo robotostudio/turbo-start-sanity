@@ -50,7 +50,7 @@ export const getHref = (url?: CustomUrlValue | null) => {
   if (url.type === "internal") {
     const slug = url.internal?.slug?.current;
 
-    return slug ? `/${slug.replace(/^\/+/, "")}` : undefined;
+    return slug ? `/${slug.replace(/^\/+/u, "")}` : undefined;
   }
 
   const external = url.external?.trim();
@@ -66,13 +66,13 @@ export const portableTextToPlainText = (value?: PortableTextValue) =>
   (value ?? [])
     .map((block) => {
       if (block._type === "image") {
-        const captionTrim = (block.caption ?? "").trim();
+        const captionTrim = (block.caption || "").trim();
 
-        return captionTrim || (block.alt ?? "").trim() || "";
+        return captionTrim || (block.alt || "").trim() || "";
       }
 
       return (block.children ?? [])
-        .map((child) => child.text ?? "")
+        .map((child) => child.text || "")
         .join("")
         .trim();
     })
@@ -81,17 +81,17 @@ export const portableTextToPlainText = (value?: PortableTextValue) =>
 
 export const renderPortableText = (value?: PortableTextValue) =>
   (value ?? []).map((block, index) => {
-    const key = block._key ?? `block-${index}`;
+    const key = block._key || `block-${index}`;
 
     if (block._type === "image") {
-      const captionTrim = (block.caption ?? "").trim();
-      const text = captionTrim || (block.alt ?? "").trim() || null;
+      const captionTrim = (block.caption || "").trim();
+      const text = captionTrim || (block.alt || "").trim() || null;
 
       return text ? <p key={key}>{text}</p> : null;
     }
 
     const text = (block.children ?? [])
-      .map((child) => child.text ?? "")
+      .map((child) => child.text || "")
       .join("")
       .trim();
 
@@ -99,8 +99,8 @@ export const renderPortableText = (value?: PortableTextValue) =>
       return null;
     }
 
-    const style = block.style ?? "normal";
-    const tag = /^h[2-6]$/.test(style) ? style : "p";
+    const style = block.style || "normal";
+    const tag = /^h[2-6]$/u.test(style) ? style : "p";
 
     return createElement(tag, { key }, text);
   });
@@ -122,7 +122,7 @@ export const renderButtons = (buttons?: ButtonValue[] | null) => {
         }
 
         return (
-          <li key={button._key ?? `button-${index}`}>
+          <li key={button._key || `button-${index}`}>
             {href ? (
               <a
                 href={href}

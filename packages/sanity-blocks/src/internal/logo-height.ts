@@ -13,7 +13,7 @@ function aspectRatioFromId(
     return null;
   }
 
-  const match = /-(\d+)x(\d+)-/.exec(id);
+  const match = /-(\d+)x(\d+)-/u.exec(id);
 
   if (!match) {
     return null;

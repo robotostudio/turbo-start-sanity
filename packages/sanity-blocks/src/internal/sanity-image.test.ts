@@ -43,7 +43,7 @@ test("svgUrlFromAssetId derives the untransformed .svg URL for svg ids", () => {
   expect(url).not.toBeNull();
   // Strips the `image-` prefix and swaps the trailing `-svg` for `.svg`, with
   // no `?w=`/format transform that would rasterize the vector.
-  expect(url).toMatch(/\/abc123def456-210x32\.svg$/);
+  expect(url).toMatch(/\/abc123def456-210x32\.svg$/u);
   expect(url).not.toContain("?");
 });
 
@@ -71,7 +71,7 @@ test("no-JS fallback carries the authored crop/hotspot framing in its src", () =
   // asset reframes with JS off. The crop becomes a Sanity `rect` transform.
   expect(html).toContain("<noscript>");
 
-  const src = /<noscript>.*?src="([^"]+)"/s.exec(html)?.[1] ?? "";
+  const src = /<noscript>.*?src="([^"]+)"/su.exec(html)?.[1] || "";
 
   expect(src).toContain("rect=");
 });

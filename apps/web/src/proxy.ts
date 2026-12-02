@@ -58,7 +58,7 @@ async function isDeadBlogPage(request: NextRequest): Promise<boolean> {
   try {
     const total = await client.fetch(
       queryBlogListTotal,
-      { category: searchParams.get("category") ?? "" },
+      { category: searchParams.get("category") || "" },
       { signal: AbortSignal.timeout(2000) },
     );
 
@@ -111,7 +111,7 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
   const hasMdSuffix = pathname.endsWith(".md");
 
   const wantsMarkdown =
-    hasMdSuffix || prefersMarkdown(request.headers.get("accept") ?? "");
+    hasMdSuffix || prefersMarkdown(request.headers.get("accept") || "");
 
   if (!wantsMarkdown) {
     return htmlResponse(request);
@@ -120,7 +120,7 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
   const rawPath = hasMdSuffix ? pathname.slice(0, -3) : pathname;
 
   // Header negotiation: skip asset files (e.g. a `.png` with a broad Accept).
-  const lastSegment = rawPath.split("/").pop() ?? "";
+  const lastSegment = rawPath.split("/").pop() || "";
 
   if (!hasMdSuffix && lastSegment.includes(".")) {
     return NextResponse.next();

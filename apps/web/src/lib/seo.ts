@@ -98,7 +98,7 @@ function extractTitle({
   }
 
   if (slug && slug !== "/") {
-    return capitalize(slug.replace(/^\//, ""));
+    return capitalize(slug.replace(/^\//u, ""));
   }
 
   return siteTitle;
@@ -201,11 +201,11 @@ export async function getSEOMetadata(
   // separately: an SVG-only setting must still emit the ICO for Safari.
   const faviconIcons = [
     {
-      url: siteConfig.favicon?.svg ?? `${baseUrl}/favicon.svg`,
+      url: siteConfig.favicon?.svg || `${baseUrl}/favicon.svg`,
       type: "image/svg+xml",
     },
     {
-      url: siteConfig.favicon?.ico ?? `${baseUrl}/favicon.ico`,
+      url: siteConfig.favicon?.ico || `${baseUrl}/favicon.ico`,
       sizes: "16x16 32x32 48x48",
     },
   ];
@@ -241,7 +241,7 @@ export async function getSEOMetadata(
       types: markdownTypes,
     },
     openGraph: {
-      type: pageType ?? "website",
+      type: pageType || "website",
       countryName: "UK",
       description: socialDescription,
       title: socialTitle,

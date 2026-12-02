@@ -60,7 +60,7 @@ const findRelease = async () =>
 const appApiVersion = process.env.NEXT_PUBLIC_SANITY_API_VERSION;
 
 const SUPPORTS_RELEASES =
-  !appApiVersion || appApiVersion.replace(/^v/, "") >= "2025-02-19";
+  !appApiVersion || appApiVersion.replace(/^v/u, "") >= "2025-02-19";
 
 test.describe.configure({ mode: "serial" });
 
@@ -132,7 +132,7 @@ test("release: created in the Studio, page version added to it", async ({
   await expect.poll(soft(findRelease), { timeout: SYNC_TIMEOUT }).toBeTruthy();
 
   const release = await findRelease();
-  releaseId = release?.name ?? "";
+  releaseId = release?.name || "";
 
   expect(releaseId).not.toBe("");
   expect(release?.state).toBe("active");

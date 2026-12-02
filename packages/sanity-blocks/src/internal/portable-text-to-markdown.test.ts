@@ -338,7 +338,7 @@ test("block-leading: escapes thematic break sequences in normal paragraphs", () 
           children: [{ _type: "span", text }],
         },
       ]),
-    ).toMatch(/^\\/);
+    ).toMatch(/^\\/u);
   }
 });
 
@@ -452,5 +452,5 @@ test("never emits raw JSX-style tags", () => {
     },
   ]);
 
-  expect(md).not.toMatch(/<[A-Za-z]/);
+  expect(md).not.toMatch(/<[A-Za-z]/u);
 });

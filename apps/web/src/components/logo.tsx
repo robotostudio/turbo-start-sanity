@@ -29,7 +29,7 @@ export function Logo({
         )}
         href="/"
       >
-        {alt ?? "Home"}
+        {alt || "Home"}
       </Link>
     );
   }

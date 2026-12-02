@@ -30,7 +30,7 @@ export function CodeBlock({
 
   // Line numbers are rendered as a fixed gutter column beside the scrolling
   // code, so they stay put during horizontal scroll and are excluded from copy.
-  const lineCount = code.replace(/\n$/, "").split("\n").length;
+  const lineCount = code.replace(/\n$/u, "").split("\n").length;
 
   return (
     <figure className="not-prose my-6 overflow-hidden rounded-none border border-border bg-background">

@@ -54,7 +54,7 @@ function SocialCard({ social }: Readonly<{ social: SocialGridItem }>) {
   // misses — no icons in preview, icons in production.
   const key = stegaClean(platform);
   const Icon = key ? PLATFORM_ICONS[key] : undefined;
-  const displayLabel = label ?? platform ?? "";
+  const displayLabel = label || platform || "";
 
   const iconMedia = Icon ? (
     <Icon className="h-[42px] w-auto fill-current" />

@@ -103,7 +103,7 @@ async function buildBlogIndexPageMarkdown(
 
   const data = await fetchBlogIndexPage({
     currentPage,
-    category: query.category ?? "",
+    category: query.category || "",
     ...options,
   });
 
@@ -244,7 +244,7 @@ export async function GET(request: Request): Promise<Response> {
   const url = new URL(request.url);
 
   const path = normalizeMarkdownPath(
-    readForwarded(request, url, "path") ?? "/",
+    readForwarded(request, url, "path") || "/",
   );
 
   const query: BlogIndexQuery = {

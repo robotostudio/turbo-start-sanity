@@ -26,12 +26,12 @@ test("socialGrid renders the header and social cards", () => {
     />,
   );
 
-  expect(html).toMatch(/Socials/);
-  expect(html).toMatch(/Join our community/);
-  expect(html).toMatch(/Join our community today and stay updated\./);
-  expect(html).toMatch(/Reddit/);
-  expect(html).toMatch(/GitHub/);
-  expect(html).toMatch(/href="https:\/\/reddit\.com\/r\/example"/);
+  expect(html).toMatch(/Socials/u);
+  expect(html).toMatch(/Join our community/u);
+  expect(html).toMatch(/Join our community today and stay updated\./u);
+  expect(html).toMatch(/Reddit/u);
+  expect(html).toMatch(/GitHub/u);
+  expect(html).toMatch(/href="https:\/\/reddit\.com\/r\/example"/u);
   expect(html).toContain('target="_blank"');
   expect(html).toContain("bg-accent-green");
 });
@@ -44,7 +44,7 @@ test("socialGrid renders a card without a link", () => {
     />,
   );
 
-  expect(html).toMatch(/YouTube/);
+  expect(html).toMatch(/YouTube/u);
   expect(html).not.toContain("<a ");
 });
 

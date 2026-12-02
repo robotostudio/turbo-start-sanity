@@ -54,7 +54,7 @@ function Button({
       data-slot="button"
       // Lets callers style a specific variant without matching on a class the
       // variant merely happens to emit.
-      data-variant={variant ?? "default"}
+      data-variant={variant || "default"}
       {...props}
     />
   );

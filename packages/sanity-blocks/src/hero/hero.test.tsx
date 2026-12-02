@@ -20,9 +20,9 @@ test("heroBlock flags its heading and badge, and nothing else, for inline edits"
     />,
   );
 
-  expect(html).toMatch(/<h1[^>]*data-inline-edit[^>]*>Type here<\/h1>/);
-  expect(html).toMatch(/<span[^>]*data-inline-edit[^>]*>New<\/span>/);
-  expect(html.match(/data-inline-edit/g)).toHaveLength(2);
+  expect(html).toMatch(/<h1[^>]*data-inline-edit[^>]*>Type here<\/h1>/u);
+  expect(html).toMatch(/<span[^>]*data-inline-edit[^>]*>New<\/span>/u);
+  expect(html.match(/data-inline-edit/gu)).toHaveLength(2);
 });
 
 test("heroBlock renders the title and button content", () => {
@@ -49,15 +49,15 @@ test("heroBlock renders the title and button content", () => {
     />,
   );
 
-  expect(html).toMatch(/Ship shared Sanity blocks/);
-  expect(html).toMatch(/Start now/);
-  expect(html).toMatch(/New/);
+  expect(html).toMatch(/Ship shared Sanity blocks/u);
+  expect(html).toMatch(/Start now/u);
+  expect(html).toMatch(/New/u);
 });
 
 test("heroBlock renders without image when not provided", () => {
   const html = renderToStaticMarkup(<HeroBlock title="No image test" />);
 
-  expect(html).toMatch(/No image test/);
+  expect(html).toMatch(/No image test/u);
 });
 
 // The leading hero's page-builder wrapper is `display: contents`, which
@@ -69,10 +69,10 @@ test("leading HeroBlock puts the visual editing attribute on both boxes", () => 
     <HeroBlock dataSanity="drag-me" isFirst title="Pinned" />,
   );
 
-  expect(html.match(/data-sanity="drag-me"/g)).toHaveLength(2);
+  expect(html.match(/data-sanity="drag-me"/gu)).toHaveLength(2);
   // Anchored on the banner box's id, not its classes — it pins only from `lg`
   // up, so matching a bare `sticky` misses it.
-  expect(html).toMatch(/<div[^>]*data-sanity="drag-me"[^>]*id="hero"/);
+  expect(html).toMatch(/<div[^>]*data-sanity="drag-me"[^>]*id="hero"/u);
 });
 
 const READY_MUX = {
@@ -99,7 +99,7 @@ test("heroBlock renders one still per theme only when they differ", () => {
     />,
   );
 
-  expect(shared.match(/dark:hidden/g)).toBeNull();
+  expect(shared.match(/dark:hidden/gu)).toBeNull();
 
   const split = renderToStaticMarkup(
     <HeroBlock

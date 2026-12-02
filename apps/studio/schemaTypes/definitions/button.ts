@@ -58,7 +58,7 @@ export const button = defineType({
 
       return {
         title: title || "Untitled Button",
-        subtitle: `${capitalize(variant ?? "default")} • ${url}${newTabIndicator}`,
+        subtitle: `${capitalize(variant || "default")} • ${url}${newTabIndicator}`,
       };
     },
   },

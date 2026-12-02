@@ -13,7 +13,7 @@ if (!projectId) {
   );
 }
 
-const dataset = process.env.SANITY_STUDIO_DATASET ?? "production";
+const dataset = process.env.SANITY_STUDIO_DATASET || "production";
 
 const LOCAL_HOSTS = new Set(["localhost", "127.0.0.1", "[::1]", "0.0.0.0"]);
 
@@ -24,7 +24,7 @@ const LOCAL_HOSTS = new Set(["localhost", "127.0.0.1", "[::1]", "0.0.0.0"]);
 const [command, subcommand] = process.argv.slice(2);
 
 const isLocalRun =
-  (command === "functions" && ["test", "dev"].includes(subcommand ?? "")) ||
+  (command === "functions" && ["test", "dev"].includes(subcommand || "")) ||
   command === "functions:test" ||
   command === "functions:dev";
 

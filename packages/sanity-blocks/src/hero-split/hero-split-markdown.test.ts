@@ -57,5 +57,5 @@ test("heroSplitToMarkdown emits no HTML or JSX tags", () => {
     { resolveImageUrl },
   );
 
-  expect(result).not.toMatch(/<\/?[A-Za-z]/);
+  expect(result).not.toMatch(/<\/?[A-Za-z]/u);
 });

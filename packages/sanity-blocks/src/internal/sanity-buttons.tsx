@@ -64,8 +64,8 @@ function SanityButton({
     <Button
       asChild
       className={cn("rounded-full", className)}
-      size={size ?? "default"}
-      variant={variant ?? "default"}
+      size={size || "default"}
+      variant={variant || "default"}
     >
       <Link
         href={safeHref}
@@ -98,7 +98,7 @@ export function SanityButtons({
         <SanityButton
           className={buttonClassName}
           href={button.href}
-          key={button._key ?? `button-${index}`}
+          key={button._key || `button-${index}`}
           openInNewTab={button.openInNewTab}
           size={size}
           text={button.text}

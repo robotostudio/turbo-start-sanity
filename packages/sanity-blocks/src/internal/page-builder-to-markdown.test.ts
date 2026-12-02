@@ -42,7 +42,7 @@ test("serializes an FAQ block as semantic markdown, not a component tag", () => 
   expect(md).toContain("An answer.");
   expect(md).toContain("[See all](/faq)");
   // The acceptance criterion: no raw <FAQComponent/> style tags.
-  expect(md).not.toMatch(/<[A-Za-z]/);
+  expect(md).not.toMatch(/<[A-Za-z]/u);
 });
 
 test("serializes hero with buttons as markdown links", () => {
@@ -100,7 +100,7 @@ test("serializes subscribe newsletter without form markup", () => {
   expect(md).toContain("## Stay in the loop");
   expect(md).toContain("Subscribe for updates.");
   expect(md).toContain("No spam.");
-  expect(md).not.toMatch(/<(form|input|button)/i);
+  expect(md).not.toMatch(/<(form|input|button)/iu);
 });
 
 test("unknown blocks contribute nothing", () => {

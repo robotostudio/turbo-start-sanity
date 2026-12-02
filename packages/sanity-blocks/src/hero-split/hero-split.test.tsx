@@ -14,9 +14,9 @@ test("heroSplit renders the heading, subtitle and image", () => {
     />,
   );
 
-  expect(html).toMatch(/<h1[^>]*>Build pages faster<\/h1>/);
-  expect(html).toMatch(/Change pages without a deploy\./);
-  expect(html).toMatch(/alt="A desk"/);
+  expect(html).toMatch(/<h1[^>]*>Build pages faster<\/h1>/u);
+  expect(html).toMatch(/Change pages without a deploy\./u);
+  expect(html).toMatch(/alt="A desk"/u);
 });
 
 test("heroSplit renders its buttons as links", () => {
@@ -35,15 +35,15 @@ test("heroSplit renders its buttons as links", () => {
     />,
   );
 
-  expect(html).toMatch(/href="\/start"[^>]*>Get started/);
-  expect(html).toMatch(/href="\/docs"[^>]*>Read the docs/);
+  expect(html).toMatch(/href="\/start"[^>]*>Get started/u);
+  expect(html).toMatch(/href="\/docs"[^>]*>Read the docs/u);
 });
 
 test("heroSplit uses an h2 when it is not the first block", () => {
   const html = renderToStaticMarkup(<HeroSplit title="Build pages faster" />);
 
-  expect(html).toMatch(/<h2[^>]*>Build pages faster<\/h2>/);
-  expect(html).not.toMatch(/<h1/);
+  expect(html).toMatch(/<h2[^>]*>Build pages faster<\/h2>/u);
+  expect(html).not.toMatch(/<h1/u);
 });
 
 test("heroSplit drops the image column for a malformed asset id", () => {
@@ -51,12 +51,12 @@ test("heroSplit drops the image column for a malformed asset id", () => {
     <HeroSplit image={{ id: "not-an-asset" }} title="Build pages faster" />,
   );
 
-  expect(html).not.toMatch(/aspect-video/);
+  expect(html).not.toMatch(/aspect-video/u);
 });
 
 test("heroSplit keeps the copy when no image is set", () => {
   const html = renderToStaticMarkup(<HeroSplit title="Build pages faster" />);
 
-  expect(html).toMatch(/Build pages faster/);
-  expect(html).not.toMatch(/<img/);
+  expect(html).toMatch(/Build pages faster/u);
+  expect(html).not.toMatch(/<img/u);
 });

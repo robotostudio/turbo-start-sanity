@@ -129,7 +129,7 @@ export async function getDynamicFetchOptions(): Promise<DynamicFetchOptions> {
   const jar = await cookies();
   const perspective = await resolvePerspectiveFromCookies({ cookies: jar });
 
-  return { perspective: perspective ?? "drafts", stega: true };
+  return { perspective: perspective || "drafts", stega: true };
 }
 
 /**

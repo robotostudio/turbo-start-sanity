@@ -74,7 +74,7 @@ export function FeatureCardsWithIcon({
             {cards?.map((card, index) => (
               <FeatureCardItem
                 card={card}
-                key={card._key ?? `FeatureCard-${index}`}
+                key={card._key || `FeatureCard-${index}`}
               />
             ))}
           </div>

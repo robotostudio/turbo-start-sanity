@@ -16,6 +16,6 @@ test("richTextBlock renders headings and body text", () => {
     />,
   );
 
-  expect(html).toMatch(/Editorial body/);
-  expect(html).toMatch(/Structured text content/);
+  expect(html).toMatch(/Editorial body/u);
+  expect(html).toMatch(/Structured text content/u);
 });

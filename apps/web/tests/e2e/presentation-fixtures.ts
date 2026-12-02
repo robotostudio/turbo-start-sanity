@@ -60,8 +60,8 @@ export const PUBLISHED = { perspective: "published" } as const;
 export const runId = process.env.GITHUB_RUN_ID
   ? [
       process.env.GITHUB_RUN_ID,
-      process.env.GITHUB_RUN_ATTEMPT ?? "1",
-      process.env.GITHUB_JOB ?? "0",
+      process.env.GITHUB_RUN_ATTEMPT || "1",
+      process.env.GITHUB_JOB || "0",
     ].join("-")
   : `${Date.now()}`;
 
@@ -69,7 +69,7 @@ export const runId = process.env.GITHUB_RUN_ID
 // fixture already deleted the previous worker's documents, and reopening an id
 // Sanity now treats as deleted gives a read-only form that `fill` can never
 // satisfy.
-export const prefix = `e2e-${runId}-w${process.env.TEST_WORKER_INDEX ?? 0}-`;
+export const prefix = `e2e-${runId}-w${process.env.TEST_WORKER_INDEX || 0}-`;
 
 /**
  * Where presentation-singletons.spec.ts parks its rescue copy of navbar/footer/

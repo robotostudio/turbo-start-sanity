@@ -90,7 +90,7 @@ interface Connection {
 export function rungFor(width: number, connection?: Connection): DeliveryRung {
   if (
     connection?.saveData ||
-    /(^|-)2g$/.test(connection?.effectiveType ?? "")
+    /(^|-)2g$/u.test(connection?.effectiveType || "")
   ) {
     return "480p";
   }

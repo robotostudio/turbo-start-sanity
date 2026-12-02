@@ -99,7 +99,7 @@ function SocialLinks({ data }: Readonly<SocialLinksProps>) {
           <Link
             aria-label={label}
             className="focus-ring-inset group inline-flex cursor-pointer items-center justify-center p-1.5 focus-visible:outline-accent-green-foreground!"
-            href={url ?? "#"}
+            href={url || "#"}
             prefetch={false}
             rel="noopener noreferrer"
             target="_blank"
@@ -231,7 +231,7 @@ function Footer({ data, settingsData }: Readonly<FooterProps>) {
             <div className="flex flex-col items-start gap-4 lg:items-start">
               <span className="flex items-center gap-2">
                 <Logo
-                  alt={siteTitle ?? "Turbo Start Sanity"}
+                  alt={siteTitle || "Turbo Start Sanity"}
                   className={
                     footerLogo
                       ? "h-5 w-auto object-left"
@@ -267,7 +267,7 @@ function Footer({ data, settingsData }: Readonly<FooterProps>) {
                         >
                           <Link
                             className="link-underline focus-ring rounded-sm outline-accent-green-foreground! after:-bottom-0.5! after:transition-none!"
-                            href={link.href ?? "#"}
+                            href={link.href || "#"}
                             rel={
                               link.openInNewTab
                                 ? "noopener noreferrer"
@@ -289,7 +289,7 @@ function Footer({ data, settingsData }: Readonly<FooterProps>) {
         <div className="relative z-10 container pt-6 pb-6 lg:my-12 lg:pt-8 lg:pb-8">
           <div className="grid grid-cols-[1fr_auto] items-center gap-x-4 text-start lg:flex lg:flex-row lg:items-center lg:justify-between lg:gap-4">
             <p className="row-start-2 text-sm tracking-[0.24px] text-accent-green-foreground/80 lg:row-auto">
-              {copyright ?? `© ${year} ${siteTitle}. All rights reserved.`}
+              {copyright || `© ${year} ${siteTitle}. All rights reserved.`}
             </p>
             <div className="contents lg:flex lg:flex-row lg:items-center lg:gap-4">
               {credits && credits.length > 0 && (

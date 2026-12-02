@@ -13,7 +13,7 @@ const REQUEST_TIMEOUT_MS = 3000;
 const MEMO_TTL_MS = REVALIDATE_SECONDS * 1000;
 
 // Owner/repo: word chars, dots, dashes only — no slashes can escape /repos/ (SSRF guard).
-const SEGMENT = /^[\w.-]+$/;
+const SEGMENT = /^[\w.-]+$/u;
 
 const logger = new Logger("GithubStars");
 
@@ -28,7 +28,7 @@ function parseRepo(gitHubUrl: string): string | null {
     }
 
     const [owner, name] = pathname.split("/").filter(Boolean);
-    const repo = name?.replace(/\.git$/, "");
+    const repo = name?.replace(/\.git$/u, "");
 
     if (!(owner && repo && SEGMENT.test(owner) && SEGMENT.test(repo))) {
       return null;

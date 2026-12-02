@@ -46,7 +46,7 @@ function hasValidAssetId(
 }
 
 function cmsToView(item: ShowcaseGridItem): CardView {
-  const name = item.siteName ?? "Untitled";
+  const name = item.siteName || "Untitled";
 
   const screenshot: ImageSource = hasValidAssetId(item.screenshot)
     ? { kind: "sanity", image: item.screenshot }

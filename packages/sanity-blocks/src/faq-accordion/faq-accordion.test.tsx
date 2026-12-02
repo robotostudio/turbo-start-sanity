@@ -25,9 +25,9 @@ test("faqAccordion renders questions and optional link", () => {
     />,
   );
 
-  expect(html).toMatch(/FAQs/);
-  expect(html).toMatch(/How do I import schemas\?/);
-  expect(html).toMatch(/All questions/);
+  expect(html).toMatch(/FAQs/u);
+  expect(html).toMatch(/How do I import schemas\?/u);
+  expect(html).toMatch(/All questions/u);
 });
 
 test("faqAccordion renders subtitle and faq trigger titles", () => {
@@ -58,9 +58,9 @@ test("faqAccordion renders subtitle and faq trigger titles", () => {
     />,
   );
 
-  expect(html).toMatch(/Helpful answers/);
+  expect(html).toMatch(/Helpful answers/u);
   // Accordion trigger title is always rendered (even when closed)
-  expect(html).toMatch(/Where do the answers render\?/);
+  expect(html).toMatch(/Where do the answers render\?/u);
 });
 
 test("faqAccordion defaults to the first category", () => {
@@ -83,24 +83,24 @@ test("faqAccordion defaults to the first category", () => {
   );
 
   // Both category tabs are listed.
-  expect(html).toMatch(/First Category/);
-  expect(html).toMatch(/Second Category/);
+  expect(html).toMatch(/First Category/u);
+  expect(html).toMatch(/Second Category/u);
 
   // Every category is also rendered into the inert measurement layer (it
   // reserves the tallest category's height), so assert the visible list only.
   const visible = html.split('inert=""')[0];
 
-  expect(visible).toMatch(/First question/);
-  expect(visible).not.toMatch(/Second question/);
+  expect(visible).toMatch(/First question/u);
+  expect(visible).not.toMatch(/Second question/u);
   // The first category tab is marked active, the second inactive.
-  expect(html).toMatch(/aria-pressed="true"/);
-  expect(html).toMatch(/aria-pressed="false"/);
+  expect(html).toMatch(/aria-pressed="true"/u);
+  expect(html).toMatch(/aria-pressed="false"/u);
 });
 
 test("faqAccordion renders with no categories", () => {
   const html = renderToStaticMarkup(<FaqAccordion title="No items yet" />);
 
-  expect(html).toMatch(/No items yet/);
+  expect(html).toMatch(/No items yet/u);
 });
 
 test("faqAccordion ends with an ask-your-own-question row", () => {
@@ -116,7 +116,7 @@ test("faqAccordion ends with an ask-your-own-question row", () => {
     />,
   );
 
-  expect(html).toMatch(/Can&#x27;t find it\? Type your own question here…/);
-  expect(html).not.toMatch(/aria-label="Ask"/);
-  expect(html).not.toMatch(/>\s*Clear\s*</);
+  expect(html).toMatch(/Can&#x27;t find it\? Type your own question here…/u);
+  expect(html).not.toMatch(/aria-label="Ask"/u);
+  expect(html).not.toMatch(/>\s*Clear\s*</u);
 });

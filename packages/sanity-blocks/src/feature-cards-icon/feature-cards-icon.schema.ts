@@ -28,7 +28,7 @@ const featureCardIconItem = defineArrayMember({
       icon: "icon",
     },
     prepare: ({ icon, title }) => ({
-      title: title ?? "Untitled",
+      title: title || "Untitled",
       media: lucideIconPreview(icon),
     }),
   },

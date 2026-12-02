@@ -18,8 +18,8 @@ test("subscribeNewsletter renders text sections", () => {
     />,
   );
 
-  expect(html).toMatch(/Subscribe/);
-  expect(html).toMatch(/Product updates/);
+  expect(html).toMatch(/Subscribe/u);
+  expect(html).toMatch(/Product updates/u);
   expect(html).toContain('action="/api/subscribe"');
   expect(html).toContain('method="post"');
 });

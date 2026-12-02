@@ -114,7 +114,7 @@ test("videoFeatureToMarkdown leaks no JSX", () => {
     {},
   );
 
-  expect(result).not.toMatch(/<[A-Za-z]/);
+  expect(result).not.toMatch(/<[A-Za-z]/u);
 });
 
 test("heroToMarkdown falls back to the Mux still when no poster is set", () => {

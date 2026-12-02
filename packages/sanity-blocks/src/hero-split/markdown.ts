@@ -13,7 +13,7 @@ export function heroSplitToMarkdown(
 ): string {
   return joinSections([
     headingToMarkdown(block.title, 2),
-    escapeMarkdown(block.subtitle?.trim() ?? ""),
+    escapeMarkdown(block.subtitle?.trim() || ""),
     buttonsToMarkdown(block.buttons, options),
     imageToMarkdown(block.image, options),
   ]);
