@@ -4,13 +4,13 @@ import {
   headingTextToSlug,
 } from "./heading-slug";
 
-const HEADING_LEVELS: Record<string, number> = {
-  h2: 2,
-  h3: 3,
-  h4: 4,
-  h5: 5,
-  h6: 6,
-};
+const HEADING_LEVELS = new Map([
+  ["h2", 2],
+  ["h3", 3],
+  ["h4", 4],
+  ["h5", 5],
+  ["h6", 6],
+]);
 
 export interface TocHeading {
   id: string;
@@ -39,14 +39,17 @@ function getFlatHeadings(
       continue;
     }
 
-    const level = HEADING_LEVELS[block.style || ""];
+    const level = HEADING_LEVELS.get(block.style || "") ?? 0;
     const children = block.children ?? [];
 
     const allText = children.every(
-      (child) => child._type === "span" && typeof child.text === "string",
+      (child) =>
+        child._type === "span" &&
+        // oxlint-disable-next-line roboto/no-runtime-typeof -- "" is real span text (Portable Text keeps empty spans): only a missing text rules the heading out.
+        typeof child.text === "string",
     );
 
-    if (!(level && children.length > 0 && allText)) {
+    if (!(level > 0 && children.length > 0 && allText)) {
       continue;
     }
 

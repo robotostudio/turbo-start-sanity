@@ -16,13 +16,13 @@ import type { MarkdownBlock, MarkdownOptions } from "./markdown";
 
 export { imageToMarkdown } from "./markdown";
 
-export type { MarkdownBlock };
+export type { MarkdownBlock } from "./markdown";
 
 function blockToMarkdown(
   block: MarkdownBlock,
   options: MarkdownOptions,
 ): string {
-  switch (block?._type) {
+  switch (block._type || "") {
     case "hero": {
       return heroToMarkdown(block, options);
     }

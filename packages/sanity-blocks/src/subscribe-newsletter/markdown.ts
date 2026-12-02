@@ -16,9 +16,11 @@ export function subscribeNewsletterToMarkdown(
   const { testimonial } = block;
 
   const attribution = [testimonial?.authorName, testimonial?.authorRole]
-    .map((value) => value?.trim())
-    .filter((value): value is string => Boolean(value))
-    .map((value) => escapeMarkdown(value))
+    .flatMap((value) => {
+      const text = value?.trim();
+
+      return text ? [escapeMarkdown(text)] : [];
+    })
     .join(", ");
 
   return joinSections([

@@ -17,7 +17,11 @@ import type {
   PortableTextValue,
 } from "./portable-text-to-markdown";
 
-export type { MarkdownImage, MarkdownOptions, PortableTextValue };
+export type {
+  MarkdownImage,
+  MarkdownOptions,
+  PortableTextValue,
+} from "./portable-text-to-markdown";
 
 export interface MarkdownButton {
   _key?: string | null;

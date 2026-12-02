@@ -5,24 +5,24 @@ const HEADING_STYLES = new Set(["h1", "h2", "h3", "h4", "h5", "h6"]);
 // Used when a heading holds no letter or digit at all, an emoji say.
 const FALLBACK_SLUG = "heading";
 
+/** A heading's child: a span carries `text`; anything else adds nothing. */
+export interface HeadingChild {
+  _type: string;
+  text?: string | null;
+}
+
 export interface HeadingBlock {
   _type: string;
   _key?: string | null;
   style?: string | null;
-  children?: readonly unknown[] | null;
+  children?: readonly HeadingChild[] | null;
 }
 
 /** Each heading's slug in a document, by block `_key`. */
 export type HeadingSlugs = ReadonlyMap<string, string>;
 
-function textOf(child: unknown): string {
-  if (typeof child !== "object" || child === null || !("text" in child)) {
-    return "";
-  }
-
-  const { text } = child as { text?: unknown };
-
-  return typeof text === "string" ? text : "";
+function textOf(child: HeadingChild): string {
+  return child.text || "";
 }
 
 /**
@@ -35,7 +35,7 @@ function textOf(child: unknown): string {
  * points at nothing.
  */
 export function headingChildrenToSlug(
-  children: readonly unknown[] | null | undefined,
+  children: readonly HeadingChild[] | null | undefined,
 ): string {
   if (!children) {
     return "";
