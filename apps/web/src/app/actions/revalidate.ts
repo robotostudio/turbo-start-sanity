@@ -16,6 +16,7 @@ export async function revalidateSyncTags(unsafeTags: unknown) {
     for (const tag of tags) {
       updateTag(tag);
     }
+
     // No refresh in draft: `updateTag` (with `cacheTag` in live.ts) surfaces the
     // edit live, and a `router.refresh()` here flashes prefetched sibling routes.
     return;
@@ -24,5 +25,6 @@ export async function revalidateSyncTags(unsafeTags: unknown) {
   for (const tag of tags) {
     revalidateTag(tag, { expire: 0 });
   }
+
   return "refresh" as const;
 }

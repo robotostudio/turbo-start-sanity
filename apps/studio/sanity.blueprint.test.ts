@@ -7,6 +7,7 @@ const ENV = {
 };
 
 const DEPLOY = ["node", "sanity", "blueprints", "deploy"];
+
 const FUNCTIONS_TEST = ["node", "sanity", "functions", "test", "auto-redirect"];
 
 const realArgv = process.argv;
@@ -16,10 +17,13 @@ async function loadBlueprint(
   argv = DEPLOY,
 ) {
   vi.resetModules();
+
   for (const [key, value] of Object.entries({ ...ENV, ...overrides })) {
     vi.stubEnv(key, value);
   }
+
   process.argv = argv;
+
   // defineBlueprint returns a function that builds the manifest.
   return (await import("./sanity.blueprint")).default();
 }

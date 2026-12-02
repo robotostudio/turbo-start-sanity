@@ -19,16 +19,17 @@ import {
 } from "@workspace/sanity-blocks/internal/use-copy";
 import { cn } from "@workspace/tailwind-config/utils";
 import { Check, ChevronDown } from "lucide-react";
-import { type FC, type MouseEvent, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import type { FC, MouseEvent } from "react";
 
-type TableOfContentProps = {
+interface TableOfContentProps {
   headings: TocHeading[];
   className?: string;
   shareTitle?: string;
   shareUrl?: string;
-};
+}
 
-type AnchorProps = {
+interface AnchorProps {
   readonly heading: TocHeading;
   readonly activeSlug: string | null;
   readonly onSelect: (slug: string) => void;
@@ -36,12 +37,13 @@ type AnchorProps = {
   // Namespaces the anchor's own DOM id so the desktop and mobile trees can both
   // render without producing duplicate ids.
   readonly idPrefix?: string;
-};
+}
 
 // The y-offset a heading must pass to count as current. Matches the headings'
 // own scroll-margin-top (`prose-headings:scroll-m-24`), so a heading reached by
 // clicking the TOC is active the moment it lands rather than one item behind.
 const READING_LINE = 96;
+
 // `scrollIntoView` is sub-pixel while the scroll offset is rounded, so exact
 // comparison misses by a fraction and credits the heading above.
 const READING_LINE_SLACK = 2;
@@ -62,6 +64,7 @@ function flattenHeadings(headings: TocHeading[]): TocHeading[] {
 function useActiveHeading(headings: TocHeading[]) {
   const [activeSlug, setActiveSlug] = useState<string | null>(null);
   const clickedSlug = useRef<string | null>(null);
+
   const slugKey = flattenHeadings(headings)
     .map((heading) => heading.slug)
     .join("|");
@@ -69,7 +72,8 @@ function useActiveHeading(headings: TocHeading[]) {
   useEffect(() => {
     const elements = slugKey
       .split("|")
-      .flatMap((slug) => document.getElementById(slug) ?? []);
+      .flatMap((slug) => document.querySelector(`#${CSS.escape(slug)}`) ?? []);
+
     if (elements.length === 0) {
       return;
     }
@@ -78,11 +82,13 @@ function useActiveHeading(headings: TocHeading[]) {
       if (clickedSlug.current) {
         return;
       }
+
       // The last heading can't always reach the line — there isn't necessarily
       // a viewport of content beneath it.
       const atBottom =
         window.innerHeight + window.scrollY >=
         document.documentElement.scrollHeight - 2;
+
       const current = atBottom
         ? elements.at(-1)
         : elements.findLast(
@@ -90,10 +96,12 @@ function useActiveHeading(headings: TocHeading[]) {
               element.getBoundingClientRect().top <=
               READING_LINE + READING_LINE_SLACK,
           );
+
       setActiveSlug(current?.id ?? null);
     };
 
     let frame = 0;
+
     const scheduleUpdate = () => {
       cancelAnimationFrame(frame);
       frame = requestAnimationFrame(updateActiveHeading);
@@ -105,6 +113,7 @@ function useActiveHeading(headings: TocHeading[]) {
     };
 
     let settleTimer = 0;
+
     const onScroll = () => {
       window.clearTimeout(settleTimer);
       settleTimer = window.setTimeout(onScrollEnd, SCROLL_SETTLE_MS);
@@ -114,13 +123,16 @@ function useActiveHeading(headings: TocHeading[]) {
       root: document,
       rootMargin: `-${READING_LINE}px 0px 0px 0px`,
     });
+
     for (const element of elements) {
       observer.observe(element);
     }
+
     const hasScrollEnd = "onscrollend" in window;
     const settledEvent = hasScrollEnd ? "scrollend" : "scroll";
     const onSettled = hasScrollEnd ? onScrollEnd : onScroll;
     window.addEventListener(settledEvent, onSettled, { passive: true });
+
     return () => {
       observer.disconnect();
       cancelAnimationFrame(frame);
@@ -172,14 +184,18 @@ function TableOfContentAnchor({
     ) {
       return;
     }
-    const target = document.getElementById(slug);
+
+    const target = document.querySelector(`#${CSS.escape(slug)}`);
+
     if (!target) {
       // Fall back to the browser's native hash navigation.
       return;
     }
+
     event.preventDefault();
     window.history.pushState(null, "", href);
     const details = event.currentTarget.closest("details");
+
     if (details) {
       // Mobile: collapse the disclosure first, then scroll once its close
       // animation has settled. Scrolling immediately overshoots — the TOC
@@ -190,8 +206,10 @@ function TableOfContentAnchor({
         onSelect(slug);
         target.scrollIntoView({ behavior: "smooth" });
       }, DISCLOSURE_CLOSE_MS);
+
       return;
     }
+
     onSelect(slug);
     target.scrollIntoView({ behavior: "smooth" });
   };
@@ -231,7 +249,7 @@ function TableOfContentAnchor({
   );
 }
 
-type ShareTarget = {
+interface ShareTarget {
   readonly network: string;
   readonly label: string;
   readonly icon: FC<{ className?: string }>;
@@ -239,7 +257,7 @@ type ShareTarget = {
   // Networks with no web share-URL endpoint (Instagram) use the native Web
   // Share sheet instead of a plain link.
   readonly webShare?: boolean;
-};
+}
 
 const SHARE_TARGETS: readonly ShareTarget[] = [
   {
@@ -282,14 +300,17 @@ function ShareOptions({
 
   const handleWebShare = async (fallbackUrl: string) => {
     const resolvedUrl = getShareUrl();
+
     if (typeof navigator.share === "function") {
       try {
         await navigator.share({ title: title || undefined, url: resolvedUrl });
+
         return;
       } catch {
         // Cancelled or the share failed — fall through to the fallback link.
       }
     }
+
     window.open(fallbackUrl, "_blank", "noopener,noreferrer");
   };
 
@@ -298,13 +319,14 @@ function ShareOptions({
       {SHARE_TARGETS.map((target) => {
         const shareClass =
           "focus-ring-inset flex flex-col items-center justify-center gap-1 rounded-none px-3 py-1.5 text-muted-foreground transition-colors hover:text-foreground";
+
         if (target.webShare) {
           return (
             <button
               aria-label={`Share on ${target.network}`}
               className={shareClass}
               key={target.network}
-              onClick={() =>
+              onClick={async () =>
                 handleWebShare(target.url(encodedUrl, encodedTitle))
               }
               type="button"
@@ -314,6 +336,7 @@ function ShareOptions({
             </button>
           );
         }
+
         return (
           <a
             aria-label={`Share on ${target.network}`}
@@ -432,6 +455,7 @@ export function MobileTableOfContent({
   shareUrl,
 }: Readonly<TableOfContentProps>) {
   const { activeSlug, showClicked } = useActiveHeading(headings);
+
   const activeText = flattenHeadings(headings).find(
     (heading) => heading.slug === activeSlug,
   )?.text;

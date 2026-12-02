@@ -4,7 +4,7 @@ import Link from "next/link";
 
 import { getNotFoundMetadata } from "@/lib/seo";
 
-export function generateMetadata(): Promise<Metadata> {
+export async function generateMetadata(): Promise<Metadata> {
   return getNotFoundMetadata();
 }
 
@@ -18,11 +18,11 @@ export default function NotFound() {
         </div>
 
         <h1 className="text-[clamp(6rem,26vw,15rem)] leading-[0.8] font-normal tracking-tighter text-foreground">
-          {"4"}
+          4
           <span className="bg-grid-dots bg-clip-text text-foreground [-webkit-text-fill-color:transparent]">
-            {"0"}
+            0
           </span>
-          {"4"}
+          4
         </h1>
 
         <h2 className="max-w-2xl text-3xl font-normal tracking-tight text-balance sm:text-4xl">

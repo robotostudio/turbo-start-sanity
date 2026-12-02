@@ -14,6 +14,7 @@ const BASE_URL = getBaseUrl();
 
 function mdHref(slug: string): string {
   const path = slug.startsWith("/") ? slug : `/${slug}`;
+
   return absolutizeUrl(`${path}.md`, BASE_URL);
 }
 
@@ -28,10 +29,12 @@ const HEADERS = {
 
 async function fetchSettings() {
   "use cache";
+
   const { data } = await sanityFetch({
     query: queryGlobalSeoSettings,
     ...PUBLISHED,
   });
+
   return data;
 }
 
@@ -40,10 +43,12 @@ async function fetchSettings() {
 // `generateStaticParams` and on-site search, which must still see noindexed docs.
 async function fetchIndex() {
   "use cache";
+
   const { data } = await sanityFetch({
     query: querySitemapData,
     ...PUBLISHED,
   });
+
   return data;
 }
 
@@ -75,6 +80,7 @@ export async function GET(): Promise<Response> {
   // with an empty one tells crawlers the site has no pages, for an hour.
   if (indexResult.status === "rejected") {
     logger.error("llms.txt: content fetch failed", indexResult.reason);
+
     return new Response("llms.txt is temporarily unavailable\n", {
       status: 503,
       headers: {
@@ -87,6 +93,7 @@ export async function GET(): Promise<Response> {
 
   const settings =
     settingsResult.status === "fulfilled" ? settingsResult.value : null;
+
   const index = indexResult.value;
   const slugs = index?.slugPages ?? [];
   const posts = index?.blogPages ?? [];
@@ -102,7 +109,9 @@ export async function GET(): Promise<Response> {
       if (!slug) {
         return [];
       }
+
       const path = slug.startsWith("/") ? slug : `/${slug}`;
+
       return [`- [${slugToTitle(path)}](${mdHref(path)})`];
     }),
   ];

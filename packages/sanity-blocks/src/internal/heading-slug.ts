@@ -19,7 +19,9 @@ function textOf(child: unknown): string {
   if (typeof child !== "object" || child === null || !("text" in child)) {
     return "";
   }
+
   const { text } = child as { text?: unknown };
+
   return typeof text === "string" ? text : "";
 }
 
@@ -38,6 +40,7 @@ export function headingChildrenToSlug(
   if (!children) {
     return "";
   }
+
   return headingTextToSlug(children.map(textOf).join(""));
 }
 
@@ -81,13 +84,17 @@ export function getHeadingSlugs(
     ) {
       return [];
     }
+
     const base = headingChildrenToSlug(block.children);
+
     return [{ key: block._key, base: base || FALLBACK_SLUG, named: !!base }];
   });
+
   const ordered = [
     ...headings.filter((heading) => heading.named),
     ...headings.filter((heading) => !heading.named),
   ];
+
   const reserved = new Set(ordered.map((heading) => heading.base));
   const used = new Set<string>();
   const nextSuffix = new Map<string, number>();
@@ -95,15 +102,19 @@ export function getHeadingSlugs(
 
   for (const { key, base } of ordered) {
     let slug = base;
+
     if (used.has(base)) {
       let suffix = nextSuffix.get(base) ?? 1;
       slug = `${base}-${suffix}`;
+
       while (used.has(slug) || reserved.has(slug)) {
         suffix += 1;
         slug = `${base}-${suffix}`;
       }
+
       nextSuffix.set(base, suffix + 1);
     }
+
     used.add(slug);
     slugs.set(key, slug);
   }

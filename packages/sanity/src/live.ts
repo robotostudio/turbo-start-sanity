@@ -1,10 +1,7 @@
 import { env } from "@workspace/env/server";
 import type { QueryParams, StegaCleaned } from "next-sanity";
-import {
-  defineLive,
-  type LivePerspective,
-  resolvePerspectiveFromCookies,
-} from "next-sanity/live";
+import { defineLive, resolvePerspectiveFromCookies } from "next-sanity/live";
+import type { LivePerspective } from "next-sanity/live";
 import { cacheLife, cacheTag } from "next/cache";
 import { cookies, draftMode } from "next/headers";
 
@@ -30,6 +27,7 @@ export { SanityLive };
 const EMPTY_RESULT_REVALIDATE_SECONDS = 10;
 
 type LiveFetchOptions<Q extends string> = Parameters<typeof liveFetch<Q>>[0];
+
 type LiveFetchResult<Q extends string> = Awaited<
   ReturnType<typeof liveFetch<Q>>
 >;
@@ -63,19 +61,23 @@ export const sanityFetch = async <const Q extends string>(
   // the same error after the request, and that error never names this function.
   try {
     cacheTag();
-  } catch (cause) {
+  } catch (error) {
     throw new Error(
       'sanityFetch must be called inside a "use cache" function. Wrap the call in one and pass perspective and stega in as arguments, resolved outside it with getDynamicFetchOptions.',
-      { cause },
+      { cause: error },
     );
   }
+
   const result = await liveFetch(options);
+
   if (result.tags.length > 0) {
     cacheTag(...result.tags);
   }
+
   if (result.data === null || result.data === undefined) {
     cacheLife({ revalidate: EMPTY_RESULT_REVALIDATE_SECONDS });
   }
+
   return result as Omit<LiveFetchResult<Q>, "data"> & {
     data: StegaCleaned<LiveFetchResult<Q>["data"]>;
   };
@@ -117,6 +119,7 @@ export const DRAFTS_WITHOUT_SESSION =
  */
 export async function getDynamicFetchOptions(): Promise<DynamicFetchOptions> {
   const { isEnabled: isDraftMode } = await draftMode();
+
   if (!isDraftMode) {
     return DRAFTS_WITHOUT_SESSION
       ? DRAFTS_FETCH_OPTIONS
@@ -125,6 +128,7 @@ export async function getDynamicFetchOptions(): Promise<DynamicFetchOptions> {
 
   const jar = await cookies();
   const perspective = await resolvePerspectiveFromCookies({ cookies: jar });
+
   return { perspective: perspective ?? "drafts", stega: true };
 }
 
@@ -141,12 +145,14 @@ export async function sanityFetchStaticParams<
   const QueryString extends string,
 >({ query, params = {} }: { query: QueryString; params?: QueryParams }) {
   "use cache";
+
   const { data } = await sanityFetch({
     query,
     params,
     perspective: "published",
     stega: false,
   });
+
   return { data };
 }
 
@@ -161,11 +167,13 @@ export async function sanityFetchMetadata<const QueryString extends string>({
   perspective: LivePerspective;
 }) {
   "use cache";
+
   const { data } = await sanityFetch({
     query,
     params,
     perspective,
     stega: false,
   });
+
   return { data };
 }

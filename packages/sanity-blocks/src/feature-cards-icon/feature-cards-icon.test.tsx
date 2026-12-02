@@ -1,7 +1,8 @@
 import { FeatureCardsWithIcon } from "@workspace/sanity-blocks/feature-cards-icon/index";
 import { renderToStaticMarkup } from "react-dom/server";
+import { expect, test } from "vitest";
 
-test("FeatureCardsWithIcon renders the card list", () => {
+test("featureCardsWithIcon renders the card list", () => {
   const html = renderToStaticMarkup(
     <FeatureCardsWithIcon
       title="Highlights"
@@ -27,7 +28,7 @@ test("FeatureCardsWithIcon renders the card list", () => {
   expect(html).toMatch(/One shared implementation/);
 });
 
-test("FeatureCardsWithIcon renders with no cards", () => {
+test("featureCardsWithIcon renders with no cards", () => {
   const html = renderToStaticMarkup(
     <FeatureCardsWithIcon title="No cards yet" />,
   );

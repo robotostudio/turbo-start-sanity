@@ -41,13 +41,16 @@ export function JsonLdScript<T>({ data, id }: { data: T; id: string }) {
 }
 
 const IMAGE_SIZE_WIDTH = 1920;
+
 const IMAGE_SIZE_HEIGHT = 1080;
+
 const IMAGE_QUALITY = 80;
 
 function buildSafeImageUrl(image?: { id?: string | null }) {
   if (!image?.id) {
     return;
   }
+
   return urlFor({ ...image, _id: image.id })
     .size(IMAGE_SIZE_WIDTH, IMAGE_SIZE_HEIGHT)
     .dpr(2)
@@ -56,10 +59,10 @@ function buildSafeImageUrl(image?: { id?: string | null }) {
     .url();
 }
 
-type ArticleJsonLdProps = {
+interface ArticleJsonLdProps {
   article: QueryBlogSlugPageDataResult;
   settings?: QuerySettingsDataResult;
-};
+}
 export function ArticleJsonLd({
   article: rawArticle,
   settings,
@@ -67,6 +70,7 @@ export function ArticleJsonLd({
   if (!rawArticle) {
     return null;
   }
+
   const article = stegaClean(rawArticle);
 
   const baseUrl = getBaseUrl();
@@ -84,24 +88,24 @@ export function ArticleJsonLd({
           {
             "@type": "Person",
             name: article.authors.name,
-            url: `${baseUrl}`,
+            url: baseUrl,
             image: article.authors.image
-              ? ({
+              ? {
                   "@type": "ImageObject",
                   url: buildSafeImageUrl(article.authors.image),
-                } as ImageObject)
+                }
               : undefined,
-          } as Person,
+          },
         ]
       : undefined,
     publisher: {
       "@type": "Organization",
       name: settings?.siteTitle || "Turbo Start Sanity",
       logo: settings?.logo
-        ? ({
+        ? {
             "@type": "ImageObject",
             url: settings.logo,
-          } as ImageObject)
+          }
         : undefined,
     } as Organization,
     datePublished: new Date(
@@ -122,9 +126,9 @@ export function ArticleJsonLd({
   );
 }
 
-type OrganizationJsonLdProps = {
+interface OrganizationJsonLdProps {
   settings: QuerySettingsDataResult;
-};
+}
 
 function OrganizationJsonLd({ settings }: Readonly<OrganizationJsonLdProps>) {
   if (!settings) {
@@ -134,7 +138,7 @@ function OrganizationJsonLd({ settings }: Readonly<OrganizationJsonLdProps>) {
   const baseUrl = getBaseUrl();
 
   const socialLinks = settings.socialLinks
-    ? (Object.values(settings.socialLinks).filter(Boolean) as string[])
+    ? Object.values(settings.socialLinks).filter(Boolean)
     : undefined;
 
   const organizationJsonLd: WithContext<Organization> = {
@@ -144,17 +148,17 @@ function OrganizationJsonLd({ settings }: Readonly<OrganizationJsonLdProps>) {
     description: settings.siteDescription || undefined,
     url: baseUrl,
     logo: settings.logo
-      ? ({
+      ? {
           "@type": "ImageObject",
           url: settings.logo,
-        } as ImageObject)
+        }
       : undefined,
     contactPoint: settings.contactEmail
-      ? ({
+      ? {
           "@type": "ContactPoint",
           email: settings.contactEmail,
           contactType: "customer service",
-        } as ContactPoint)
+        }
       : undefined,
     sameAs: socialLinks?.length ? socialLinks : undefined,
   };
@@ -162,9 +166,9 @@ function OrganizationJsonLd({ settings }: Readonly<OrganizationJsonLdProps>) {
   return <JsonLdScript data={organizationJsonLd} id="organization-json-ld" />;
 }
 
-type WebSiteJsonLdProps = {
+interface WebSiteJsonLdProps {
   settings: QuerySettingsDataResult;
-};
+}
 
 function WebSiteJsonLd({ settings }: Readonly<WebSiteJsonLdProps>) {
   if (!settings) {
@@ -182,18 +186,18 @@ function WebSiteJsonLd({ settings }: Readonly<WebSiteJsonLdProps>) {
     publisher: {
       "@type": "Organization",
       name: settings.siteTitle,
-    } as Organization,
+    },
   };
 
   return <JsonLdScript data={websiteJsonLd} id="website-json-ld" />;
 }
 
-type CombinedJsonLdProps = {
+interface CombinedJsonLdProps {
   settings?: QuerySettingsDataResult;
   article?: QueryBlogSlugPageDataResult;
   includeWebsite?: boolean;
   includeOrganization?: boolean;
-};
+}
 
 export async function CombinedJsonLd({
   includeWebsite = false,
@@ -202,6 +206,7 @@ export async function CombinedJsonLd({
   const res = await getJsonLdSettings();
 
   const cleanSettings = stegaClean(res);
+
   return (
     <>
       {includeWebsite && cleanSettings && (

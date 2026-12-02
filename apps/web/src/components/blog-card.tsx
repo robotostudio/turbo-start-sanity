@@ -7,11 +7,11 @@ import { getBlogCategoryLabel } from "@/lib/blog-categories";
 import type { Blog } from "@/types";
 import { formatDate } from "@/utils";
 
-type BlogImageProps = {
+interface BlogImageProps {
   image: Blog["image"];
   title?: string | null;
   className?: string;
-};
+}
 
 function BlogImage({ image, title, className }: Readonly<BlogImageProps>) {
   if (!image?.id) {
@@ -35,9 +35,9 @@ function BlogImage({ image, title, className }: Readonly<BlogImageProps>) {
   );
 }
 
-type BlogCardProps = {
+interface BlogCardProps {
   blog: Blog;
-};
+}
 
 function BlogDate({
   publishedAt,

@@ -1,13 +1,8 @@
 "use client";
 
 import { cn } from "@workspace/tailwind-config/utils";
-import {
-  type ReactNode,
-  useEffect,
-  useLayoutEffect,
-  useRef,
-  useState,
-} from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import type { ReactNode } from "react";
 
 // Layout effect in the browser (measure before paint), plain effect on the
 // server to avoid React's SSR "useLayoutEffect does nothing" warning.
@@ -17,12 +12,14 @@ const useIsomorphicLayoutEffect =
 // Scroll offset of the mark's first stroke, measured up from the bottom of the
 // page — mirrors the `mark-frame` range start in globals.css.
 const MARK_START = 320;
+
 // Scroll px per ms past which the ~490px sequence crosses in under 400ms and
 // the scrubbed build never reads. Set above a smooth-scrolled wheel notch.
 const FAST_SCROLL = 1.2;
 
 function rafThrottle(run: () => void) {
   let frame = 0;
+
   return {
     schedule: () => {
       if (!frame) {
@@ -47,28 +44,37 @@ export function StickyFooter({ children }: Readonly<{ children: ReactNode }>) {
 
   useIsomorphicLayoutEffect(() => {
     const el = ref.current;
+
     if (!el) {
       return;
     }
+
     const root = document.documentElement;
+
     const update = () => {
       const height = el.offsetHeight;
+
       if (height === 0) {
         return;
       }
+
       const fits = height <= root.clientHeight - (pinnedRef.current ? 0 : 24);
       pinnedRef.current = fits;
+
       if (fits) {
         root.style.setProperty("--footer-height", `${height}px`);
       } else {
         root.style.removeProperty("--footer-height");
       }
+
       setPinned(fits);
     };
+
     update();
     const observer = new ResizeObserver(update);
     observer.observe(el);
     window.addEventListener("resize", update);
+
     return () => {
       observer.disconnect();
       window.removeEventListener("resize", update);
@@ -80,18 +86,24 @@ export function StickyFooter({ children }: Readonly<{ children: ReactNode }>) {
   // on the way up. Pinned only — in flow the range uses the CSS fallback.
   useEffect(() => {
     const el = ref.current;
+
     if (!pinned || !el) {
       return;
     }
+
     const root = document.documentElement;
     let lastY = window.scrollY;
     let lastAt = performance.now();
+
     const update = () => {
       const y = window.scrollY;
       const at = performance.now();
+
       const start =
         root.scrollHeight - root.clientHeight - el.offsetHeight + MARK_START;
+
       const speed = Math.abs(y - lastY) / Math.max(at - lastAt, 1);
+
       if (y < lastY) {
         delete root.dataset.markPlay;
       } else if (lastY < start && y >= start && speed > FAST_SCROLL) {
@@ -99,11 +111,14 @@ export function StickyFooter({ children }: Readonly<{ children: ReactNode }>) {
         // drawn: swapping mid-build would rewind a stroke already in place.
         root.dataset.markPlay = "fast";
       }
+
       lastY = y;
       lastAt = at;
     };
+
     const { schedule, cancel } = rafThrottle(update);
     window.addEventListener("scroll", schedule, { passive: true });
+
     return () => {
       cancel();
       window.removeEventListener("scroll", schedule);

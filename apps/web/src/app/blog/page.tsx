@@ -6,7 +6,8 @@ import { Suspense } from "react";
 import { BlogPageContent } from "@/components/blog-page-content";
 import { PageBuilderJsonLd } from "@/components/page-builder-json-ld";
 import { PageBuilder } from "@/components/pagebuilder";
-import { type BlogIndexPageData, fetchBlogIndexPage } from "@/lib/blog-index";
+import { fetchBlogIndexPage } from "@/lib/blog-index";
+import type { BlogIndexPageData } from "@/lib/blog-index";
 import { searchBlogs } from "@/lib/blog-search";
 import { parseBlogSearchParam } from "@/lib/blog-search-query";
 import { seoFromDocument } from "@/lib/seo";
@@ -28,7 +29,9 @@ export async function generateMetadata({
     searchParams,
     getDynamicFetchOptions(),
   ]);
+
   const currentPage = parseBlogPageParam(page);
+
   if (currentPage === null) {
     notFound();
   }
@@ -39,6 +42,7 @@ export async function generateMetadata({
     perspective,
     stega: false,
   });
+
   // No index document is a 404, matching the view's behavior.
   if (!data) {
     notFound();
@@ -51,14 +55,17 @@ export async function generateMetadata({
     data.total,
     currentPage,
   );
+
   if (currentPage > totalPages) {
     notFound();
   }
 
   const metadata = await seoFromDocument(data, { slug: "/blog" });
+
   if (q && metadata.robots === "index, follow") {
     metadata.robots = "noindex, follow";
   }
+
   return metadata;
 }
 
@@ -125,10 +132,13 @@ async function BlogIndexView({ searchParams }: BlogPageProps) {
     searchParams,
     getDynamicFetchOptions(),
   ]);
+
   const currentPage = parseBlogPageParam(page);
+
   if (currentPage === null) {
     notFound();
   }
+
   const activeCategory = category ?? "";
   const searchQuery = parseBlogSearchParam(q);
 
@@ -142,6 +152,7 @@ async function BlogIndexView({ searchParams }: BlogPageProps) {
     fetchBlogIndexPage({ currentPage: 1, category: "", perspective, stega }),
     searchQuery ? searchBlogs(searchQuery, activeCategory, perspective) : [],
   ]);
+
   if (!data) {
     notFound();
   }
@@ -152,6 +163,7 @@ async function BlogIndexView({ searchParams }: BlogPageProps) {
     data.total,
     currentPage,
   );
+
   if (currentPage > totalPages) {
     notFound();
   }

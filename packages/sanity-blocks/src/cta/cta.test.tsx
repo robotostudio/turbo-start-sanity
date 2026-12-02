@@ -1,7 +1,8 @@
 import { CTABlock } from "@workspace/sanity-blocks/cta/index";
 import { renderToStaticMarkup } from "react-dom/server";
+import { expect, test } from "vitest";
 
-test("CTABlock renders primary content", () => {
+test("cTABlock renders primary content", () => {
   const html = renderToStaticMarkup(
     <CTABlock
       eyebrow="Contact"

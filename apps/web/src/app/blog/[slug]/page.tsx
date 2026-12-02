@@ -1,19 +1,17 @@
 import { Logger } from "@workspace/logger";
-import {
-  RichText,
-  type RichTextValue,
-} from "@workspace/sanity-blocks/internal/rich-text";
+import { RichText } from "@workspace/sanity-blocks/internal/rich-text";
+import type { RichTextValue } from "@workspace/sanity-blocks/internal/rich-text";
 import { SanityImage } from "@workspace/sanity-blocks/internal/sanity-image";
 import { getTableOfContents } from "@workspace/sanity-blocks/internal/table-of-contents";
 import {
   DRAFTS_WITHOUT_SESSION,
-  type DynamicFetchOptions,
   getDynamicFetchOptions,
   resolvePageFetchOptions,
   sanityFetch,
   sanityFetchMetadata,
   sanityFetchStaticParams,
 } from "@workspace/sanity/live";
+import type { DynamicFetchOptions } from "@workspace/sanity/live";
 import { queryBlogPaths, queryBlogSlugPageData } from "@workspace/sanity/query";
 import type { Metadata } from "next";
 import { draftMode } from "next/headers";
@@ -32,7 +30,9 @@ export const ensureStatic = "navigation";
 
 const logger = new Logger("BlogSlug");
 
-type BlogParams = { slug: string };
+interface BlogParams {
+  slug: string;
+}
 
 export async function generateStaticParams() {
   try {
@@ -45,18 +45,23 @@ export async function generateStaticParams() {
     }
 
     const paths: BlogParams[] = [];
+
     for (const slug of slugs) {
       if (!slug) {
         continue;
       }
+
       const [, , path] = slug.split("/");
+
       if (path) {
         paths.push({ slug: path });
       }
     }
+
     return paths;
   } catch (error) {
     logger.error("Error fetching blog paths", error);
+
     return [{ slug: PLACEHOLDER_SLUG }];
   }
 }
@@ -70,12 +75,15 @@ export async function generateMetadata({
     params,
     getDynamicFetchOptions(),
   ]);
+
   const slugString = `/blog/${slug}`;
+
   const { data } = await sanityFetchMetadata({
     query: queryBlogSlugPageData,
     params: { slug: slugString },
     perspective,
   });
+
   return seoFromDocument(data, { slug: slugString, pageType: "article" });
 }
 
@@ -98,9 +106,11 @@ export default async function BlogSlugPage({
   // Suspense.
   const { slug } = await params;
   const data = await getPublishedBlogPage(slug);
+
   if (!data) {
     notFound();
   }
+
   return <BlogPageContent data={data} />;
 }
 
@@ -108,12 +118,14 @@ export default async function BlogSlugPage({
 async function getPublishedBlogPage(slug: string) {
   "use cache";
   const slugString = `/blog/${slug}`;
+
   const { data } = await sanityFetch({
     query: queryBlogSlugPageData,
     params: { slug: slugString },
     perspective: "published",
     stega: false,
   });
+
   return data;
 }
 
@@ -128,10 +140,13 @@ async function BlogSlugInner({
     params,
     resolvePageFetchOptions(),
   ]);
+
   const data = await getDraftBlogPage({ slug, perspective, stega });
+
   if (!data) {
     notFound();
   }
+
   return <BlogPageContent data={data} />;
 }
 
@@ -142,12 +157,14 @@ async function getDraftBlogPage({
 }: BlogParams & DynamicFetchOptions) {
   "use cache";
   const slugString = `/blog/${slug}`;
+
   const { data } = await sanityFetch({
     query: queryBlogSlugPageData,
     params: { slug: slugString },
     perspective,
     stega,
   });
+
   return data;
 }
 
@@ -223,7 +240,7 @@ function BlogPageContent({ data }: Readonly<{ data: BlogPageData }>) {
             />
             <RichText
               className="prose-lg prose-p:my-0 prose-p:leading-7 prose-p:tracking-[0.013em] prose-li:leading-7 [&_blockquote]:border-none [&_blockquote]:bg-grid-dots [&_blockquote]:p-4 [&_blockquote]:font-normal [&_blockquote]:text-zinc-800 [&_blockquote]:not-italic dark:[&_blockquote]:text-zinc-50 [&_blockquote_p]:my-0 [&_blockquote_p]:bg-background [&_blockquote_p]:p-8 [&_blockquote_p]:text-lg [&_blockquote_p]:leading-7 [&_blockquote_p]:text-muted-foreground [&_blockquote_p]:before:content-none [&_blockquote_p]:after:content-none [&_blockquote_strong]:font-normal [&_blockquote_strong]:text-foreground [&>p+p]:mt-8"
-              richText={richText as RichTextValue}
+              richText={richText}
             />
           </article>
 

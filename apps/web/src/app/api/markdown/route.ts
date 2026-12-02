@@ -1,9 +1,6 @@
 import { Logger } from "@workspace/logger";
-import {
-  type DynamicFetchOptions,
-  getDynamicFetchOptions,
-  sanityFetch,
-} from "@workspace/sanity/live";
+import { getDynamicFetchOptions, sanityFetch } from "@workspace/sanity/live";
+import type { DynamicFetchOptions } from "@workspace/sanity/live";
 import {
   queryAllBlogDataForSearch,
   queryBlogSlugPageData,
@@ -16,10 +13,9 @@ import { fetchBlogIndexPage } from "@/lib/blog-index";
 import {
   blogIndexToMarkdown,
   blogPostToMarkdown,
-  type MarkdownBlogListItem,
-  type MarkdownDocument,
   pageToMarkdown,
 } from "@/lib/markdown";
+import type { MarkdownBlogListItem, MarkdownDocument } from "@/lib/markdown";
 import { normalizeMarkdownPath } from "@/lib/markdown-path";
 import { calculateBlogPaginationMetadata, parseBlogPageParam } from "@/utils";
 
@@ -32,53 +28,62 @@ const PUBLISHED: DynamicFetchOptions = {
 
 async function fetchHome(options: DynamicFetchOptions) {
   "use cache";
+
   const { data } = await sanityFetch({
     query: queryHomePageData,
     ...options,
   });
+
   return data;
 }
 
 async function fetchPage(slug: string, options: DynamicFetchOptions) {
   "use cache";
+
   const { data } = await sanityFetch({
     query: querySlugPageData,
     params: { slug },
     ...options,
   });
+
   return data;
 }
 
 async function fetchBlogPost(slug: string, options: DynamicFetchOptions) {
   "use cache";
+
   const { data } = await sanityFetch({
     query: queryBlogSlugPageData,
     params: { slug },
     ...options,
   });
+
   return data;
 }
 
 async function fetchAllBlogPosts(options: DynamicFetchOptions) {
   "use cache";
+
   const { data } = await sanityFetch({
     query: queryAllBlogDataForSearch,
     ...options,
   });
+
   return data;
 }
 
 async function fetchRedirects() {
   "use cache";
   const { data } = await sanityFetch({ query: queryRedirects, ...PUBLISHED });
+
   return data;
 }
 
 /** The blog index's `?page`/`?category`, as forwarded by the proxy. */
-type BlogIndexQuery = {
+interface BlogIndexQuery {
   page: string | null;
   category: string | null;
-};
+}
 
 /**
  * One page of the blog index, matching what `/blog?page=…&category=…` renders,
@@ -91,6 +96,7 @@ async function buildBlogIndexPageMarkdown(
   options: DynamicFetchOptions,
 ): Promise<string | null> {
   const currentPage = parseBlogPageParam(query.page);
+
   if (currentPage === null) {
     return null;
   }
@@ -100,6 +106,7 @@ async function buildBlogIndexPageMarkdown(
     category: query.category ?? "",
     ...options,
   });
+
   if (!data) {
     return null;
   }
@@ -108,6 +115,7 @@ async function buildBlogIndexPageMarkdown(
     data.total,
     currentPage,
   );
+
   // Past the last page is a dead URL, not an empty document. `totalPages`
   // floors at 1, so page 1 of an empty category still renders.
   if (currentPage > totalPages) {
@@ -115,6 +123,7 @@ async function buildBlogIndexPageMarkdown(
   }
 
   const featured = currentPage === 1 ? data.featuredBlogs : [];
+
   return blogIndexToMarkdown(data as MarkdownDocument, [
     ...(featured as MarkdownBlogListItem[]),
     ...(data.blogs as MarkdownBlogListItem[]),
@@ -137,11 +146,9 @@ async function buildBlogIndexMarkdown(
     fetchBlogIndexPage({ currentPage: 1, category: "", ...options }),
     fetchAllBlogPosts(options),
   ]);
+
   return index
-    ? blogIndexToMarkdown(
-        index as MarkdownDocument,
-        (posts as MarkdownBlogListItem[] | null) ?? [],
-      )
+    ? blogIndexToMarkdown(index as MarkdownDocument, posts ?? [])
     : null;
 }
 
@@ -154,6 +161,7 @@ async function buildMarkdown(
 
   if (segments.length === 0) {
     const data = await fetchHome(options);
+
     return data ? pageToMarkdown(data as MarkdownDocument) : null;
   }
 
@@ -161,11 +169,14 @@ async function buildMarkdown(
     if (segments.length === 1) {
       return buildBlogIndexMarkdown(query, options);
     }
+
     const data = await fetchBlogPost(path, options);
-    return data ? blogPostToMarkdown(data as MarkdownDocument) : null;
+
+    return data ? blogPostToMarkdown(data) : null;
   }
 
   const data = await fetchPage(path, options);
+
   return data ? pageToMarkdown(data as MarkdownDocument) : null;
 }
 
@@ -174,6 +185,7 @@ async function findRedirect(
 ): Promise<{ destination: string; permanent: boolean } | null> {
   const data = await fetchRedirects();
   const match = (data ?? []).find((redirect) => redirect.source === path);
+
   return match
     ? { destination: match.destination, permanent: match.permanent }
     : null;
@@ -197,9 +209,11 @@ function readForwarded(
   name: string,
 ): string | null {
   const header = request.headers.get(`x-markdown-${name}`);
+
   if (header === null) {
     return url.searchParams.get(name);
   }
+
   try {
     return decodeURIComponent(header);
   } catch {
@@ -212,21 +226,27 @@ function readForwarded(
 function representationOf(path: string, query: BlogIndexQuery): string {
   const mdPath = path === "/" ? "/index.md" : `${path}.md`;
   const params = new URLSearchParams();
+
   if (query.page !== null) {
     params.set("page", query.page);
   }
+
   if (query.category !== null) {
     params.set("category", query.category);
   }
+
   const search = params.toString();
+
   return search ? `${mdPath}?${search}` : mdPath;
 }
 
 export async function GET(request: Request): Promise<Response> {
   const url = new URL(request.url);
+
   const path = normalizeMarkdownPath(
     readForwarded(request, url, "path") ?? "/",
   );
+
   const query: BlogIndexQuery = {
     page: readForwarded(request, url, "page"),
     category: readForwarded(request, url, "category"),
@@ -236,10 +256,12 @@ export async function GET(request: Request): Promise<Response> {
   const isDraft = options.perspective !== "published";
 
   let markdown: string | null;
+
   try {
     markdown = await buildMarkdown(path, query, options);
   } catch (error) {
     logger.error("Markdown build failed", error);
+
     return new Response("Upstream content fetch failed\n", {
       status: 503,
       headers: {
@@ -268,12 +290,15 @@ export async function GET(request: Request): Promise<Response> {
 
   try {
     const redirect = await findRedirect(path);
+
     if (redirect) {
       const requestUrl = new URL(request.url);
       const target = new URL(redirect.destination, requestUrl);
+
       if (target.origin === requestUrl.origin) {
         const normalized = normalizeMarkdownPath(target.pathname);
         target.pathname = normalized === "/" ? "/index.md" : `${normalized}.md`;
+
         return new Response(null, {
           status: redirect.permanent ? 308 : 307,
           headers: {
@@ -286,6 +311,7 @@ export async function GET(request: Request): Promise<Response> {
     }
   } catch (error) {
     logger.error("Redirect lookup failed", error);
+
     return new Response("Upstream content fetch failed\n", {
       status: 503,
       headers: {

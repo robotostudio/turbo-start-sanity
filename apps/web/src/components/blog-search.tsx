@@ -4,7 +4,8 @@ import { cn } from "@workspace/tailwind-config/utils";
 import { Input } from "@workspace/ui/components/input";
 import { LoaderCircle, Search, X } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { type FormEvent, useRef, useState, useTransition } from "react";
+import { useRef, useState, useTransition } from "react";
+import type { FormEvent } from "react";
 
 import { MAX_SEARCH_LENGTH } from "@/lib/blog-search-query";
 
@@ -37,17 +38,21 @@ export function SearchInput({
   const search = (text: string) => {
     window.clearTimeout(searchTimer.current);
     const next = text.trim();
+
     if (next === syncedQuery) {
       return;
     }
+
     setSyncedQuery(next);
     const params = new URLSearchParams(window.location.search);
     params.delete("page");
+
     if (next) {
       params.set("q", next);
     } else {
       params.delete("q");
     }
+
     const href = params.toString() ? `/blog?${params}` : "/blog";
     startSearch(() => router.push(href, { scroll: false }));
   };

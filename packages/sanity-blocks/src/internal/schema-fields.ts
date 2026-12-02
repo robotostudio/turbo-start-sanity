@@ -1,13 +1,12 @@
 import { Images } from "lucide-react";
-import {
-  type ConditionalProperty,
-  defineArrayMember,
-  defineField,
-  type ImageRule,
-  type ImageValue,
-  type ObjectRule,
-  type Rule,
-  type ValidationBuilder,
+import { defineArrayMember, defineField } from "sanity";
+import type {
+  ConditionalProperty,
+  ImageRule,
+  ImageValue,
+  ObjectRule,
+  Rule,
+  ValidationBuilder,
 } from "sanity";
 
 export { definePortableTextField } from "./sanity-rich-text";
@@ -28,13 +27,13 @@ export const iconField = defineField({
     "Choose a small picture symbol to represent this item, like a home icon or shopping cart",
 });
 
-type Props = {
+interface Props {
   description?: string;
   group?: string;
   name?: string;
   title?: string;
   validation?: ValidationBuilder<ImageRule, ImageValue>;
-};
+}
 
 export const imageWithAltField = ({
   description = "An image, make sure to add an alt text and use the hotspot tool to ensure if image is cropped it highlights the focus point",
@@ -63,6 +62,7 @@ export const imageWithAltField = ({
         validation: (Rule) =>
           Rule.custom((value, context) => {
             const parent = context.parent as { asset?: unknown };
+
             return parent?.asset && !value?.trim()
               ? "Alt text is required when an image is set"
               : true;

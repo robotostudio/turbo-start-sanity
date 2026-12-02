@@ -6,24 +6,24 @@ import type { ListItemBuilder, StructureBuilder } from "sanity/structure";
 import { API_VERSION } from "@/utils/constant";
 import { getTitleCase } from "@/utils/helper";
 
-type DocumentData = {
+interface DocumentData {
   _id: string;
   title: string;
   slug: string;
-};
+}
 
-type FolderNode = {
+interface FolderNode {
   title: string;
   path: string;
   count: number;
   documents: DocumentData[];
   children: Record<string, FolderNode>;
-};
+}
 
-type StructureOptions = {
+interface StructureOptions {
   depth?: number;
   parentPath?: string;
-};
+}
 
 type SanityListItem = ListItemBuilder | ReturnType<StructureBuilder["divider"]>;
 
@@ -45,6 +45,7 @@ const deduplicateDocuments = (documents: DocumentData[]): DocumentData[] => {
     }
 
     const normalizedId = getPublishedId(doc._id);
+
     // Prefer the published version when both exist.
     if (!(documentMap.has(normalizedId) && doc._id.startsWith("drafts."))) {
       documentMap.set(normalizedId, {
@@ -54,7 +55,7 @@ const deduplicateDocuments = (documents: DocumentData[]): DocumentData[] => {
     }
   }
 
-  return Array.from(documentMap.values());
+  return [...documentMap.values()];
 };
 
 // Each "/" in a slug becomes a folder level, so /a/b/c nests three deep.
@@ -67,6 +68,7 @@ const processDocumentIntoStructure = (
   }
 
   const segments = doc.slug.split("/").filter(Boolean);
+
   if (segments.length === 0) {
     return;
   }
@@ -88,6 +90,7 @@ const processDocumentIntoStructure = (
   // A single segment means the doc lives directly at "/parent".
   if (segments.length === 1) {
     folderStructure[firstSegment].documents.push(doc);
+
     return;
   }
 
@@ -220,7 +223,7 @@ const createSingleDocumentListItem = (
     .icon(File)
     .child(S.document().documentId(doc._id).schemaType(schemaType));
 
-type FolderProcessConfig = {
+interface FolderProcessConfig {
   S: StructureBuilder;
   key: string;
   folder: FolderNode;
@@ -231,7 +234,7 @@ type FolderProcessConfig = {
     structure: Record<string, FolderNode>,
     options?: StructureOptions,
   ) => SanityListItem[];
-};
+}
 
 const processFolderItem = (config: FolderProcessConfig): ListItemBuilder => {
   const {
@@ -243,6 +246,7 @@ const processFolderItem = (config: FolderProcessConfig): ListItemBuilder => {
     schemaType,
     createListItemsFromStructure,
   } = config;
+
   const uniqueId = createUniqueId("folder", parentPath, key, depth);
 
   const childFolderItems =
@@ -256,6 +260,7 @@ const processFolderItem = (config: FolderProcessConfig): ListItemBuilder => {
   const listItems: SanityListItem[] = [];
 
   const mainPageDoc = folder.documents.find((doc) => doc.slug === folder.path);
+
   const otherDocs = folder.documents
     .filter((doc) => doc._id !== mainPageDoc?._id)
     .sort(byDocumentTitle);
@@ -272,6 +277,7 @@ const processFolderItem = (config: FolderProcessConfig): ListItemBuilder => {
     if (otherDocs.length > 0) {
       listItems.push(S.divider());
     }
+
     listItems.push(...childFolderItems);
   }
 
@@ -279,6 +285,7 @@ const processFolderItem = (config: FolderProcessConfig): ListItemBuilder => {
     if (otherDocs.length > 0 || childFolderItems.length > 0) {
       listItems.push(S.divider());
     }
+
     listItems.push(
       createMainPageListItem(S, mainPageDoc, schemaType, uniqueId),
     );
@@ -326,6 +333,7 @@ export const createSlugBasedStructure = (
     .child(async () => {
       try {
         const client = S.context.getClient({ apiVersion: API_VERSION });
+
         if (!client) {
           throw new Error("Unable to get Sanity client");
         }
@@ -350,6 +358,7 @@ export const createSlugBasedStructure = (
           for (const [key, folder] of sortedEntries) {
             const hasChildren = Object.keys(folder.children).length > 0;
             const hasDocuments = folder.documents.length > 0;
+
             const totalItems =
               Object.keys(folder.children).length + folder.documents.length;
 
@@ -374,6 +383,7 @@ export const createSlugBasedStructure = (
 
           // Loose pages sort by title (slug fallback), below the folders
           looseDocs.sort(byDocumentTitle);
+
           const files = looseDocs.map((doc) =>
             createSingleDocumentListItem(S, doc, schemaType),
           );

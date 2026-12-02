@@ -173,6 +173,7 @@ export const blog = defineType({
       publishDate,
     }) => {
       let visibility = "🌎 Public";
+
       if (isPrivate) {
         visibility = "🔒 Private";
       } else if (isHidden) {
@@ -180,6 +181,7 @@ export const blog = defineType({
       }
 
       const authorInfo = author ? `✍️ ${author}` : "👻 No author";
+
       const dateInfo = publishDate
         ? `📅 ${new Date(publishDate).toLocaleDateString()}`
         : "⏳ Draft";

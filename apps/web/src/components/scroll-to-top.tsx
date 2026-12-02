@@ -21,12 +21,16 @@ function ScrollToTopInner() {
   useEffect(() => {
     const markPop = () => {
       const popped = `${window.location.pathname}?${window.location.search.slice(1)}`;
+
       if (popped === lastRouteKey.current) {
         return;
       }
+
       isPopNavigation.current = true;
     };
+
     window.addEventListener("popstate", markPop);
+
     return () => window.removeEventListener("popstate", markPop);
   }, []);
 
@@ -37,19 +41,24 @@ function ScrollToTopInner() {
 
     if (!hasMounted.current) {
       hasMounted.current = true;
+
       return;
     }
+
     // Back/forward: let the browser restore the saved scroll position.
     if (isPopNavigation.current) {
       isPopNavigation.current = false;
+
       return;
     }
+
     // Forward navigation: skip in-page hash jumps and query-only changes (the
     // router handles those, and `scroll: false` keeps the page put), otherwise
     // reset to top.
     if (window.location.hash || !pathnameChanged) {
       return;
     }
+
     // Explicit "instant": hero pages set `scroll-behavior: smooth`, which the
     // two-argument form would inherit and animate.
     window.scrollTo({ top: 0, behavior: "instant" });

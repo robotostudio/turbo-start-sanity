@@ -3,6 +3,7 @@ import {
   isMuxPath,
   mediaTypeOf,
 } from "@workspace/sanity-blocks/hero/media-type";
+import { expect, test } from "vitest";
 
 const READY_MUX = {
   playbackId: "abc123",

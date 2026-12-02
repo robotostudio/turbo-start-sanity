@@ -9,6 +9,7 @@ import {
 import { TriangleAlert } from "lucide-react";
 import { DynamicIcon } from "lucide-react/dynamic";
 import { renderToStaticMarkup } from "react-dom/server";
+import { expect, test } from "vitest";
 
 test("getHref handles empty, internal, and external URLs", () => {
   expect(getHref()).toBeUndefined();

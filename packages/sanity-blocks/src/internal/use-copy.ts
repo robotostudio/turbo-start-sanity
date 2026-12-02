@@ -24,9 +24,13 @@ export const COPY_STATUS_CLASS: Record<CopyStatus, string> = {
 // scales/blurs in over the rest. Text layers fade/blur only — no scale.
 export const SWAP_LAYER =
   "col-start-1 row-start-1 transition-[opacity,filter,scale] duration-300 ease-in-out motion-reduce:transition-none";
+
 export const SWAP_SHOWN = "scale-100 opacity-100 blur-0";
+
 export const SWAP_HIDDEN = "scale-[0.25] opacity-0 blur-xs";
+
 export const SWAP_TEXT_SHOWN = "opacity-100 blur-0";
+
 export const SWAP_TEXT_HIDDEN = "opacity-0 blur-xs";
 
 export function useCopyToClipboard(
@@ -49,9 +53,11 @@ export function useCopyToClipboard(
     if (timeoutRef.current) {
       clearTimeout(timeoutRef.current);
     }
+
     setStatus("loading");
 
     let next: CopyStatus = "error";
+
     try {
       await navigator.clipboard.writeText(await getText());
       next = "copied";
@@ -60,10 +66,13 @@ export function useCopyToClipboard(
     }
 
     setStatus(next);
+
     if (timeoutRef.current) {
       clearTimeout(timeoutRef.current);
     }
+
     timeoutRef.current = setTimeout(() => setStatus("idle"), resetMs);
+
     return next;
   }, [getText, resetMs]);
 

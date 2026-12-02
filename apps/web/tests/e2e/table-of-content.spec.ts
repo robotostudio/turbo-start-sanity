@@ -9,6 +9,7 @@ async function becomesActive(link: import("@playwright/test").Locator) {
     await expect(link).toHaveAttribute("aria-current", "location", {
       timeout: 3000,
     });
+
     return true;
   } catch {
     return false;
@@ -18,9 +19,11 @@ async function becomesActive(link: import("@playwright/test").Locator) {
 // Never waits: an empty result is the interesting case, not a timeout.
 async function activeLabel(page: import("@playwright/test").Page) {
   const active = page.locator(`${TOC_LINKS}[aria-current="location"]`);
+
   if ((await active.count()) === 0) {
     return "nothing";
   }
+
   return (await active.first().textContent())?.trim() ?? "nothing";
 }
 
@@ -39,6 +42,7 @@ test.describe("table of contents", () => {
       await page.goto(slug);
       const links = page.locator(TOC_LINKS);
       const count = await links.count();
+
       if (count < 2) {
         continue;
       }
@@ -48,6 +52,7 @@ test.describe("table of contents", () => {
         const label = (await link.textContent())?.trim() ?? `#${i}`;
         await link.click();
         checked++;
+
         // Retries while the smooth scroll runs — there is no completion event,
         // and polling scrollY for stability reports "settled" before it starts.
         if (!(await becomesActive(link))) {
@@ -76,6 +81,7 @@ test.describe("table of contents", () => {
       await page.goto(slug);
       const links = page.locator(TOC_LINKS);
       const count = await links.count();
+
       if (count < 2) {
         continue;
       }
@@ -90,6 +96,7 @@ test.describe("table of contents", () => {
       checked++;
 
       const last = links.nth(count - 1);
+
       if (!(await becomesActive(last))) {
         failures.push(
           `${slug} — at page bottom, highlighted "${await activeLabel(page)}" instead of the last heading`,

@@ -1,18 +1,16 @@
-import {
-  SanityImage,
-  type SanityImageData,
-} from "@workspace/sanity-blocks/internal/sanity-image";
+import { SanityImage } from "@workspace/sanity-blocks/internal/sanity-image";
+import type { SanityImageData } from "@workspace/sanity-blocks/internal/sanity-image";
 import { cn } from "@workspace/tailwind-config/utils";
 import Link from "next/link";
 
-type LogoProps = {
+interface LogoProps {
   image?: SanityImageData | null;
   imageDark?: SanityImageData | null;
   alt?: string | null;
   className?: string;
   linkClassName?: string;
   priority?: boolean;
-};
+}
 
 export function Logo({
   image,

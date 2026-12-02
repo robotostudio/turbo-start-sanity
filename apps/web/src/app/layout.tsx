@@ -1,10 +1,7 @@
 import "@workspace/ui/globals.css";
 import { Analytics } from "@vercel/analytics/next";
-import {
-  type DynamicFetchOptions,
-  getDynamicFetchOptions,
-  SanityLive,
-} from "@workspace/sanity/live";
+import { getDynamicFetchOptions, SanityLive } from "@workspace/sanity/live";
+import type { DynamicFetchOptions } from "@workspace/sanity/live";
 import type { Metadata } from "next";
 import { draftMode } from "next/headers";
 import { Suspense } from "react";
@@ -36,6 +33,7 @@ export default async function RootLayout({
 }>) {
   preconnect("https://cdn.sanity.io");
   prefetchDNS("https://cdn.sanity.io");
+
   return (
     <html lang="en" suppressHydrationWarning>
       <body
@@ -99,6 +97,7 @@ export default async function RootLayout({
 async function LivePreviewLayer() {
   const { isEnabled: isDraftMode } = await draftMode();
   const { perspective } = await getDynamicFetchOptions();
+
   return (
     <>
       <SanityLive action={revalidateSyncTags} includeDrafts={isDraftMode} />
@@ -114,6 +113,7 @@ async function LivePreviewLayer() {
 
 async function DynamicNavbar() {
   const { perspective, stega } = await getDynamicFetchOptions();
+
   return <CachedNavbar perspective={perspective} stega={stega} />;
 }
 
@@ -125,6 +125,7 @@ async function PublishedNavbar() {
     perspective: "published",
     stega: false,
   });
+
   return <Navbar navbarData={navbarData} settingsData={settingsData} />;
 }
 
@@ -133,6 +134,7 @@ async function CachedNavbar({ perspective, stega }: DynamicFetchOptions) {
     perspective,
     stega,
   });
+
   const stars = await getGithubStars(navbarData?.gitHubUrl);
 
   return (

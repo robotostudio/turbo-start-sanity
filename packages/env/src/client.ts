@@ -23,6 +23,7 @@ const env = createEnv({
         if (url.includes("localhost")) {
           return `http://${url}`;
         }
+
         return `https://${url}`;
       }),
     NEXT_PUBLIC_VERCEL_URL: z
@@ -32,6 +33,7 @@ const env = createEnv({
         if (url.includes("localhost")) {
           return `http://${url}`;
         }
+
         return `https://${url}`;
       }),
 

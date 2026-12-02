@@ -16,7 +16,9 @@ const isCI = !!process.env.CI;
 // an empty string.
 process.env.NEXT_PUBLIC_SANITY_DATASET =
   process.env.SANITY_E2E_DATASET || "e2e";
+
 process.env.SANITY_STUDIO_DATASET = process.env.NEXT_PUBLIC_SANITY_DATASET;
+
 // Without a secret the revalidate route fails closed and 401s everything, so
 // both "rejects a bad secret" tests would pass without exercising the compare.
 process.env.SANITY_REVALIDATE_SECRET ||= `e2e-${Date.now()}`;

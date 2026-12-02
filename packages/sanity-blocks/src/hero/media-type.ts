@@ -1,6 +1,7 @@
 import { stegaClean } from "next-sanity";
 
-import { type MuxVideoData, muxPlaybackId } from "../internal/mux";
+import { muxPlaybackId } from "../internal/mux";
+import type { MuxVideoData } from "../internal/mux";
 
 /**
  * The three delivery paths a hero background can take.
@@ -34,15 +35,20 @@ export interface HeroMediaSelection {
  * in the Mux player graph — the Markdown route needs this answer too, and must
  * not pay for hls.js to get it.
  */
-const PATHS: readonly HeroMediaType[] = ["mux", "mux-mp4", "sanity"];
+const PATHS: ReadonlySet<string> = new Set<HeroMediaType>([
+  "mux",
+  "mux-mp4",
+  "sanity",
+]);
 
 export function mediaTypeOf(
   variant?: HeroMediaSelection | null,
 ): HeroMediaType {
   const explicit = stegaClean(variant?.mediaType) as HeroMediaType;
-  if (PATHS.includes(explicit)) {
+  if (PATHS.has(explicit)) {
     return explicit;
   }
+
   return muxPlaybackId(variant?.mux) ? "mux" : "sanity";
 }
 

@@ -3,7 +3,8 @@ import { timingSafeEqual } from "node:crypto";
 import { env } from "@workspace/env/server";
 import { Logger } from "@workspace/logger";
 import { revalidateTag } from "next/cache";
-import { type NextRequest, NextResponse } from "next/server";
+import { NextResponse } from "next/server";
+import type { NextRequest } from "next/server";
 
 const logger = new Logger("RevalidateSyncTags");
 
@@ -14,22 +15,26 @@ const MAX_TAGS = 1000;
 function secretsMatch(provided: string, expected: string): boolean {
   const a = Buffer.from(provided);
   const b = Buffer.from(expected);
+
   return a.length === b.length && timingSafeEqual(a, b);
 }
 
 export async function POST(req: NextRequest) {
   const expected = env.SANITY_REVALIDATE_SECRET;
   const secret = req.headers.get("authorization")?.replace("Bearer ", "");
+
   // Fail closed: reject when the shared secret is unset or doesn't match.
   if (!(expected && secret) || !secretsMatch(secret, expected)) {
     logger.warn("Rejected unauthorized revalidate request", {
       hasAuthHeader: Boolean(secret),
       secretConfigured: Boolean(expected),
     });
+
     return new Response("Unauthorized", { status: 401 });
   }
 
   let body: unknown;
+
   try {
     body = await req.json();
   } catch {
@@ -39,6 +44,7 @@ export async function POST(req: NextRequest) {
   }
 
   const syncTags: unknown = (body as { syncTags?: unknown })?.syncTags;
+
   if (
     !Array.isArray(syncTags) ||
     syncTags.length === 0 ||

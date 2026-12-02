@@ -1,11 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-type Redirect = {
+interface Redirect {
   _id: string;
   status: string;
   source: { current: string };
   destination: { current: string };
-};
+}
 
 // A tiny in-memory dataset behind the two client calls the Function makes.
 // The status clause is applied only when the query has it, so dropping it
@@ -18,8 +18,9 @@ const store = vi.hoisted(() => ({
 
 vi.mock("@sanity/client", () => ({
   createClient: () => ({
-    fetch: (query: string, params: Record<string, string>) => {
+    fetch: async (query: string, params: Record<string, string>) => {
       const { redirects } = store;
+
       if (query.endsWith("]._id")) {
         return Promise.resolve(
           redirects
@@ -32,6 +33,7 @@ vi.mock("@sanity/client", () => ({
             .map((r) => r._id),
         );
       }
+
       if (query.includes("source.current == $slug")) {
         return Promise.resolve(
           redirects.find(
@@ -41,18 +43,22 @@ vi.mock("@sanity/client", () => ({
           ) ?? null,
         );
       }
+
       if (query.includes("source.current == $beforeSlug")) {
         return Promise.resolve(
           redirects.find((r) => r.source.current === params.beforeSlug) ?? null,
         );
       }
+
       throw new Error(`Unexpected query: ${query}`);
     },
-    mutate: (mutations: unknown) => {
+    mutate: async (mutations: unknown) => {
       if (store.failWrites) {
         return Promise.reject(new Error("write rejected"));
       }
+
       store.mutations.push(mutations);
+
       return Promise.resolve({});
     },
   }),

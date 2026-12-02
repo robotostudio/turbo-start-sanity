@@ -16,9 +16,10 @@ vi.mock("@workspace/sanity/client", () => ({
 const { proxy } = await import("./proxy");
 
 const REWRITE_HEADER = "x-middleware-rewrite";
+
 const NOT_FOUND = /\/__not-found__$/;
 
-function get(path: string, cookie?: string) {
+async function get(path: string, cookie?: string) {
   return proxy(
     new NextRequest(`http://localhost:3000${path}`, {
       headers: cookie ? { cookie } : undefined,
@@ -47,8 +48,10 @@ describe("proxy: /blog?page=", () => {
       "/blog?page=2&category=a&category=b",
     ]) {
       const response = await get(path);
+
       expect(response.headers.get(REWRITE_HEADER), path).toMatch(NOT_FOUND);
     }
+
     expect(fetchTotal).not.toHaveBeenCalled();
   });
 
@@ -68,13 +71,16 @@ describe("proxy: /blog?page=", () => {
   it("never fetches for page 1 or no page", async () => {
     for (const path of ["/blog", "/blog?page=1"]) {
       const response = await get(path);
+
       expect(response.headers.get(REWRITE_HEADER)).toBeNull();
     }
+
     expect(fetchTotal).not.toHaveBeenCalled();
   });
 
   it("leaves draft previews and failed counts to the page", async () => {
     const draft = await get("/blog?page=999", "__prerender_bypass=1");
+
     expect(draft.headers.get(REWRITE_HEADER)).toBeNull();
     expect(fetchTotal).not.toHaveBeenCalled();
 
@@ -82,11 +88,13 @@ describe("proxy: /blog?page=", () => {
     vi.stubEnv("NODE_ENV", "development");
     const dev = await get("/blog?page=999");
     vi.unstubAllEnvs();
+
     expect(dev.headers.get(REWRITE_HEADER)).toBeNull();
     expect(fetchTotal).not.toHaveBeenCalled();
 
     fetchTotal.mockRejectedValue(new Error("timeout"));
     const failed = await get("/blog?page=999");
+
     expect(failed.headers.get(REWRITE_HEADER)).toBeNull();
   });
 });

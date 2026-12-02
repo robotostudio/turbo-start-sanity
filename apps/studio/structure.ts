@@ -4,7 +4,6 @@ import {
   File,
   FileText,
   House,
-  type LucideIcon,
   MessageCircle,
   PanelBottom,
   PanelTop,
@@ -12,19 +11,20 @@ import {
   TrendingUpDown,
   User,
 } from "lucide-react";
+import type { LucideIcon } from "lucide-react";
 import type { StructureBuilder } from "sanity/structure";
 
 import { createSlugBasedStructure } from "@/components/nested-pages-structure";
 import type { SchemaType, SingletonType } from "@/schemaTypes/index";
 import { getTitleCase } from "@/utils/helper";
 
-type Base<T = SchemaType> = {
+interface Base<T = SchemaType> {
   id?: string;
   type: T;
   preview?: boolean;
   title?: string;
   icon?: LucideIcon;
-};
+}
 
 type CreateSingleTon = {
   S: StructureBuilder;
@@ -32,6 +32,7 @@ type CreateSingleTon = {
 
 const createSingleTon = ({ S, type, title, icon }: CreateSingleTon) => {
   const newTitle = title ?? getTitleCase(type);
+
   return S.listItem()
     .title(newTitle)
     .icon(icon ?? File)
@@ -44,21 +45,23 @@ type CreateList = {
 
 const createList = ({ S, type, icon, title, id }: CreateList) => {
   const newTitle = title ?? getTitleCase(type);
+
   return S.documentTypeListItem(type)
     .id(id ?? type)
     .title(newTitle)
     .icon(icon ?? File);
 };
 
-type CreateIndexList = {
+interface CreateIndexList {
   S: StructureBuilder;
   list: Base;
   index: Base<SingletonType>;
-};
+}
 
 const createIndexListWithDatedItems = ({ S, index, list }: CreateIndexList) => {
   const indexTitle = index.title ?? getTitleCase(index.type);
   const listTitle = list.title ?? getTitleCase(list.type);
+
   return S.listItem()
     .title(listTitle)
     .icon(index.icon ?? File)

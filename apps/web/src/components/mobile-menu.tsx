@@ -31,6 +31,7 @@ import { Logo } from "@/components/logo";
 import type { ColumnLink, NavigationData } from "@/types";
 
 const TABLET_QUERY = "(min-width: 768px) and (max-width: 1023.98px)";
+
 const DESKTOP_QUERY = "(min-width: 1024px)";
 
 const VIEWPORT_ANCHOR = {
@@ -72,6 +73,7 @@ export function MobileMenu({
     if (next) {
       setSide(liveSide);
     }
+
     setIsOpen(next);
   }
 
@@ -150,6 +152,7 @@ export function MobileMenu({
                       if (!column.href) {
                         return null;
                       }
+
                       return (
                         <NavLink
                           className="focus-ring-inset -mx-3 flex items-center rounded-none hover-surface px-3 py-3 font-mono text-sm font-light tracking-normal text-foreground uppercase"
@@ -220,5 +223,6 @@ function CloseOnNavigate({ onNavigate }: Readonly<{ onNavigate: () => void }>) {
   useEffect(() => {
     onNavigate();
   }, [pathname]);
+
   return null;
 }

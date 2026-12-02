@@ -1,4 +1,5 @@
 import { renderToStaticMarkup } from "react-dom/server";
+import { expect, test } from "vitest";
 
 import { headingTextToSlug } from "./heading-slug";
 import { RichText } from "./rich-text";
@@ -16,6 +17,7 @@ type Heading = ReturnType<typeof heading>;
 
 function renderedIds(blocks: Heading[]): string[] {
   const html = renderToStaticMarkup(<RichText richText={blocks} />);
+
   return [...html.matchAll(/<h\d[^>]* id="([^"]*)"/g)].map(
     (match) => match[1] ?? "",
   );
@@ -23,13 +25,16 @@ function renderedIds(blocks: Heading[]): string[] {
 
 function tocSlugs(blocks: Heading[]): string[] {
   const slugs: string[] = [];
+
   const walk = (items: ReturnType<typeof getTableOfContents>) => {
     for (const item of items) {
       slugs.push(item.slug);
       walk(item.children);
     }
   };
+
   walk(getTableOfContents(blocks));
+
   return slugs;
 }
 
@@ -74,6 +79,7 @@ test("gives identical headings unique ids that the TOC links to", () => {
     heading("e", "你好"),
     heading("f", "你好"),
   ];
+
   const ids = ["setup", "setup-2", "setup-1", "setup-3", "你好", "你好-1"];
 
   expect(renderedIds(blocks)).toEqual(ids);

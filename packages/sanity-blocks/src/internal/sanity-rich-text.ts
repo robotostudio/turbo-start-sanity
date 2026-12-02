@@ -2,11 +2,8 @@ import { CodeBlockIcon } from "@sanity/icons/CodeBlock";
 import { ImageIcon } from "@sanity/icons/Image";
 import { LinkIcon } from "@sanity/icons/Link";
 import { ThLargeIcon } from "@sanity/icons/ThLarge";
-import {
-  type ConditionalProperty,
-  defineArrayMember,
-  defineField,
-} from "sanity";
+import { defineArrayMember, defineField } from "sanity";
+import type { ConditionalProperty } from "sanity";
 
 // Single source of truth for portable text member names
 const PORTABLE_TEXT_MEMBER_NAMES = {
@@ -138,6 +135,7 @@ const richTextMembers = [
       },
       prepare({ filename, language, code }) {
         const firstLine = (code ?? "").split("\n")[0]?.trim();
+
         return {
           title: filename || firstLine || "Code Block",
           subtitle: language ?? "Code",
@@ -205,9 +203,11 @@ const richTextMembers = [
       },
       prepare({ rows }) {
         const rowCount = Array.isArray(rows) ? rows.length : 0;
+
         const columnCount = Array.isArray(rows?.[0]?.cells)
           ? rows[0].cells.length
           : 0;
+
         return {
           title:
             rowCount && columnCount
@@ -244,6 +244,7 @@ export const definePortableTextField = (
   const invalidMemberTypes = memberTypes.filter(
     (type) => !portableTextMemberTypes.includes(type),
   );
+
   if (invalidMemberTypes.length > 0) {
     throw new Error(
       `definePortableTextField received unsupported member types: ${invalidMemberTypes.join(", ")}`,
@@ -251,6 +252,7 @@ export const definePortableTextField = (
   }
 
   const { description = "", hidden, name = "richText" } = options ?? {};
+
   const selectedMembers = richTextMembers.filter(
     (member) => member.name && memberTypes.includes(member.name),
   );

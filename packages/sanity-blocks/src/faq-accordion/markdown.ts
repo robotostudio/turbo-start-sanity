@@ -2,10 +2,9 @@ import {
   eyebrowToMarkdown,
   headingToMarkdown,
   joinSections,
-  type MarkdownBlock,
-  type MarkdownOptions,
   mdLink,
 } from "../internal/markdown";
+import type { MarkdownBlock, MarkdownOptions } from "../internal/markdown";
 import {
   escapeMarkdown,
   portableTextToMarkdown,
@@ -25,7 +24,7 @@ export function faqAccordionToMarkdown(
       ]),
     );
 
-  const link = block.link;
+  const { link } = block;
   const linkLabel = (link?.description || link?.title || "").trim();
   const linkMarkdown = linkLabel ? mdLink(linkLabel, link?.href, options) : "";
 

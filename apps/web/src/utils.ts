@@ -34,10 +34,13 @@ export function formatDate(value?: string | null): string | null {
   if (!value) {
     return null;
   }
+
   const date = new Date(value);
+
   if (Number.isNaN(date.getTime())) {
     return null;
   }
+
   return date.toLocaleDateString("en-US", {
     year: "numeric",
     month: "short",
@@ -52,11 +55,12 @@ export async function handleErrors<T>(
 ): Promise<Response<T>> {
   try {
     const data = await promise;
+
     return [data, undefined];
-  } catch (err) {
+  } catch (error) {
     return [
       undefined,
-      err instanceof Error ? err.message : JSON.stringify(err),
+      error instanceof Error ? error.message : JSON.stringify(error),
     ];
   }
 }
@@ -71,15 +75,16 @@ export function getBlogPaginationRange(page: number): {
   end: number;
 } {
   const start = Math.max(page - 1, 0) * BLOG_LIST_PAGE_SIZE;
+
   return { start, end: start + BLOG_LIST_PAGE_SIZE };
 }
 
-export type PaginationMetadata = {
+export interface PaginationMetadata {
   currentPage: number;
   totalPages: number;
   totalItems: number;
   itemsPerPage: number;
-};
+}
 
 /**
  * Derive pagination metadata for the blog index. `totalItems` counts list
@@ -116,7 +121,9 @@ export function parseBlogPageParam(
   if (page === null || page === undefined || page === "") {
     return 1;
   }
+
   const parsed = Number(page);
+
   return Number.isInteger(parsed) && parsed > 0 && parsed <= MAX_BLOG_PAGE
     ? parsed
     : null;

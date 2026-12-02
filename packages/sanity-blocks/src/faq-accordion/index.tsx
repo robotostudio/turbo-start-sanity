@@ -6,22 +6,22 @@ import { RichText } from "@workspace/sanity-blocks/internal/rich-text";
 import { cn } from "@workspace/tailwind-config/utils";
 import { ArrowRight, ArrowUpRight, Plus } from "lucide-react";
 import Link from "next/link";
-import {
-  type ChangeEvent,
-  type MouseEvent as ReactMouseEvent,
-  type ReactNode,
-  type SubmitEvent,
-  useEffect,
-  useId,
-  useRef,
-  useState,
-  useTransition,
+import { useEffect, useId, useRef, useState, useTransition } from "react";
+import type {
+  ChangeEvent,
+  MouseEvent as ReactMouseEvent,
+  ReactNode,
+  SubmitEvent,
 } from "react";
 
 const ASK_ENDPOINT = "/api/ask";
+
 const ASK_MIN_LENGTH = 3;
+
 const ASK_MAX_LENGTH = 500;
+
 const ASK_EMPTY_ANSWER = "Sorry, I couldn't find an answer to that.";
+
 const ASK_FALLBACK_ERROR = "Sorry, something went wrong. Please try again.";
 
 export interface FaqItem {
@@ -56,6 +56,7 @@ export interface FaqAccordionProps {
 
 const DISCLOSURE_BASE_CLASS =
   "group border border-border bg-background px-4 transition-colors duration-150 has-[summary:focus-visible]:[outline:2px_dotted_var(--foreground)] has-[summary:focus-visible]:[outline-offset:-2px] motion-reduce:transition-none";
+
 // `animation-duration-300`, not `duration-300`: the latter also sets
 // `transition-duration`, which stretched the hover fade above to the entrance's
 // 300ms while the code chip inside switched instantly.
@@ -121,8 +122,10 @@ function FaqDisclosure({
 async function readErrorMessage(response: Response) {
   if (response.headers.get("content-type")?.includes("application/json")) {
     const body = (await response.json()) as { error?: unknown };
+
     return typeof body.error === "string" ? body.error : ASK_FALLBACK_ERROR;
   }
+
   return (await response.text()) || ASK_FALLBACK_ERROR;
 }
 
@@ -132,23 +135,34 @@ async function readTextStream(
 ) {
   if (!response.body) {
     onChunk(await response.text());
+
     return;
   }
+
   const reader = response.body.getReader();
   const decoder = new TextDecoder();
+
   for (;;) {
     const { done, value } = await reader.read();
-    if (done) return;
+
+    if (done) {
+      return;
+    }
     onChunk(decoder.decode(value, { stream: true }));
   }
 }
 
 function askButtonLabel(showsAsk: boolean, expanded: boolean) {
-  if (showsAsk) return "Ask";
+  if (showsAsk) {
+    return "Ask";
+  }
   return expanded ? "Hide answer" : "Show answer";
 }
 
-type ArrowDot = { on: boolean; blinkDelay?: string };
+interface ArrowDot {
+  on: boolean;
+  blinkDelay?: string;
+}
 
 const ARROW_DOTS: ArrowDot[] = [
   { on: false },
@@ -199,10 +213,13 @@ function AskAnswer({
   error,
   isAsking,
 }: Readonly<{ answer: string; error: string; isAsking: boolean }>) {
-  if (error) return <p>{error}</p>;
+  if (error) {
+    return <p>{error}</p>;
+  }
   if (isAsking && !answer) {
     return <Thinking />;
   }
+
   return (
     <p className="whitespace-pre-wrap">
       {answer || (isAsking ? "" : ASK_EMPTY_ANSWER)}
@@ -224,6 +241,7 @@ function AskButton({
 }>) {
   const iconClass =
     "pointer-events-none size-5 text-foreground dark:text-accent-green";
+
   return (
     <button
       aria-controls={isToggle ? answerId : undefined}
@@ -256,7 +274,10 @@ function focusInputFromPadding(
 ) {
   const onPadding =
     event.target === event.currentTarget || event.target === form;
-  if (!(onPadding && input)) return;
+
+  if (!(onPadding && input)) {
+    return;
+  }
   event.preventDefault();
   input.focus();
 }
@@ -278,10 +299,12 @@ function AskItem({ animationDelay }: Readonly<{ animationDelay: string }>) {
   const trimmed = question.trim();
   const hasAnswer = asked !== "";
   const expanded = open && hasAnswer;
+
   const isNewQuestion =
     trimmed !== asked &&
     trimmed.length >= ASK_MIN_LENGTH &&
     trimmed.length <= ASK_MAX_LENGTH;
+
   const isToggle = hasAnswer && !isNewQuestion;
 
   const ask = async (text: string, controller: AbortController) => {
@@ -292,17 +315,22 @@ function AskItem({ animationDelay }: Readonly<{ animationDelay: string }>) {
         method: "POST",
         signal: controller.signal,
       });
+
       if (!response.ok) {
         setError(await readErrorMessage(response));
+
         return;
       }
+
       await readTextStream(response, (chunk) => {
         if (!controller.signal.aborted) {
           setAnswer((current) => current + chunk);
         }
       });
     } catch {
-      if (!controller.signal.aborted) setError(ASK_FALLBACK_ERROR);
+      if (!controller.signal.aborted) {
+        setError(ASK_FALLBACK_ERROR);
+      }
     }
   };
 
@@ -311,11 +339,17 @@ function AskItem({ animationDelay }: Readonly<{ animationDelay: string }>) {
 
   const handleSubmit = (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (isAsking) return;
-    if (!isNewQuestion) {
-      if (hasAnswer) setOpen((current) => !current);
+
+    if (isAsking) {
       return;
     }
+    if (!isNewQuestion) {
+      if (hasAnswer) {
+        setOpen((current) => !current);
+      }
+      return;
+    }
+
     const controller = new AbortController();
     abortRef.current = controller;
     // Reset outside the transition so streamed chunks append to "".
@@ -323,7 +357,7 @@ function AskItem({ animationDelay }: Readonly<{ animationDelay: string }>) {
     setError("");
     setAsked(trimmed);
     setOpen(true);
-    startAsking(() => ask(trimmed, controller));
+    startAsking(async () => ask(trimmed, controller));
   };
 
   const handleClear = () => {
@@ -422,8 +456,11 @@ function FaqList({ faqs }: Readonly<{ faqs: FaqItem[] }>) {
   return (
     <div className="grid content-start gap-4">
       {faqs.map((faq, index) => {
-        if (!faq?.title) return null;
+        if (!faq?.title) {
+          return null;
+        }
         const itemId = faq._key ?? faq._id;
+
         return (
           <FaqDisclosure
             animationDelay={`${Math.min(index, 8) * 45}ms`}
@@ -453,6 +490,7 @@ function CategoryTabs({
         {categories.map((category, index) => {
           const isActive = index === activeIndex;
           const number = String(index + 1).padStart(2, "0");
+
           return (
             <li key={`faq-category-${category._key ?? index}`}>
               <button
@@ -527,7 +565,9 @@ function FaqHeader({
 }
 
 function FaqContactLink({ link }: Readonly<{ link: FaqLink }>) {
-  if (!(link.href && (link.description || link.title))) return null;
+  if (!(link.href && (link.description || link.title))) {
+    return null;
+  }
 
   return (
     <div className="flex flex-wrap items-center justify-end gap-2">
@@ -574,9 +614,11 @@ export function FaqAccordion({
   );
 
   const hasCategories = validCategories.length > 0;
+
   const boundedIndex = hasCategories
     ? Math.min(activeIndex, validCategories.length - 1)
     : 0;
+
   const activeCategory = validCategories[boundedIndex];
   const activeFaqs = activeCategory?.faqs ?? [];
   // Remounts FaqList per category so the default-open item resets.

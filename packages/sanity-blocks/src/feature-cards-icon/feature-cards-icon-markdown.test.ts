@@ -1,3 +1,5 @@
+import { expect, test } from "vitest";
+
 import { featureCardsIconToMarkdown } from "./markdown";
 
 const para = (text: string) => [
@@ -23,6 +25,7 @@ test("featureCardsIconToMarkdown renders eyebrow above the title", () => {
     { eyebrow: "Why us", title: "Features" },
     {},
   );
+
   expect(result).toBe("**Why us**\n\n## Features");
 });
 
@@ -37,6 +40,7 @@ test("featureCardsIconToMarkdown renders each card as an h3 section", () => {
     },
     {},
   );
+
   expect(result).toContain("### Fast");
   expect(result).toContain("Very fast.");
   expect(result).toContain("### Secure");
@@ -50,6 +54,7 @@ test("featureCardsIconToMarkdown drops the icon field from output", () => {
     },
     {},
   );
+
   expect(result).not.toContain("bolt");
 });
 
@@ -60,6 +65,7 @@ test("featureCardsIconToMarkdown still renders richText for a card with no title
     },
     {},
   );
+
   expect(result).toContain("Body without heading.");
 });
 
@@ -76,7 +82,8 @@ test("featureCardsIconToMarkdown escapes markdown chars in card title", () => {
     },
     {},
   );
-  expect(result).toContain("### user\\_name \\[feature\\]");
+
+  expect(result).toContain(String.raw`### user\_name \[feature\]`);
 });
 
 test("featureCardsIconToMarkdown emits no HTML or JSX tags", () => {
@@ -87,5 +94,6 @@ test("featureCardsIconToMarkdown emits no HTML or JSX tags", () => {
     },
     {},
   );
+
   expect(result).not.toMatch(/<[A-Za-z]/);
 });

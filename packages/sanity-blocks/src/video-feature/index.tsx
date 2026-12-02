@@ -2,8 +2,10 @@ import { BlockHeader } from "@workspace/sanity-blocks/internal/block-header";
 import type { RichTextValue } from "@workspace/sanity-blocks/internal/rich-text";
 import { RichText } from "@workspace/sanity-blocks/internal/rich-text";
 
-import { type MuxVideoData, muxPlaybackId } from "../internal/mux";
-import { MuxVideo, type MuxVideoOptions } from "../internal/mux-video";
+import { muxPlaybackId } from "../internal/mux";
+import type { MuxVideoData } from "../internal/mux";
+import { MuxVideo } from "../internal/mux-video";
+import type { MuxVideoOptions } from "../internal/mux-video";
 
 export interface VideoFeatureVideo extends MuxVideoOptions {
   asset?: MuxVideoData | null;

@@ -7,11 +7,17 @@ import type { NextRequest } from "next/server";
 const logger = new Logger("AskRoute");
 
 const MAX_QUESTION_LENGTH = 500;
+
 const MAX_STEPS = 10;
+
 const REQUESTS_PER_MINUTE = 5;
+
 const WINDOW_MS = 60_000;
+
 const ERROR_MESSAGE = "Sorry, something went wrong. Please try again.";
+
 const CUT_OFF_NOTE = "\n\n(The answer was cut off. Please try again.)";
+
 const UNAVAILABLE_MESSAGE =
   "The assistant is temporarily unavailable. Please try again later.";
 
@@ -31,21 +37,31 @@ interface AskConfig {
 
 function isRateLimited(ip: string) {
   const now = Date.now();
+
   for (const [key, times] of recentRequests) {
-    if (now - (times.at(-1) ?? 0) >= WINDOW_MS) recentRequests.delete(key);
+    if (now - (times.at(-1) ?? 0) >= WINDOW_MS) {
+      recentRequests.delete(key);
+    }
   }
+
   const recent = (recentRequests.get(ip) ?? []).filter(
     (time) => now - time < WINDOW_MS,
   );
+
   const limited = recent.length >= REQUESTS_PER_MINUTE;
-  if (!limited) recent.push(now);
+
+  if (!limited) {
+    recent.push(now);
+  }
   recentRequests.set(ip, recent);
+
   return limited;
 }
 
 async function readQuestion(req: NextRequest): Promise<string> {
   try {
     const body = (await req.json()) as { question?: unknown };
+
     return typeof body?.question === "string" ? body.question.trim() : "";
   } catch {
     return "";
@@ -75,7 +91,9 @@ async function streamAnswer(
       headers: { Authorization: `Bearer ${config.token}` },
     },
   });
+
   let streamError: unknown;
+
   try {
     const result = streamText({
       model: "anthropic/claude-opus-5",
@@ -90,20 +108,29 @@ async function streamAnswer(
         streamError = error;
       },
     });
-    for await (const text of result.textStream) onText(text);
+
+    for await (const text of result.textStream) {
+      onText(text);
+    }
 
     // The stream ends quietly on error; rethrow so the caller sees the cause.
     let finishReason: Awaited<typeof result.finishReason>;
+
     try {
       finishReason = await result.finishReason;
     } catch (error) {
       throw streamError ?? error;
     }
-    if (streamError) throw streamError;
+
+    if (streamError) {
+      throw streamError;
+    }
     if (finishReason === "content-filter") {
       onText("Sorry, I can't answer that.");
+
       return true;
     }
+
     return finishReason === "stop";
   } finally {
     await mcpClient.close();
@@ -113,6 +140,7 @@ async function streamAnswer(
 export async function POST(req: NextRequest) {
   const endpoint = env.SANITY_CONTEXT_ENDPOINT;
   const token = env.SANITY_CONTEXT_TOKEN;
+
   if (!(endpoint && token)) {
     return new Response("Asking isn't set up on this site yet.", {
       status: 503,
@@ -121,6 +149,7 @@ export async function POST(req: NextRequest) {
 
   const ip =
     req.headers.get("x-forwarded-for")?.split(",").at(-1)?.trim() || "local";
+
   if (isRateLimited(ip)) {
     return Response.json(
       {
@@ -132,6 +161,7 @@ export async function POST(req: NextRequest) {
   }
 
   const question = await readQuestion(req);
+
   if (!question || question.length > MAX_QUESTION_LENGTH) {
     return new Response(
       `Ask a question of up to ${MAX_QUESTION_LENGTH} characters.`,
@@ -140,20 +170,30 @@ export async function POST(req: NextRequest) {
   }
 
   const encoder = new TextEncoder();
+
   const body = new ReadableStream<Uint8Array>({
     async start(controller) {
       let sentText = false;
+
       const send = (text: string) => {
-        if (req.signal.aborted || !text) return;
+        if (req.signal.aborted || !text) {
+          return;
+        }
         sentText = true;
         controller.enqueue(encoder.encode(text));
       };
+
       // A partial answer gets a cut-off note, never a glued-on error.
       const endEarly = (error?: unknown) => {
-        if (sentText) send(CUT_OFF_NOTE);
-        else if (isBudgetExhausted(error)) send(UNAVAILABLE_MESSAGE);
-        else send(ERROR_MESSAGE);
+        if (sentText) {
+          send(CUT_OFF_NOTE);
+        } else if (isBudgetExhausted(error)) {
+          send(UNAVAILABLE_MESSAGE);
+        } else {
+          send(ERROR_MESSAGE);
+        }
       };
+
       try {
         const finished = await streamAnswer(
           { endpoint, token },
@@ -161,14 +201,19 @@ export async function POST(req: NextRequest) {
           req.signal,
           send,
         );
-        if (!finished) endEarly();
+
+        if (!finished) {
+          endEarly();
+        }
       } catch (error) {
         if (!req.signal.aborted) {
           logger.error("Ask request failed", error);
           endEarly(error);
         }
       } finally {
-        if (!req.signal.aborted) controller.close();
+        if (!req.signal.aborted) {
+          controller.close();
+        }
       }
     },
   });

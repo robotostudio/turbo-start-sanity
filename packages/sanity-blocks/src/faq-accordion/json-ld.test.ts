@@ -1,23 +1,28 @@
+import { expect, test } from "vitest";
+
 import { faqAccordionToJsonLd } from "./json-ld";
 
-type JsonLdQuestion = {
+interface JsonLdQuestion {
   "@type": string;
   name: unknown;
   acceptedAnswer: unknown;
-};
-type JsonLdAnswer = { "@type": string; text: unknown };
+}
+interface JsonLdAnswer {
+  "@type": string;
+  text: unknown;
+}
 
 const block = (
   _type: string,
-  children: Array<{ _type: string; text?: string }>,
+  children: { _type: string; text?: string }[],
 ) => ({ _type, children });
 
 const span = (text: string) => ({ _type: "span", text });
 
-type FaqLike = {
+interface FaqLike {
   title?: string | null;
   richText?: ReturnType<typeof block>[] | null;
-};
+}
 
 const category = (faqs: FaqLike[]) => [
   { _key: "cat-1", title: "General", faqs },
@@ -59,11 +64,15 @@ test("builds FAQPage with mainEntity for a valid faq", () => {
 
   expect(result).not.toBeNull();
   expect(result?.["@type"]).toBe("FAQPage");
+
   const entities = questions(result);
+
   expect(entities).toHaveLength(1);
   expect(entities[0]?.["@type"]).toBe("Question");
   expect(entities[0]?.name).toBe("What is JSON-LD?");
+
   const answer = entities[0]?.acceptedAnswer as JsonLdAnswer;
+
   expect(answer["@type"]).toBe("Answer");
   expect(answer.text).toBe("A serialization format.");
 });
@@ -81,7 +90,9 @@ test("filters out faqs missing title or richText, keeps valid ones", () => {
   });
 
   expect(result).not.toBeNull();
+
   const entities = questions(result);
+
   expect(entities).toHaveLength(1);
   expect(entities[0]?.name).toBe("Valid?");
 });
@@ -95,6 +106,7 @@ test("aggregates valid faqs across multiple categories", () => {
   });
 
   const entities = questions(result);
+
   expect(entities).toHaveLength(2);
   expect(entities.at(0)?.name).toBe("Q1");
   expect(entities.at(1)?.name).toBe("Q2");
@@ -115,6 +127,7 @@ test("joins multiple spans across multiple blocks", () => {
 
   const entities = questions(result);
   const answer = entities[0]?.acceptedAnswer as JsonLdAnswer;
+
   expect(answer.text).toBe("First. Second. Third.");
 });
 
@@ -133,5 +146,6 @@ test("ignores non-block rich text nodes", () => {
 
   const entities = questions(result);
   const answer = entities[0]?.acceptedAnswer as JsonLdAnswer;
+
   expect(answer.text).toBe("Only text.");
 });

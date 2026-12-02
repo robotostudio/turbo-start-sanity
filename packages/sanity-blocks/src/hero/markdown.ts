@@ -4,10 +4,12 @@ import {
   headingToMarkdown,
   imageToMarkdown,
   joinSections,
-  type MarkdownBlock,
-  type MarkdownOptions,
-  type MarkdownVideoVariant,
   muxVideoToMarkdown,
+} from "../internal/markdown";
+import type {
+  MarkdownBlock,
+  MarkdownOptions,
+  MarkdownVideoVariant,
 } from "../internal/markdown";
 import { portableTextToMarkdown } from "../internal/portable-text-to-markdown";
 import { isMuxPath, mediaTypeOf } from "./media-type";
@@ -24,6 +26,7 @@ export function heroToMarkdown(
     if (variant?.poster) {
       return imageToMarkdown(variant.poster, options);
     }
+
     return isMuxPath(mediaTypeOf(variant))
       ? muxVideoToMarkdown(variant?.mux, block.title)
       : "";

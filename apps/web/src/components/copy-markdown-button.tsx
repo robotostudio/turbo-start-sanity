@@ -3,7 +3,6 @@
 import { CopyIcon } from "@workspace/sanity-blocks/internal/icons";
 import {
   COPY_STATUS_CLASS,
-  type CopyStatus,
   SWAP_HIDDEN,
   SWAP_LAYER,
   SWAP_SHOWN,
@@ -11,6 +10,7 @@ import {
   SWAP_TEXT_SHOWN,
   useCopyToClipboard,
 } from "@workspace/sanity-blocks/internal/use-copy";
+import type { CopyStatus } from "@workspace/sanity-blocks/internal/use-copy";
 import { cn } from "@workspace/tailwind-config/utils";
 import { Check, Loader2, X } from "lucide-react";
 import { useCallback } from "react";
@@ -41,11 +41,14 @@ export function CopyMarkdownButton({
 }: Readonly<{ className?: string }>) {
   const getMarkdown = useCallback(async () => {
     const response = await fetch(markdownPath(window.location.pathname));
+
     if (!response.ok) {
       throw new Error("Failed to fetch markdown");
     }
-    return await response.text();
+
+    return response.text();
   }, []);
+
   const { status, copy } = useCopyToClipboard(getMarkdown);
 
   return (
@@ -66,6 +69,7 @@ export function CopyMarkdownButton({
         {STATUSES.map((s) => {
           const Icon = STATUS_ICONS[s];
           const active = s === status;
+
           return (
             <Icon
               className={cn(

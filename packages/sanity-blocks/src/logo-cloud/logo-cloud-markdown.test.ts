@@ -1,3 +1,5 @@
+import { expect, test } from "vitest";
+
 import { logoCloudToMarkdown } from "./markdown";
 
 test("logoCloudToMarkdown returns empty string for a fully empty block", () => {
@@ -11,6 +13,7 @@ test("logoCloudToMarkdown renders logos as an image list when a resolver is prov
     },
     { resolveImageUrl: (img) => `https://cdn.example.com/${img.id}.webp` },
   );
+
   expect(result).toContain("- ![Acme](https://cdn.example.com/img1.webp)");
 });
 
@@ -23,6 +26,7 @@ test("logoCloudToMarkdown wraps linked logos in a markdown link", () => {
     },
     { resolveImageUrl: (img) => `https://cdn.example.com/${img.id}.webp` },
   );
+
   expect(result).toContain(
     "- [![Acme](https://cdn.example.com/img1.webp)](/acme)",
   );
@@ -33,6 +37,7 @@ test("logoCloudToMarkdown falls back to alt text when no resolver is provided", 
     { logos: [{ _key: "l1", image: { id: "img1", alt: "Acme" } }] },
     {},
   );
+
   expect(result).toContain("- Acme");
   expect(result).not.toContain("![");
 });
@@ -42,6 +47,7 @@ test("logoCloudToMarkdown skips logos with '#' href links", () => {
     { logos: [{ _key: "l1", image: { id: "img1", alt: "Acme" }, href: "#" }] },
     { resolveImageUrl: (img) => `https://cdn.example.com/${img.id}.webp` },
   );
+
   expect(result).toContain("- ![Acme](https://cdn.example.com/img1.webp)");
   expect(result).not.toContain("](#)");
 });
@@ -55,5 +61,6 @@ test("logoCloudToMarkdown emits no HTML or JSX tags", () => {
     },
     { resolveImageUrl: (img) => `https://cdn.example.com/${img.id}.webp` },
   );
+
   expect(result).not.toMatch(/<[A-Za-z]/);
 });

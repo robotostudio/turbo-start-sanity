@@ -10,10 +10,8 @@ import {
   YoutubeIcon,
 } from "@workspace/sanity-blocks/internal/icons";
 import { sanitizeHref } from "@workspace/sanity-blocks/internal/safe-href";
-import {
-  SanityImage,
-  type SanityImageData,
-} from "@workspace/sanity-blocks/internal/sanity-image";
+import { SanityImage } from "@workspace/sanity-blocks/internal/sanity-image";
+import type { SanityImageData } from "@workspace/sanity-blocks/internal/sanity-image";
 import { ArrowRight } from "lucide-react";
 import { stegaClean } from "next-sanity";
 import Link from "next/link";
@@ -61,6 +59,7 @@ function SocialCard({ social }: Readonly<{ social: SocialGridItem }>) {
   const iconMedia = Icon ? (
     <Icon className="h-[42px] w-auto fill-current" />
   ) : null;
+
   const media = logo?.id ? (
     <span className="flex h-[42px] shrink-0 items-center justify-center">
       <SanityImage

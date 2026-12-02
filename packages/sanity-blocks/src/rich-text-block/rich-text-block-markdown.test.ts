@@ -1,3 +1,5 @@
+import { expect, test } from "vitest";
+
 import { richTextBlockToMarkdown } from "./markdown";
 
 const para = (text: string) => [
@@ -17,6 +19,7 @@ test("richTextBlockToMarkdown renders eyebrow and title", () => {
     { eyebrow: "Context", title: "Our Story" },
     {},
   );
+
   expect(result).toBe("**Context**\n\n## Our Story");
 });
 
@@ -25,12 +28,14 @@ test("richTextBlockToMarkdown renders richText without eyebrow or title", () => 
     { richText: para("Just a paragraph.") },
     {},
   );
+
   expect(result).toBe("Just a paragraph.");
 });
 
 test("richTextBlockToMarkdown escapes markdown chars in eyebrow", () => {
   const result = richTextBlockToMarkdown({ eyebrow: "#featured *post*" }, {});
-  expect(result).toBe("**\\#featured \\*post\\***");
+
+  expect(result).toBe(String.raw`**\#featured \*post\***`);
 });
 
 test("richTextBlockToMarkdown escapes markdown chars in title", () => {
@@ -38,7 +43,8 @@ test("richTextBlockToMarkdown escapes markdown chars in title", () => {
     { title: "Why user_name matters" },
     {},
   );
-  expect(result).toBe("## Why user\\_name matters");
+
+  expect(result).toBe(String.raw`## Why user\_name matters`);
 });
 
 test("richTextBlockToMarkdown handles undefined richText without throwing", () => {
@@ -52,5 +58,6 @@ test("richTextBlockToMarkdown emits no HTML or JSX tags", () => {
     { eyebrow: "E", title: "T", richText: para("Body.") },
     {},
   );
+
   expect(result).not.toMatch(/<[A-Za-z]/);
 });

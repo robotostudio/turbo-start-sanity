@@ -72,6 +72,7 @@ export const page = defineType({
     },
     prepare: ({ title, slug, media, isPrivate, hasPageBuilder }) => {
       const statusEmoji = isPrivate ? "🔒" : "🌎";
+
       const builderEmoji = hasPageBuilder?.length
         ? `🧱 ${hasPageBuilder.length}`
         : "🏗️";

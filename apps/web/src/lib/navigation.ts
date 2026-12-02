@@ -1,4 +1,5 @@
-import { type DynamicFetchOptions, sanityFetch } from "@workspace/sanity/live";
+import { sanityFetch } from "@workspace/sanity/live";
+import type { DynamicFetchOptions } from "@workspace/sanity/live";
 import {
   queryGlobalSeoSettings,
   queryNavbarData,
@@ -13,11 +14,13 @@ export async function getGlobalSettings({
   stega,
 }: DynamicFetchOptions) {
   "use cache";
+
   const { data } = await sanityFetch({
     query: queryGlobalSeoSettings,
     perspective,
     stega,
   });
+
   return data;
 }
 
@@ -26,6 +29,7 @@ export async function getNavigationData({
   stega,
 }: DynamicFetchOptions) {
   "use cache";
+
   const [navbarData, settingsData] = await Promise.all([
     sanityFetch({ query: queryNavbarData, perspective, stega }),
     getGlobalSettings({ perspective, stega }),

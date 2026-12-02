@@ -9,13 +9,13 @@ import { defineField, defineType } from "sanity";
 /** The three delivery paths a hero background can take. */
 export const HERO_MEDIA_TYPES = ["mux", "mux-mp4", "sanity"] as const;
 
-type HeroVariantValue = {
+interface HeroVariantValue {
   mediaType?: string;
   mux?: { asset?: unknown } | null;
   webm?: unknown;
   hevc?: unknown;
   mobileWebm?: unknown;
-};
+}
 
 /** Whether a variant carries any hand-encoded file, in any of the three slots. */
 const hasFiles = (variant?: HeroVariantValue) =>
@@ -28,6 +28,7 @@ const hasFiles = (variant?: HeroVariantValue) =>
  */
 const selected = (variant?: HeroVariantValue) => {
   const type = variant?.mediaType;
+
   return type === "sanity" || type === "mux-mp4" ? type : "mux";
 };
 
@@ -123,16 +124,21 @@ const videoVariantFields = () => [
  */
 const checkVariant = (value: unknown): true | string => {
   const variant = value as HeroVariantValue | undefined;
+
   if (!variant) {
     return true;
   }
+
   const type = selected(variant);
+
   if (type !== "sanity" && !variant.mux?.asset && hasFiles(variant)) {
     return "Set to Mux, but only uploaded files are here. Upload a Mux video, or switch the source to Sanity.";
   }
+
   if (type === "sanity" && !hasFiles(variant) && variant.mux?.asset) {
     return "Set to Sanity, but only a Mux video is here. Upload the files, or switch the source to Mux.";
   }
+
   return true;
 };
 

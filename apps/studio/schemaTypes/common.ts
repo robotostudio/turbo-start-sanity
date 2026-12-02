@@ -48,6 +48,7 @@ export const documentSlugField = (
     },
     validation: (Rule) => {
       const config = getDocumentTypeConfig(documentType);
+
       return [
         Rule.custom(createSlugErrorValidator(config)),
         Rule.custom(createSlugUniqueValidator()),

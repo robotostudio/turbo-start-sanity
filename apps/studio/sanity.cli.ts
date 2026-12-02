@@ -7,7 +7,9 @@ import { defineCliConfig } from "sanity/cli";
 const logger = new Logger("SanityCLI");
 
 const projectId = process.env.SANITY_STUDIO_PROJECT_ID ?? "";
+
 const dataset = process.env.SANITY_STUDIO_DATASET ?? "production";
+
 // User-application ID used by `sanity deploy`. Generated on the first deploy;
 // set it as SANITY_STUDIO_APP_ID so later deploys target the same app. Replaces
 // the deprecated `studioHost` / *.sanity.studio mechanism.
@@ -19,6 +21,7 @@ if (!projectId) {
     "Missing or invalid SANITY_STUDIO_PROJECT_ID - some features may not work",
   );
 }
+
 if (!dataset) {
   logger.warn(
     "Missing or invalid SANITY_STUDIO_DATASET - some features may not work",

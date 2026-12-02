@@ -4,14 +4,17 @@
  * here to stay DRY and avoid circular dependencies with the dispatcher.
  */
 
-import { type MuxVideoData, muxPlaybackId, muxThumbnailUrl } from "./mux";
+import { muxPlaybackId, muxThumbnailUrl } from "./mux";
+import type { MuxVideoData } from "./mux";
 import {
   absolutizeUrl,
   escapeMarkdown,
   formatUrl,
-  type MarkdownImage,
-  type MarkdownOptions,
-  type PortableTextValue,
+} from "./portable-text-to-markdown";
+import type {
+  MarkdownImage,
+  MarkdownOptions,
+  PortableTextValue,
 } from "./portable-text-to-markdown";
 
 export type { MarkdownImage, MarkdownOptions, PortableTextValue };
@@ -121,14 +124,13 @@ export interface MarkdownBlock {
 }
 
 /** Joins defined, non-empty sections with a blank line between them. */
-export function joinSections(
-  sections: Array<string | null | undefined>,
-): string {
+export function joinSections(sections: (string | null | undefined)[]): string {
   return sections.filter((section) => section?.trim()).join("\n\n");
 }
 
 export function eyebrowToMarkdown(eyebrow?: string | null): string {
-  const text = eyebrow?.trim().replace(/\s+/g, " ");
+  const text = eyebrow?.trim().replaceAll(/\s+/g, " ");
+
   return text ? `**${escapeMarkdown(text)}**` : "";
 }
 
@@ -136,7 +138,8 @@ export function headingToMarkdown(
   title: string | null | undefined,
   level: 2 | 3,
 ): string {
-  const text = title?.trim().replace(/\s+/g, " ");
+  const text = title?.trim().replaceAll(/\s+/g, " ");
+
   return text ? `${"#".repeat(level)} ${escapeMarkdown(text)}` : "";
 }
 
@@ -151,11 +154,14 @@ export function buttonsToMarkdown(
   return buttons
     .map((button) => {
       const text = (button.text ?? "").trim();
-      const href = button.href;
+      const { href } = button;
+
       if (href && href !== "#") {
         const url = formatUrl(absolutizeUrl(href, options.baseUrl));
+
         return `- [${escapeMarkdown(text || href)}](${url})`;
       }
+
       return text ? `- ${escapeMarkdown(text)}` : null;
     })
     .filter(Boolean)
@@ -169,13 +175,16 @@ export function imageToMarkdown(
   const alt = (image?.alt ?? "").trim();
   const caption = (image?.caption ?? "").trim();
   const url = image?.id ? options.resolveImageUrl?.(image) : undefined;
+
   // Mirror portable-text: image when a URL resolves, else caption/alt text.
   if (url) {
     const img = `![${escapeMarkdown(alt)}](${formatUrl(url)})`;
+
     return caption && caption !== alt
       ? `${img}\n\n_${escapeMarkdown(caption)}_`
       : img;
   }
+
   return escapeMarkdown(caption || alt);
 }
 
@@ -192,10 +201,13 @@ export function muxVideoToMarkdown(
     video?.thumbTime,
     STILL_WIDTH,
   );
+
   if (!url) {
     return "";
   }
+
   const label = (alt ?? video?.title ?? "").trim();
+
   return `![${escapeMarkdown(label)}](${formatUrl(url)})`;
 }
 

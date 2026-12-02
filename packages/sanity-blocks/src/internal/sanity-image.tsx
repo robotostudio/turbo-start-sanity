@@ -1,4 +1,5 @@
 "use client";
+
 import { env } from "@workspace/env/client";
 import { cn } from "@workspace/tailwind-config/utils";
 import type { ElementType } from "react";
@@ -6,8 +7,8 @@ import {
   SanityImage as BaseSanityImage,
   buildSrc,
   buildSrcSet,
-  type WrapperProps,
 } from "sanity-image";
+import type { WrapperProps } from "sanity-image";
 
 const SANITY_BASE_URL =
   `https://cdn.sanity.io/images/${env.NEXT_PUBLIC_SANITY_PROJECT_ID}/${env.NEXT_PUBLIC_SANITY_DATASET}/` as const;
@@ -47,7 +48,9 @@ export function svgUrlFromAssetId(id: string | null): string | null {
   if (!id?.endsWith("-svg")) {
     return null;
   }
+
   const filename = `${id.replace(/^image-/, "").replace(/-svg$/, "")}.svg`;
+
   return `${SANITY_BASE_URL}${filename}`;
 }
 
@@ -63,7 +66,9 @@ export function resolveAssetId(
   if (!image?.id || typeof image.id !== "string") {
     return null;
   }
+
   const id = image.id.replace(/^drafts\./, "");
+
   return SANITY_ASSET_ID.test(id) ? id : null;
 }
 
@@ -76,22 +81,29 @@ export function getImageDimensions(
   image: SanityImageData | null | undefined,
 ): { width: number; height: number; aspectRatio: number } | null {
   const id = resolveAssetId(image);
+
   if (!id) {
     return null;
   }
+
   const match = /-(\d+)x(\d+)-/.exec(id);
+
   if (!match) {
     return null;
   }
+
   const width = Number(match[1]);
   const height = Number(match[2]);
+
   if (!(width > 0 && height > 0)) {
     return null;
   }
+
   return { width, height, aspectRatio: width / height };
 }
 
 const HOTSPOT_KEYS = ["x", "y"] as const;
+
 const CROP_KEYS = ["top", "bottom", "left", "right"] as const;
 
 // A half-filled hotspot/crop reaches `sanity-image` as NaN and yields a broken
@@ -103,12 +115,15 @@ function isFiniteAll(
   if (!value || typeof value !== "object") {
     return false;
   }
+
   const record = value as Record<string, unknown>;
+
   return keys.every((key) => Number.isFinite(record[key]));
 }
 
 export function SanityImage({ image, ...props }: SanityImageProps) {
   const id = resolveAssetId(image);
+
   if (!(id && image)) {
     return null;
   }
@@ -119,6 +134,7 @@ export function SanityImage({ image, ...props }: SanityImageProps) {
   // `object-contain` keeps the logo from being cropped by the global
   // `img{object-fit:cover}`.
   const svgUrl = svgUrlFromAssetId(id);
+
   if (svgUrl) {
     return (
       // biome-ignore lint/performance/noImgElement: intentional plain <img> to serve the original SVG untouched by the CDN transform pipeline.
@@ -187,6 +203,7 @@ function NoScriptFallback({
     ...(hotspot && { hotspot }),
     ...(crop && { crop }),
   };
+
   return (
     <noscript>
       {/* biome-ignore lint/performance/noImgElement: no-JS fallback; next/image needs JS. */}

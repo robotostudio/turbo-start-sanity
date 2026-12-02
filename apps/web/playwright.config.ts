@@ -10,8 +10,13 @@ dotenv.config({
 
 function resolveBaseURL(): string {
   const deployedURL = process.env.NEXT_PUBLIC_VERCEL_PROJECT_PRODUCTION_URL;
-  if (!process.env.CI || !deployedURL) return "http://localhost:3000";
-  if (deployedURL.startsWith("http")) return deployedURL;
+
+  if (!process.env.CI || !deployedURL) {
+    return "http://localhost:3000";
+  }
+  if (deployedURL.startsWith("http")) {
+    return deployedURL;
+  }
   return `https://${deployedURL}`;
 }
 

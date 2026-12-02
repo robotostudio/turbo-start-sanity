@@ -3,9 +3,8 @@ import {
   headingToMarkdown,
   imageToMarkdown,
   joinSections,
-  type MarkdownBlock,
-  type MarkdownOptions,
 } from "../internal/markdown";
+import type { MarkdownBlock, MarkdownOptions } from "../internal/markdown";
 import { escapeMarkdown } from "../internal/portable-text-to-markdown";
 
 export function heroSplitToMarkdown(

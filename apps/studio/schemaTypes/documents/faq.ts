@@ -32,7 +32,7 @@ export const faq = defineType({
       richText: "richText",
     },
     prepare: ({ title, richText }) => {
-      const subtitle = `${parseRichTextToString(richText, 20)}`;
+      const subtitle = parseRichTextToString(richText, 20);
 
       return {
         title: `❓ ${title || "Untitled Question"}`,

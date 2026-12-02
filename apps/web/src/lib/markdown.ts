@@ -1,16 +1,18 @@
 import { env } from "@workspace/env/client";
 import {
   imageToMarkdown,
-  type MarkdownBlock,
   pageBuilderToMarkdown,
 } from "@workspace/sanity-blocks/internal/page-builder-to-markdown";
+import type { MarkdownBlock } from "@workspace/sanity-blocks/internal/page-builder-to-markdown";
 import {
   absolutizeUrl,
   escapeMarkdown,
-  type MarkdownImage,
-  type MarkdownOptions,
-  type PortableTextValue,
   portableTextToMarkdown,
+} from "@workspace/sanity-blocks/internal/portable-text-to-markdown";
+import type {
+  MarkdownImage,
+  MarkdownOptions,
+  PortableTextValue,
 } from "@workspace/sanity-blocks/internal/portable-text-to-markdown";
 import { urlFor } from "@workspace/sanity/client";
 import type {
@@ -28,6 +30,7 @@ export const resolveImageUrl: NonNullable<
   if (!image?.id) {
     return null;
   }
+
   try {
     // The image-url builder accepts an asset reference id (e.g. `image-…`).
     return urlFor(image.id).width(1600).url();
@@ -53,19 +56,17 @@ export type MarkdownBlogListItem = Partial<
 >;
 
 function pageBuilderMarkdown(doc: MarkdownDocument): string {
-  return pageBuilderToMarkdown(
-    doc.pageBuilder as MarkdownBlock[] | null | undefined,
-    markdownOptions,
-  );
+  return pageBuilderToMarkdown(doc.pageBuilder, markdownOptions);
 }
 
 function richTextMarkdown(richText: MarkdownDocument["richText"]): string {
-  return portableTextToMarkdown(richText as PortableTextValue, markdownOptions);
+  return portableTextToMarkdown(richText, markdownOptions);
 }
 
 function documentHeader(doc: MarkdownDocument): string {
   const title = doc.title?.trim();
   const description = doc.description?.trim();
+
   return [
     title ? `# ${escapeMarkdown(title)}` : "",
     description ? escapeMarkdown(description) : "",
@@ -76,6 +77,7 @@ function documentHeader(doc: MarkdownDocument): string {
 
 function withTrailingNewline(sections: string[]): string {
   const body = sections.filter((section) => section.trim()).join("\n\n");
+
   return body ? `${body}\n` : "";
 }
 
@@ -84,10 +86,7 @@ export function pageToMarkdown(doc: MarkdownDocument): string {
 }
 
 export function blogPostToMarkdown(doc: MarkdownDocument): string {
-  const cover = imageToMarkdown(
-    doc.image as MarkdownImage | null,
-    markdownOptions,
-  );
+  const cover = imageToMarkdown(doc.image, markdownOptions);
 
   return withTrailingNewline([
     documentHeader(doc),
@@ -105,6 +104,7 @@ export function blogIndexToMarkdown(
     .map((post) => {
       const title = post.title?.trim();
       const slug = post.slug?.trim();
+
       return title && slug
         ? `- [${escapeMarkdown(title)}](${absolutizeUrl(slug, BASE_URL)})`
         : null;

@@ -8,34 +8,33 @@ import {
 } from "@workspace/sanity-blocks/internal/icons";
 import { normalizedLogoHeight } from "@workspace/sanity-blocks/internal/logo-height";
 import { SanityImage } from "@workspace/sanity-blocks/internal/sanity-image";
-import {
-  type DynamicFetchOptions,
-  getDynamicFetchOptions,
-  sanityFetch,
-} from "@workspace/sanity/live";
+import { getDynamicFetchOptions, sanityFetch } from "@workspace/sanity/live";
+import type { DynamicFetchOptions } from "@workspace/sanity/live";
 import { queryFooterData } from "@workspace/sanity/query";
 import type {
   QueryFooterDataResult,
   QueryGlobalSeoSettingsResult,
 } from "@workspace/sanity/types";
 import Link from "next/link";
-import { type CSSProperties, Fragment } from "react";
+import { Fragment } from "react";
+import type { CSSProperties } from "react";
 
 import { FooterThemeToggle } from "@/components/footer-theme-toggle";
 import { Logo } from "@/components/logo";
 import { getGlobalSettings } from "@/lib/navigation";
 
-type SocialLinksProps = {
+interface SocialLinksProps {
   data: NonNullable<QueryGlobalSeoSettingsResult>["socialLinks"];
-};
+}
 
-type FooterProps = {
+interface FooterProps {
   data: NonNullable<QueryFooterDataResult>;
   settingsData: NonNullable<QueryGlobalSeoSettingsResult>;
-};
+}
 
 export async function DynamicFooter() {
   const { perspective, stega } = await getDynamicFetchOptions();
+
   return <CachedFooter perspective={perspective} stega={stega} />;
 }
 
@@ -44,6 +43,7 @@ export async function CachedFooter({
   stega,
 }: DynamicFetchOptions) {
   "use cache";
+
   const [response, settingsData] = await Promise.all([
     sanityFetch({ query: queryFooterData, perspective, stega }),
     getGlobalSettings({ perspective, stega }),
@@ -52,6 +52,7 @@ export async function CachedFooter({
   if (!(response?.data && settingsData)) {
     return null;
   }
+
   return <Footer data={response.data} settingsData={settingsData} />;
 }
 
@@ -299,6 +300,7 @@ function Footer({ data, settingsData }: Readonly<FooterProps>) {
                       min: 11,
                       max: 18,
                     });
+
                     const creditContent = (
                       <span className="flex items-center gap-1 whitespace-nowrap">
                         {item.label}

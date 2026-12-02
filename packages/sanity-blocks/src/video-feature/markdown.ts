@@ -2,10 +2,9 @@ import {
   eyebrowToMarkdown,
   headingToMarkdown,
   joinSections,
-  type MarkdownBlock,
-  type MarkdownOptions,
   muxVideoToMarkdown,
 } from "../internal/markdown";
+import type { MarkdownBlock, MarkdownOptions } from "../internal/markdown";
 import {
   escapeMarkdown,
   portableTextToMarkdown,
@@ -20,6 +19,7 @@ export function videoFeatureToMarkdown(
     block.video?.asset,
     block.caption || block.title,
   );
+
   const caption = block.caption?.trim();
 
   return joinSections([

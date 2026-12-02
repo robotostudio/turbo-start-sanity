@@ -1,4 +1,5 @@
-import { type BlockAssets, blockFixtures } from "./fixtures/blocks";
+import { blockFixtures } from "./fixtures/blocks";
+import type { BlockAssets } from "./fixtures/blocks";
 import {
   client,
   expect,
@@ -34,9 +35,10 @@ const presentationUrl = `${STUDIO_URL}/presentation/page/${pageDoc.id}?preview=$
 
 /** `videoFeature` → `video-feature`, matching the insert menu's `previewImageUrl`. */
 const kebab = (name: string) =>
-  name.replace(/([a-z])([A-Z])/g, "$1-$2").toLowerCase();
+  name.replaceAll(/([a-z])([A-Z])/g, "$1-$2").toLowerCase();
 
 let assets: BlockAssets = { imageId: null, muxAssetId: null };
+
 let markdown = "";
 
 test.describe.configure({ mode: "serial" });
@@ -68,12 +70,14 @@ test("the fixture list covers every registered block", async () => {
   // The committed schema is the registry, in real `_type` names — no
   // kebab-case guessing, and it fails when someone skips `studio extract`.
   const { readFile } = await import("node:fs/promises");
+
   const schema = JSON.parse(
     await readFile(
       new URL("../../../../apps/studio/schema.json", import.meta.url),
       "utf8",
     ),
   ) as { name: string; value: { of: { of: { rest: { name: string } }[] } } }[];
+
   const registered = schema
     .find((type) => type.name === "pageBuilder")
     ?.value.of.of.map((member) => member.rest.name)
@@ -87,6 +91,7 @@ test("the fixture list covers every registered block", async () => {
 test("the insert menu offers every block", async ({ page: studio }) => {
   await studio.goto(presentationUrl);
   const pageBuilder = studio.getByTestId("field-pageBuilder");
+
   await expect(pageBuilder).toBeVisible({ timeout: 90_000 });
 
   // Multi-type arrays label the button "Add item...".
@@ -95,6 +100,7 @@ test("the insert menu offers every block", async ({ page: studio }) => {
   // Scoped to the open menu: unscoped, a page-builder array row with the same
   // title satisfies this without the block being in the insert menu at all.
   const menu = studio.getByRole("menu");
+
   for (const fixture of blockFixtures) {
     await expect(
       menu
@@ -114,6 +120,7 @@ for (const fixture of blockFixtures) {
     const thumbnail = await request.get(
       `${STUDIO_URL}/static/thumbnails/preview-${kebab(fixture.type)}.png`,
     );
+
     expect(
       thumbnail.status(),
       `no insert-menu thumbnail for ${fixture.type}`,
@@ -128,6 +135,7 @@ for (const fixture of blockFixtures) {
       Boolean(fixture.requiresImage) && !assets.imageId,
       "dataset holds no image asset",
     );
+
     // The schema marks the video required, so without one the fixture is not a
     // publishable document and a green test would be meaningless.
     test.skip(
@@ -167,6 +175,7 @@ test("videoFeature renders the facade, not the player", async ({
 
   await studio.goto(presentationUrl);
   const preview = studio.frameLocator("iframe");
+
   // Never pressed: Mux bills delivery, and the player chunk only loads on play.
   await expect(
     preview.getByRole("button", { name: "Play video" }).first(),
@@ -185,9 +194,10 @@ test.describe("markdown", () => {
       draftId: `drafts.${pageDoc.id}`,
       publishedId: pageDoc.id,
     });
+
     await expect
       .poll(
-        soft(() => client.getDocument(pageDoc.id)),
+        soft(async () => client.getDocument(pageDoc.id)),
         {
           timeout: SYNC_TIMEOUT,
         },
@@ -196,6 +206,7 @@ test.describe("markdown", () => {
     await expect
       .poll(status(request, `${pageDoc.slug}.md`), { timeout: SYNC_TIMEOUT })
       .toBe(200);
+
     markdown = await (await request.get(`${pageDoc.slug}.md`)).text();
   });
 
@@ -205,10 +216,12 @@ test.describe("markdown", () => {
         Boolean(fixture.requiresImage) && !assets.imageId,
         "dataset holds no image asset",
       );
+
       test.skip(
         Boolean(fixture.requiresMux) && !assets.muxAssetId,
         "dataset holds no usable Mux asset",
       );
+
       // A block with no `blockToMarkdown` case returns "" and vanishes.
       expect(
         markdown,
@@ -243,6 +256,7 @@ test("insert a block from the Studio menu and watch the preview render it", asyn
     slug: `/${prefix}ui-insert`,
     title: `E2E ui insert ${runId}`,
   };
+
   const blockHeading = `E2E inserted cta ${runId}`;
 
   await client.createOrReplace({
@@ -257,6 +271,7 @@ test("insert a block from the Studio menu and watch the preview render it", asyn
     `${STUDIO_URL}/presentation/page/${uiPage.id}?preview=${uiPage.slug}`,
   );
   const preview = studio.frameLocator("iframe");
+
   await expect(
     preview.getByRole("heading", { level: 1, name: uiPage.title }),
   ).toBeVisible({ timeout: 90_000 });
@@ -274,6 +289,7 @@ test("insert a block from the Studio menu and watch the preview render it", asyn
   const siteOrigin = new URL(baseURL ?? "http://localhost:3000").origin;
   studio.on("request", (request) => {
     const url = new URL(request.url());
+
     if (url.origin === siteOrigin && url.searchParams.has("_rsc")) {
       rsc.push(url.pathname);
     }
@@ -292,6 +308,7 @@ test("insert a block from the Studio menu and watch the preview render it", asyn
     .poll(
       soft(async () => {
         const doc = await client.getDocument(`drafts.${uiPage.id}`);
+
         return (
           (doc?.pageBuilder as { _key: string }[] | undefined)?.length ?? 0
         );
@@ -299,9 +316,12 @@ test("insert a block from the Studio menu and watch the preview render it", asyn
       { timeout: SYNC_TIMEOUT },
     )
     .toBe(1);
+
   const draft = await client.getDocument(`drafts.${uiPage.id}`);
   const inserted = (draft?.pageBuilder ?? []) as { _key: string }[];
+
   expect(inserted, "the insert menu did not add a block").toHaveLength(1);
+
   const blockKey = inserted[0]?._key ?? "";
 
   await fillStable(

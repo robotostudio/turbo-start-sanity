@@ -1,13 +1,13 @@
 import { Logger } from "@workspace/logger";
 import {
   DRAFTS_WITHOUT_SESSION,
-  type DynamicFetchOptions,
   getDynamicFetchOptions,
   resolvePageFetchOptions,
   sanityFetch,
   sanityFetchMetadata,
   sanityFetchStaticParams,
 } from "@workspace/sanity/live";
+import type { DynamicFetchOptions } from "@workspace/sanity/live";
 import { querySlugPageData, querySlugPagePaths } from "@workspace/sanity/query";
 import type { Metadata } from "next";
 import { draftMode } from "next/headers";
@@ -28,7 +28,9 @@ export const ensureStatic = "navigation";
 
 const logger = new Logger("PageSlug");
 
-type SlugParams = { slug: string[] };
+interface SlugParams {
+  slug: string[];
+}
 
 export async function generateStaticParams() {
   try {
@@ -41,16 +43,20 @@ export async function generateStaticParams() {
     }
 
     const paths: SlugParams[] = [];
+
     for (const slug of slugs) {
       if (!slug) {
         continue;
       }
+
       const parts = slug.split("/").filter(Boolean);
       paths.push({ slug: parts });
     }
+
     return paths;
   } catch (error) {
     logger.error("Error fetching slug paths", error);
+
     return [{ slug: [PLACEHOLDER_SLUG] }];
   }
 }
@@ -64,7 +70,9 @@ export async function generateMetadata({
     params,
     getDynamicFetchOptions(),
   ]);
+
   const slugString = `/${slug.join("/")}`;
+
   const { data: pageData } = await sanityFetchMetadata({
     query: querySlugPageData,
     params: { slug: slugString },
@@ -91,9 +99,11 @@ export default async function SlugPage({
   // Suspense.
   const { slug } = await params;
   const pageData = await getPublishedSlugPage(slug);
+
   if (!pageData) {
     notFound();
   }
+
   return <SlugPageContent pageData={pageData} slug={slug} />;
 }
 
@@ -101,12 +111,14 @@ export default async function SlugPage({
 async function getPublishedSlugPage(slug: string[]) {
   "use cache";
   const slugString = `/${slug.join("/")}`;
+
   const { data: pageData } = await sanityFetch({
     query: querySlugPageData,
     params: { slug: slugString },
     perspective: "published",
     stega: false,
   });
+
   return pageData;
 }
 
@@ -121,10 +133,13 @@ async function SlugPageInner({
     params,
     resolvePageFetchOptions(),
   ]);
+
   const pageData = await getDraftSlugPage({ slug, perspective, stega });
+
   if (!pageData) {
     notFound();
   }
+
   return <SlugPageContent pageData={pageData} slug={slug} />;
 }
 
@@ -135,12 +150,14 @@ async function getDraftSlugPage({
 }: SlugParams & DynamicFetchOptions) {
   "use cache";
   const slugString = `/${slug.join("/")}`;
+
   const { data: pageData } = await sanityFetch({
     query: querySlugPageData,
     params: { slug: slugString },
     perspective,
     stega,
   });
+
   return pageData;
 }
 

@@ -6,11 +6,13 @@ import {
 } from "@sanity/blueprints";
 
 const projectId = process.env.SANITY_STUDIO_PROJECT_ID;
+
 if (!projectId) {
   throw new Error(
     "SANITY_STUDIO_PROJECT_ID must be set to deploy the blueprint",
   );
 }
+
 const dataset = process.env.SANITY_STUDIO_DATASET ?? "production";
 
 const LOCAL_HOSTS = new Set(["localhost", "127.0.0.1", "[::1]", "0.0.0.0"]);
@@ -20,6 +22,7 @@ const LOCAL_HOSTS = new Set(["localhost", "127.0.0.1", "[::1]", "0.0.0.0"]);
 // may use a local web app; every other command, deploy in any spelling
 // included, needs the URL the deployed Function will call.
 const [command, subcommand] = process.argv.slice(2);
+
 const isLocalRun =
   (command === "functions" && ["test", "dev"].includes(subcommand ?? "")) ||
   command === "functions:test" ||
@@ -29,13 +32,17 @@ const isLocalRun =
 // read on this machine, never by Sanity's runtime.
 function siteUrl(): string {
   const value = process.env.NEXT_PUBLIC_SITE_URL;
+
   if (!value) {
     throw new Error("NEXT_PUBLIC_SITE_URL must be set in apps/studio/.env");
   }
+
   const url = URL.parse(value);
+
   if (!(url?.protocol === "https:" || url?.protocol === "http:")) {
     throw new Error("NEXT_PUBLIC_SITE_URL must be an http(s) URL");
   }
+
   if (
     !isLocalRun &&
     (url.protocol !== "https:" || LOCAL_HOSTS.has(url.hostname))
@@ -44,6 +51,7 @@ function siteUrl(): string {
       "NEXT_PUBLIC_SITE_URL must be the deployed https web URL; localhost works only for `functions test` and `functions dev`",
     );
   }
+
   // The web app has no basePath, so a path here would make the Function POST
   // to <path>/api and 404. The origin also drops a bare trailing slash.
   if (url.pathname !== "/") {
@@ -51,6 +59,7 @@ function siteUrl(): string {
       "NEXT_PUBLIC_SITE_URL must be the site root, with no path: the web app has no basePath",
     );
   }
+
   return url.origin;
 }
 

@@ -16,29 +16,39 @@ export const handler = documentEventHandler(async ({ context, event }) => {
 
   if (!(slug && beforeSlug)) {
     logger.info("No slug or beforeSlug provided");
+
     return;
   }
+
   if (slug === beforeSlug) {
     logger.info("Slug did not change");
+
     return;
   }
+
   const existingRedirect = await client.fetch(
     `*[_type == "redirect" && source.current == $beforeSlug][0]`,
     { beforeSlug },
   );
+
   if (existingRedirect) {
     logger.info(`Redirect already exists for source ${beforeSlug}`);
+
     return;
   }
+
   // A reverse redirect would bounce the two slugs forever.
   const loopRedirect = await client.fetch(
     `*[_type == "redirect" && source.current == $slug && destination.current == $beforeSlug][0]`,
     { slug, beforeSlug },
   );
+
   if (loopRedirect) {
     logger.warn("Redirect loop detected");
+
     return;
   }
+
   // Repoint redirects that land on the old slug, so /a -> /b followed by a
   // rename of /b to /c leaves /a -> /c, not a two-hop chain. The loop check
   // above already returned if one of them starts at the new slug.
@@ -46,6 +56,7 @@ export const handler = documentEventHandler(async ({ context, event }) => {
     `*[_type == "redirect" && status == "active" && destination.current == $beforeSlug]._id`,
     { beforeSlug },
   );
+
   const redirect = {
     _type: "redirect",
     status: "active",

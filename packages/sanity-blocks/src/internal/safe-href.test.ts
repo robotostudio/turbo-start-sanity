@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { internalPathOnly, isSafeHref, sanitizeHref } from "./safe-href";
 
-describe("isSafeHref", () => {
+describe(isSafeHref, () => {
   it.each([
     "https://example.com",
     "http://example.com/path?q=1#frag",
@@ -28,7 +28,7 @@ describe("isSafeHref", () => {
   });
 });
 
-describe("sanitizeHref", () => {
+describe(sanitizeHref, () => {
   it("returns undefined for empty, null and undefined", () => {
     expect(sanitizeHref(undefined)).toBeUndefined();
     expect(sanitizeHref(null)).toBeUndefined();
@@ -51,7 +51,7 @@ describe("sanitizeHref", () => {
 
 const BASE = "http://localhost:3000/api/disable-draft";
 
-describe("internalPathOnly", () => {
+describe(internalPathOnly, () => {
   it.each([
     "/blog/hello",
     "/",
@@ -69,7 +69,7 @@ describe("internalPathOnly", () => {
   it.each([
     "https://evil.com",
     "//evil.com",
-    "/\\evil.com",
+    String.raw`/\evil.com`,
     "/\t/evil.com",
     "/\n/evil.com",
     "/\r/evil.com",

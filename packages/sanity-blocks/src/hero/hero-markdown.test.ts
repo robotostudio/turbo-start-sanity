@@ -1,3 +1,5 @@
+import { expect, test } from "vitest";
+
 import { heroToMarkdown } from "./markdown";
 
 const para = (text: string) => [
@@ -17,17 +19,20 @@ test("heroToMarkdown renders badge, title, and richText", () => {
     { badge: "v2", title: "Welcome", richText: para("Hello!") },
     {},
   );
+
   expect(result).toBe("**v2**\n\n## Welcome\n\nHello!");
 });
 
 test("heroToMarkdown escapes markdown chars in badge", () => {
   const result = heroToMarkdown({ badge: "#1 _top_" }, {});
-  expect(result).toBe("**\\#1 \\_top\\_**");
+
+  expect(result).toBe(String.raw`**\#1 \_top\_**`);
 });
 
 test("heroToMarkdown escapes markdown chars in title", () => {
   const result = heroToMarkdown({ title: "[New] Release" }, {});
-  expect(result).toBe("## \\[New\\] Release");
+
+  expect(result).toBe(String.raw`## \[New\] Release`);
 });
 
 test("heroToMarkdown renders the video poster markup when resolver is provided", () => {
@@ -38,6 +43,7 @@ test("heroToMarkdown renders the video poster markup when resolver is provided",
     },
     { resolveImageUrl: (img) => `https://cdn.example.com/${img.id}.webp` },
   );
+
   expect(result).toContain("![Hero image](https://cdn.example.com/img1.webp)");
 });
 
@@ -49,6 +55,7 @@ test("heroToMarkdown falls back to the dark poster when light is absent", () => 
     },
     { resolveImageUrl: (img) => `https://cdn.example.com/${img.id}.webp` },
   );
+
   expect(result).toContain(
     "![Dark poster](https://cdn.example.com/dark1.webp)",
   );
@@ -62,12 +69,14 @@ test("heroToMarkdown falls back to alt text when no resolver is provided", () =>
     },
     {},
   );
+
   expect(result).toContain("Fallback text");
   expect(result).not.toContain("![");
 });
 
 test("heroToMarkdown omits the image section entirely when there is no poster", () => {
   const result = heroToMarkdown({ title: "No image" }, {});
+
   expect(result).toBe("## No image");
   expect(result).not.toContain("![");
 });
@@ -82,6 +91,7 @@ test("heroToMarkdown renders a hash-href button as plain text", () => {
     },
     {},
   );
+
   expect(result).toContain("- [Go](/go)");
   expect(result).toContain("- Noop");
   expect(result).not.toContain("(#)");
@@ -92,6 +102,7 @@ test("heroToMarkdown does not emit HTML or JSX tags", () => {
     { badge: "B", title: "T", richText: para("Body.") },
     {},
   );
+
   expect(result).not.toMatch(/<[A-Za-z]/);
 });
 
@@ -110,6 +121,7 @@ test("heroToMarkdown falls back to the dark mux still when light errored", () =>
     },
     {},
   );
+
   expect(result).toContain("https://image.mux.com/works/thumbnail.webp");
   expect(result).not.toContain("broken");
 });

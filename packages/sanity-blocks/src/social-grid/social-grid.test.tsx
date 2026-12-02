@@ -1,7 +1,8 @@
 import { SocialGrid } from "@workspace/sanity-blocks/social-grid/index";
 import { renderToStaticMarkup } from "react-dom/server";
+import { expect, test } from "vitest";
 
-test("SocialGrid renders the header and social cards", () => {
+test("socialGrid renders the header and social cards", () => {
   const html = renderToStaticMarkup(
     <SocialGrid
       eyebrow="Socials"
@@ -35,7 +36,7 @@ test("SocialGrid renders the header and social cards", () => {
   expect(html).toContain("bg-accent-green");
 });
 
-test("SocialGrid renders a card without a link", () => {
+test("socialGrid renders a card without a link", () => {
   const html = renderToStaticMarkup(
     <SocialGrid
       socials={[{ _key: "s1", platform: "youtube", label: "YouTube" }]}
@@ -47,7 +48,7 @@ test("SocialGrid renders a card without a link", () => {
   expect(html).not.toContain("<a ");
 });
 
-test("SocialGrid renders nothing when there are no socials", () => {
+test("socialGrid renders nothing when there are no socials", () => {
   const html = renderToStaticMarkup(<SocialGrid title="Join our community" />);
 
   expect(html).toBe("");

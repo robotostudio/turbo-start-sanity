@@ -8,10 +8,12 @@ import { useTheme } from "next-themes";
 import { lazy, use, useState } from "react";
 import { browser } from "react-dom";
 
-import { type MuxVideoData, muxMp4Url, muxPlaybackId } from "../internal/mux";
+import { muxMp4Url, muxPlaybackId } from "../internal/mux";
+import type { MuxVideoData } from "../internal/mux";
 import { isMuxPath, mediaTypeOf } from "./media-type";
 
 export type { HeroMediaType } from "./media-type";
+
 export { isMuxPath, mediaTypeOf } from "./media-type";
 
 /**
@@ -22,7 +24,7 @@ export { isMuxPath, mediaTypeOf } from "./media-type";
  * It also means a hero set to `sanity` never pays for the player — which is
  * what makes the two delivery paths comparable on the same site.
  */
-const MuxVideo = lazy(() => import("@mux/mux-video-react"));
+const MuxVideo = lazy(async () => import("@mux/mux-video-react"));
 
 export interface HeroVideoVariant {
   /** Which path renders. Absent on anything authored before the toggle. */
@@ -64,6 +66,7 @@ function sourceKeyOf(variant?: HeroVideoVariant | null): string | null {
   if (isMuxPath(mediaTypeOf(variant))) {
     return muxPlaybackId(variant?.mux);
   }
+
   return (
     stegaClean(variant?.webm ?? variant?.hevc ?? variant?.mobileWebm) ?? null
   );
@@ -72,7 +75,10 @@ function sourceKeyOf(variant?: HeroVideoVariant | null): string | null {
 /** The resolutions every path picks between. */
 export type DeliveryRung = "1080p" | "720p" | "480p";
 
-type Connection = { effectiveType?: string; saveData?: boolean };
+interface Connection {
+  effectiveType?: string;
+  saveData?: boolean;
+}
 
 /**
  * The rendition for this screen and connection.
@@ -88,6 +94,7 @@ export function rungFor(width: number, connection?: Connection): DeliveryRung {
   ) {
     return "480p";
   }
+
   return width >= 1280 ? "1080p" : "720p";
 }
 
@@ -99,6 +106,7 @@ export function rungFor(width: number, connection?: Connection): DeliveryRung {
  */
 function deliveryRung(): DeliveryRung {
   const { connection } = navigator as Navigator & { connection?: Connection };
+
   return rungFor(window.innerWidth, connection);
 }
 
@@ -112,6 +120,7 @@ function pickSources(variant: HeroVideoVariant | null, rung: DeliveryRung) {
   // smaller one — including a wide screen on a metered connection.
   const webm =
     rung === "1080p" ? variant?.webm : (variant?.mobileWebm ?? variant?.webm);
+
   return {
     hevc: stegaClean(variant?.hevc) ?? undefined,
     webm: stegaClean(webm) ?? undefined,
@@ -128,6 +137,7 @@ type BackgroundProps = Readonly<{
 function MuxBackground({ className, onReady, variant }: BackgroundProps) {
   const rung = deliveryRung();
   const playbackId = muxPlaybackId(variant.mux);
+
   if (!playbackId) {
     return null;
   }
@@ -184,6 +194,7 @@ function MuxMp4Background({ className, onReady, variant }: BackgroundProps) {
   const rung = deliveryRung();
   const playbackId = muxPlaybackId(variant.mux);
   const src = muxMp4Url(playbackId, rung);
+
   if (!src) {
     return null;
   }
@@ -211,6 +222,7 @@ function MuxMp4Background({ className, onReady, variant }: BackgroundProps) {
 function FileBackground({ className, onReady, variant }: BackgroundProps) {
   const rung = deliveryRung();
   const sources = pickSources(variant, rung);
+
   if (!(sources.webm || sources.hevc)) {
     return null;
   }
@@ -262,9 +274,11 @@ export function HeroVideo({
 }: Readonly<{ className?: string; video?: HeroVideoData | null }>) {
   use(browser());
   const { resolvedTheme } = useTheme();
+
   const prefersReducedMotion = useMediaQuery(
     "(prefers-reduced-motion: reduce)",
   );
+
   // The clip that decoded a frame, not a boolean: a theme toggle mounts a
   // fresh element, so readiness expires with the source it was earned for.
   const [readyKey, setReadyKey] = useState<string | null>(null);
@@ -274,6 +288,7 @@ export function HeroVideo({
     resolvedTheme === "dark" && hasSource(video?.dark)
       ? video?.dark
       : video?.light;
+
   const sourceKey = sourceKeyOf(variant);
 
   if (prefersReducedMotion || !(variant && hasSource(variant))) {
@@ -285,15 +300,19 @@ export function HeroVideo({
     readyKey === sourceKey ? "opacity-100" : "opacity-0",
     className,
   );
+
   const onReady = () => setReadyKey(sourceKey);
   const props = { className: shared, onReady, variant };
 
   switch (mediaTypeOf(variant)) {
-    case "mux":
+    case "mux": {
       return <MuxBackground {...props} />;
-    case "mux-mp4":
+    }
+    case "mux-mp4": {
       return <MuxMp4Background {...props} />;
-    default:
+    }
+    default: {
       return <FileBackground {...props} />;
+    }
   }
 }

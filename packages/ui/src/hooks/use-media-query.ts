@@ -25,32 +25,40 @@ function getMediaQueryList(query: string): MediaQueryListLike | null {
   if (!canMatchMedia()) {
     return null;
   }
+
   let media = mediaQueryCache.get(query);
+
   if (!media) {
     media = globalThis.matchMedia(query);
     mediaQueryCache.set(query, media);
   }
+
   return media;
 }
 
 // undefined on the server and during the first hydration render, so the tree
 // matches the server output before the client-only matchMedia read kicks in.
-const getServerSnapshot = () => undefined;
+const getServerSnapshot = (): undefined => {};
 
 export function useMediaQuery(query: string) {
   const subscribe = useCallback(
     (onStoreChange: () => void) => {
       const media = getMediaQueryList(query);
+
       if (!media) {
         return () => {
           // nothing to unsubscribe from on the server
         };
       }
+
       if (media.addEventListener) {
         media.addEventListener("change", onStoreChange);
+
         return () => media.removeEventListener("change", onStoreChange);
       }
+
       media.addListener?.(onStoreChange);
+
       return () => media.removeListener?.(onStoreChange);
     },
     [query],

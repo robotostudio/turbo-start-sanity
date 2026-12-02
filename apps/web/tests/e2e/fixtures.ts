@@ -2,12 +2,13 @@ import { test as base } from "@playwright/test";
 import { createClient } from "@sanity/client";
 import { DEFAULT_SANITY_API_VERSION } from "@workspace/env/constants";
 
-type SlugPages = {
+interface SlugPages {
   pages: string[];
   blogs: string[];
-};
+}
 
 const projectId = process.env.NEXT_PUBLIC_SANITY_PROJECT_ID;
+
 const dataset = process.env.NEXT_PUBLIC_SANITY_DATASET;
 
 if (!projectId || !dataset) {

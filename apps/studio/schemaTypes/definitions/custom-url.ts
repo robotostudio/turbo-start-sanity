@@ -41,15 +41,19 @@ export const customUrl = defineType({
       validation: (Rule) => [
         Rule.custom((value, { parent }) => {
           const type = (parent as { type?: string })?.type;
+
           if (type === "external") {
             if (!value) {
               return "URL can't be empty";
             }
+
             const isValid = isValidUrl(value);
+
             if (!isValid) {
               return "Enter a http, https, mailto or tel address, or a relative path like /about";
             }
           }
+
           return true;
         }),
       ],
@@ -74,9 +78,11 @@ export const customUrl = defineType({
       validation: (rule) => [
         rule.custom((value, { parent }) => {
           const type = (parent as { type?: string })?.type;
+
           if (type === "internal" && !value?._ref) {
             return "internal can't be empty";
           }
+
           return true;
         }),
       ],
@@ -92,6 +98,7 @@ export const customUrl = defineType({
     prepare({ externalUrl, urlType, internalUrl, openInNewTab }) {
       const url = urlType === "external" ? externalUrl : `${internalUrl}`;
       const newTabIndicator = openInNewTab ? " ↗" : "";
+
       return {
         title: `${urlType === "external" ? "External" : "Internal"} Link`,
         subtitle: `${url}${newTabIndicator}`,

@@ -1,7 +1,8 @@
 import { FaqAccordion } from "@workspace/sanity-blocks/faq-accordion/index";
 import { renderToStaticMarkup } from "react-dom/server";
+import { expect, test } from "vitest";
 
-test("FaqAccordion renders questions and optional link", () => {
+test("faqAccordion renders questions and optional link", () => {
   const html = renderToStaticMarkup(
     <FaqAccordion
       title="FAQs"
@@ -29,7 +30,7 @@ test("FaqAccordion renders questions and optional link", () => {
   expect(html).toMatch(/All questions/);
 });
 
-test("FaqAccordion renders subtitle and faq trigger titles", () => {
+test("faqAccordion renders subtitle and faq trigger titles", () => {
   const html = renderToStaticMarkup(
     <FaqAccordion
       subtitle="Helpful answers"
@@ -62,7 +63,7 @@ test("FaqAccordion renders subtitle and faq trigger titles", () => {
   expect(html).toMatch(/Where do the answers render\?/);
 });
 
-test("FaqAccordion defaults to the first category", () => {
+test("faqAccordion defaults to the first category", () => {
   const html = renderToStaticMarkup(
     <FaqAccordion
       title="FAQs"
@@ -84,9 +85,11 @@ test("FaqAccordion defaults to the first category", () => {
   // Both category tabs are listed.
   expect(html).toMatch(/First Category/);
   expect(html).toMatch(/Second Category/);
+
   // Every category is also rendered into the inert measurement layer (it
   // reserves the tallest category's height), so assert the visible list only.
   const visible = html.split('inert=""')[0];
+
   expect(visible).toMatch(/First question/);
   expect(visible).not.toMatch(/Second question/);
   // The first category tab is marked active, the second inactive.
@@ -94,13 +97,13 @@ test("FaqAccordion defaults to the first category", () => {
   expect(html).toMatch(/aria-pressed="false"/);
 });
 
-test("FaqAccordion renders with no categories", () => {
+test("faqAccordion renders with no categories", () => {
   const html = renderToStaticMarkup(<FaqAccordion title="No items yet" />);
 
   expect(html).toMatch(/No items yet/);
 });
 
-test("FaqAccordion ends with an ask-your-own-question row", () => {
+test("faqAccordion ends with an ask-your-own-question row", () => {
   const html = renderToStaticMarkup(
     <FaqAccordion
       categories={[

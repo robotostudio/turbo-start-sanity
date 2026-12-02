@@ -15,6 +15,7 @@ import { videoFeatureToMarkdown } from "../video-feature/markdown";
 import type { MarkdownBlock, MarkdownOptions } from "./markdown";
 
 export { imageToMarkdown } from "./markdown";
+
 export type { MarkdownBlock };
 
 function blockToMarkdown(
@@ -22,30 +23,42 @@ function blockToMarkdown(
   options: MarkdownOptions,
 ): string {
   switch (block?._type) {
-    case "hero":
+    case "hero": {
       return heroToMarkdown(block, options);
-    case "heroSplit":
+    }
+    case "heroSplit": {
       return heroSplitToMarkdown(block, options);
-    case "cta":
+    }
+    case "cta": {
       return ctaToMarkdown(block, options);
-    case "richTextBlock":
+    }
+    case "richTextBlock": {
       return richTextBlockToMarkdown(block, options);
-    case "featureCardsIcon":
+    }
+    case "featureCardsIcon": {
       return featureCardsIconToMarkdown(block, options);
-    case "logoCloud":
+    }
+    case "logoCloud": {
       return logoCloudToMarkdown(block, options);
-    case "socialGrid":
+    }
+    case "socialGrid": {
       return socialGridToMarkdown(block, options);
-    case "showcaseGrid":
+    }
+    case "showcaseGrid": {
       return showcaseGridToMarkdown(block, options);
-    case "faqAccordion":
+    }
+    case "faqAccordion": {
       return faqAccordionToMarkdown(block, options);
-    case "subscribeNewsletter":
+    }
+    case "subscribeNewsletter": {
       return subscribeNewsletterToMarkdown(block, options);
-    case "videoFeature":
+    }
+    case "videoFeature": {
       return videoFeatureToMarkdown(block, options);
-    default:
+    }
+    default: {
       return "";
+    }
   }
 }
 

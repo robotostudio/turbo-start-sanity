@@ -5,9 +5,11 @@ import {
 } from "@workspace/sanity-blocks/internal/sanity-image";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
+import { expect, test } from "vitest";
 
 test("resolveAssetId returns the id for a valid canonical asset id", () => {
   const id = "image-abc123def456-1200x630-png";
+
   expect(resolveAssetId({ id })).toBe(id);
 });
 
@@ -37,6 +39,7 @@ test("resolveAssetId returns null for malformed ids", () => {
 
 test("svgUrlFromAssetId derives the untransformed .svg URL for svg ids", () => {
   const url = svgUrlFromAssetId("image-abc123def456-210x32-svg");
+
   expect(url).not.toBeNull();
   // Strips the `image-` prefix and swaps the trailing `-svg` for `.svg`, with
   // no `?w=`/format transform that would rasterize the vector.
@@ -62,11 +65,14 @@ test("no-JS fallback carries the authored crop/hotspot framing in its src", () =
       width: 400,
     }),
   );
+
   // The lib hides the real <img> until JS reveals it, so a <noscript> plain
   // <img> is the no-JS fallback — and it must reuse the same crop, or a cropped
   // asset reframes with JS off. The crop becomes a Sanity `rect` transform.
   expect(html).toContain("<noscript>");
+
   const src = /<noscript>.*?src="([^"]+)"/s.exec(html)?.[1] ?? "";
+
   expect(src).toContain("rect=");
 });
 
@@ -77,5 +83,6 @@ test("no fallback <img> is emitted when the image has no preview", () => {
       width: 400,
     }),
   );
+
   expect(html).not.toContain("<noscript>");
 });

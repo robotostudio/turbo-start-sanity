@@ -1,10 +1,21 @@
 import type { Answer, FAQPage, Question, WithContext } from "schema-dts";
 
-type RichTextChild = { _type: string; text?: string };
-type RichTextBlock = { _type: string; children?: RichTextChild[] };
+interface RichTextChild {
+  _type: string;
+  text?: string;
+}
+interface RichTextBlock {
+  _type: string;
+  children?: RichTextChild[];
+}
 
-type FaqInput = { title?: string | null; richText?: RichTextBlock[] | null };
-type FaqCategoryInput = { faqs?: FaqInput[] | null };
+interface FaqInput {
+  title?: string | null;
+  richText?: RichTextBlock[] | null;
+}
+interface FaqCategoryInput {
+  faqs?: FaqInput[] | null;
+}
 
 export interface FaqAccordionInput {
   categories?: FaqCategoryInput[] | null;
@@ -39,11 +50,15 @@ export function faqAccordionToJsonLd(
   const sourceFaqs = (block.categories ?? []).flatMap(
     (category) => category?.faqs ?? [],
   );
+
   const validFaqs = sourceFaqs.filter(
     (faq): faq is FaqInput & { title: string; richText: RichTextBlock[] } =>
       Boolean(faq.title && faq.richText),
   );
-  if (!validFaqs.length) return null;
+
+  if (validFaqs.length === 0) {
+    return null;
+  }
 
   return {
     "@context": "https://schema.org",

@@ -19,6 +19,7 @@ export interface FeatureCardsIconProps {
 
 function FeatureCardItem({ card }: Readonly<{ card: FeatureCard }>) {
   const { icon, title, richText } = card;
+
   return (
     <div className="group flex min-w-0 transform-gpu flex-col gap-12 bg-background p-[31.2px] text-foreground transition-colors duration-200 ease-out hover:bg-accent-green hover:text-accent-green-foreground lg:row-span-3 lg:grid lg:min-h-72 lg:grid-rows-subgrid lg:gap-0">
       {icon && (

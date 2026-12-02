@@ -1,22 +1,22 @@
 import {
-  type DynamicFetchOptions,
   getDynamicFetchOptions,
   sanityFetchMetadata,
 } from "@workspace/sanity/live";
+import type { DynamicFetchOptions } from "@workspace/sanity/live";
 import { queryGlobalSeoSettings } from "@workspace/sanity/query";
 import type { Metadata } from "next";
 
 import type { Maybe } from "@/types";
 import { capitalize, getBaseUrl } from "@/utils";
 
-type SiteConfig = {
+interface SiteConfig {
   title: string;
   description: string;
   twitterHandle: string;
   keywords: string[];
   favicon?: { svg?: string | null; ico?: string | null } | null;
   ogImage?: string | null;
-};
+}
 
 type PageSeoData = Metadata & {
   title?: string;
@@ -46,7 +46,9 @@ async function resolveSiteConfig(
     query: queryGlobalSeoSettings,
     perspective: perspective ?? (await getDynamicFetchOptions()).perspective,
   });
+
   const twitter = settings?.socialLinks?.twitter?.split("/").findLast(Boolean);
+
   return {
     title: settings?.siteTitle || FALLBACK_SITE_CONFIG.title,
     description: settings?.siteDescription || FALLBACK_SITE_CONFIG.description,
@@ -66,6 +68,7 @@ function withSiteTitle(pageTitle: string, siteTitle: string): string {
 export async function getNotFoundMetadata(): Promise<Metadata> {
   const { title: siteTitle, description } =
     await resolveSiteConfig("published");
+
   return { title: withSiteTitle(NOT_FOUND_TITLE, siteTitle), description };
 }
 
@@ -77,6 +80,7 @@ function buildPageUrl({
   slug: string;
 }): string {
   const normalizedSlug = slug.startsWith("/") ? slug : `/${slug}`;
+
   return `${baseUrl}${normalizedSlug}`;
 }
 
@@ -92,13 +96,15 @@ function extractTitle({
   if (pageTitle) {
     return pageTitle;
   }
+
   if (slug && slug !== "/") {
     return capitalize(slug.replace(/^\//, ""));
   }
+
   return siteTitle;
 }
 
-type SeoSourceDocument = {
+interface SeoSourceDocument {
   title?: string | null;
   seoTitle?: string | null;
   description?: string | null;
@@ -109,13 +115,13 @@ type SeoSourceDocument = {
   seoNoIndex?: boolean | null;
   _id?: string | null;
   _type?: string | null;
-};
+}
 
 /**
  * `seo*` are overrides, so they win; `title` is required, so it can never be
  * the field that falls back.
  */
-export function seoFromDocument(
+export async function seoFromDocument(
   doc: SeoSourceDocument | null | undefined,
   { slug, pageType }: { slug: string; pageType?: PageSeoData["pageType"] },
 ): Promise<Metadata> {
@@ -127,6 +133,7 @@ export function seoFromDocument(
       pageType,
     });
   }
+
   return getSEOMetadata({
     title: doc.seoTitle || doc.title || undefined,
     description: doc.seoDescription || doc.description || undefined,
@@ -164,6 +171,7 @@ export async function getSEOMetadata(
     slug,
     siteTitle: siteConfig.title,
   });
+
   const defaultDescription = pageDescription || siteConfig.description;
   const socialTitle = ogTitle || defaultTitle;
   const socialDescription = ogDescription || defaultDescription;
@@ -171,6 +179,7 @@ export async function getSEOMetadata(
 
   // Per-page image wins, else the Settings default; neither = no OG image.
   const ogImage = pageOgImage ?? siteConfig.ogImage ?? undefined;
+
   const ogImages = ogImage
     ? [
         {
@@ -203,6 +212,7 @@ export async function getSEOMetadata(
 
   const markdownUrl =
     slug && slug !== "/" ? `${pageUrl}.md` : `${baseUrl}/index.md`;
+
   const markdownTypes = seoNoIndex
     ? undefined
     : { "text/markdown": [{ url: markdownUrl, title: fullTitle }] };
@@ -242,6 +252,7 @@ export async function getSEOMetadata(
   };
 
   const { alternates: alternatesOverride, ...restOverrides } = pageOverrides;
+
   return {
     ...defaultMetadata,
     ...restOverrides,

@@ -1,18 +1,15 @@
 import { Logger } from "@workspace/logger";
 import { cn } from "@workspace/tailwind-config/utils";
-import {
-  PortableText,
-  type PortableTextBlock,
-  type PortableTextReactComponents,
+import { PortableText } from "next-sanity";
+import type {
+  PortableTextBlock,
+  PortableTextReactComponents,
 } from "next-sanity";
 import Link from "next/link";
 
 import { CodeBlock } from "./code-block";
-import {
-  getHeadingSlugs,
-  type HeadingSlugs,
-  headingSlug,
-} from "./heading-slug";
+import { getHeadingSlugs, headingSlug } from "./heading-slug";
+import type { HeadingSlugs } from "./heading-slug";
 import { sanitizeHref } from "./safe-href";
 import { SanityImage } from "./sanity-image";
 import { TableBlock } from "./table-block";
@@ -36,6 +33,7 @@ function headingBlocks(
     // existing anchors keep resolving.
     h1: ({ children, value }) => {
       const slug = headingSlug(slugs, value);
+
       return (
         <h2
           className="mt-12 mb-8 scroll-m-20 text-4xl leading-[48px] font-medium tracking-[-0.24px] first:mt-0"
@@ -47,6 +45,7 @@ function headingBlocks(
     },
     h2: ({ children, value }) => {
       const slug = headingSlug(slugs, value);
+
       return (
         <h2
           className="mt-12 mb-8 scroll-m-20 text-4xl leading-[48px] font-medium tracking-[-0.24px] first:mt-0"
@@ -58,6 +57,7 @@ function headingBlocks(
     },
     h3: ({ children, value }) => {
       const slug = headingSlug(slugs, value);
+
       return (
         <h3
           className="scroll-m-20 text-3xl leading-10 font-medium tracking-[-0.24px]"
@@ -69,6 +69,7 @@ function headingBlocks(
     },
     h4: ({ children, value }) => {
       const slug = headingSlug(slugs, value);
+
       return (
         <h4
           className="scroll-m-20 text-2xl leading-8 font-medium tracking-[-0.24px]"
@@ -80,6 +81,7 @@ function headingBlocks(
     },
     h5: ({ children, value }) => {
       const slug = headingSlug(slugs, value);
+
       return (
         <h5 className="scroll-m-20 text-xl leading-7 font-medium" id={slug}>
           {children}
@@ -88,6 +90,7 @@ function headingBlocks(
     },
     h6: ({ children, value }) => {
       const slug = headingSlug(slugs, value);
+
       return (
         <h6 className="scroll-m-20 text-lg leading-7 font-medium" id={slug}>
           {children}
@@ -109,6 +112,7 @@ const components: Partial<PortableTextReactComponents> = {
     ),
     customLink: ({ children, value }) => {
       const safeHref = sanitizeHref(value.href);
+
       if (!safeHref || safeHref === "#") {
         return (
           <span className="underline decoration-dotted underline-offset-2">
@@ -116,6 +120,7 @@ const components: Partial<PortableTextReactComponents> = {
           </span>
         );
       }
+
       return (
         // The anchor text is the accessible name. An `aria-label` here would
         // replace it with a raw URL, which is what a screen reader would then
@@ -140,6 +145,7 @@ const components: Partial<PortableTextReactComponents> = {
       if (!value?.code) {
         return null;
       }
+
       return (
         <CodeBlock
           code={value.code}
@@ -152,6 +158,7 @@ const components: Partial<PortableTextReactComponents> = {
       if (!value?.id) {
         return null;
       }
+
       return (
         <figure className="my-4">
           <SanityImage

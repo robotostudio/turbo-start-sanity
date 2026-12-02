@@ -14,5 +14,6 @@ export async function getJsonLdSettings() {
       stega: false,
     }),
   );
+
   return res?.data;
 }

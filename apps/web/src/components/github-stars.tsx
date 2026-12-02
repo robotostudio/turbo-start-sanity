@@ -5,7 +5,9 @@ function formatStars(stars: number): string {
   if (stars < 1000) {
     return String(stars);
   }
+
   const thousands = stars / 1000;
+
   return `${thousands.toFixed(thousands < 10 ? 1 : 0)}k`;
 }
 

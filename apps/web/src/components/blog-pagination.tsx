@@ -5,11 +5,11 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { startTransition, useOptimistic } from "react";
 
-export type PaginationProps = {
+export interface PaginationProps {
   currentPage: number;
   totalPages: number;
   basePath?: string;
-};
+}
 
 type BlogPaginationProps = PaginationProps & {
   className?: string;
@@ -72,13 +72,17 @@ export function BlogPagination({
 
   const getPageUrl = (page: number): string => {
     const params = new URLSearchParams();
+
     if (category) {
       params.set("category", category);
     }
+
     if (page > 1) {
       params.set("page", String(page));
     }
+
     const query = params.toString();
+
     return query ? `${basePath}?${query}` : basePath;
   };
 

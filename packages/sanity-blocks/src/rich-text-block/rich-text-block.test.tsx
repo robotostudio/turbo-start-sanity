@@ -1,7 +1,8 @@
 import { RichTextBlock } from "@workspace/sanity-blocks/rich-text-block/index";
 import { renderToStaticMarkup } from "react-dom/server";
+import { expect, test } from "vitest";
 
-test("RichTextBlock renders headings and body text", () => {
+test("richTextBlock renders headings and body text", () => {
   const html = renderToStaticMarkup(
     <RichTextBlock
       title="Editorial body"

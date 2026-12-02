@@ -6,10 +6,10 @@ import { CopyMarkdownButton } from "@/components/copy-markdown-button";
 import { JsonLdScript } from "@/components/json-ld";
 import { getBaseUrl } from "@/utils";
 
-export type Crumb = {
+export interface Crumb {
   readonly label?: string | null;
   readonly href?: string;
-};
+}
 
 /** Turns a slug segment into a human label: `pd-blowers` -> `Pd Blowers`. */
 export function humanizeSegment(segment: string): string {
@@ -24,10 +24,12 @@ export function humanizeSegment(segment: string): string {
 export function ancestorCrumbs(segments: readonly string[]): Crumb[] {
   const crumbs: Crumb[] = [{ label: "Home", href: "/" }];
   let path = "";
+
   for (const segment of segments.slice(0, -1)) {
     path += `/${segment}`;
     crumbs.push({ label: humanizeSegment(segment), href: path });
   }
+
   return crumbs;
 }
 
@@ -91,6 +93,7 @@ export function Breadcrumbs({
             <ol className="flex min-w-0 items-center gap-1.5 font-mono text-sm leading-5 font-light tracking-[0.24px] text-muted-foreground uppercase">
               {trail.map((crumb, index) => {
                 const isCurrent = index === trail.length - 1;
+
                 return (
                   <Fragment key={crumb.href ?? crumb.label}>
                     {index > 0 ? (

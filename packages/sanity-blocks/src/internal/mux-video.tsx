@@ -6,15 +6,11 @@ import { stegaClean } from "next-sanity";
 import dynamic from "next/dynamic";
 import { useState } from "react";
 
-import {
-  type MuxVideoData,
-  muxAspectRatio,
-  muxPlaybackId,
-  muxThumbnailUrl,
-} from "./mux";
+import { muxAspectRatio, muxPlaybackId, muxThumbnailUrl } from "./mux";
+import type { MuxVideoData } from "./mux";
 
 /** ~100 kB of chrome over hls.js: it arrives only when someone asks to watch. */
-const MuxPlayer = dynamic(() => import("@mux/mux-player-react"), {
+const MuxPlayer = dynamic(async () => import("@mux/mux-player-react"), {
   ssr: false,
 });
 
@@ -58,6 +54,7 @@ export function MuxVideo({
   const playing = autoPlay || pressed;
 
   const playbackId = muxPlaybackId(video);
+
   if (!playbackId) {
     return null;
   }

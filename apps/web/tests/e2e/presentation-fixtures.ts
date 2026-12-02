@@ -1,10 +1,9 @@
-import {
-  type APIRequestContext,
-  type BrowserContext,
-  test as base,
-  expect,
-  type Locator,
-  type Page,
+import { test as base, expect } from "@playwright/test";
+import type {
+  APIRequestContext,
+  BrowserContext,
+  Locator,
+  Page,
 } from "@playwright/test";
 import { createClient } from "@sanity/client";
 import { DEFAULT_SANITY_API_VERSION } from "@workspace/env/constants";
@@ -26,7 +25,9 @@ export const LIVE_TIMEOUT = 10_000;
 export const SYNC_TIMEOUT = 30_000;
 
 const projectId = process.env.NEXT_PUBLIC_SANITY_PROJECT_ID;
+
 const dataset = process.env.NEXT_PUBLIC_SANITY_DATASET;
+
 // One Editor-role token is both the Studio session and the write client;
 // `SANITY_API_WRITE_TOKEN` already has that role, so a local run needs no setup.
 const token =
@@ -63,6 +64,7 @@ export const runId = process.env.GITHUB_RUN_ID
       process.env.GITHUB_JOB ?? "0",
     ].join("-")
   : `${Date.now()}`;
+
 // The worker index, not just the run: a retry runs in a fresh worker whose
 // fixture already deleted the previous worker's documents, and reopening an id
 // Sanity now treats as deleted gives a read-only form that `fill` can never
@@ -79,10 +81,11 @@ export const SINGLETON_SNAPSHOT_ID = "e2e-singleton-snapshot";
 // Documents this run owns: prefixed ids, and any `redirect` the auto-redirect
 // Sanity Function created for one of its slugs.
 const inPrefix = `(string::startsWith(_id, $prefix) || string::startsWith(_id, "drafts." + $prefix) || _id match ("versions.*." + $prefix + "*") || (_type == "redirect" && (string::startsWith(source.current, "/" + $prefix) || string::startsWith(source.current, "/blog/" + $prefix))))`;
+
 const isStale = `(_id != "${SINGLETON_SNAPSHOT_ID}" && (string::startsWith(_id, "e2e-") || string::startsWith(_id, "drafts.e2e-") || _id match "versions.*.e2e-*" || (_type == "redirect" && (string::startsWith(source.current, "/e2e-") || string::startsWith(source.current, "/blog/e2e-")))) && dateTime(_createdAt) < dateTime(now()) - 3600)`;
 
 /** Delete every document this run created, drafts included. */
-export const deleteOwn = () =>
+export const deleteOwn = async () =>
   client.delete({ query: `*[${inPrefix}]`, params: { prefix } });
 
 // A release is a `_.releases.*` system document — invisible to `*[...]`, so the
@@ -90,7 +93,10 @@ export const deleteOwn = () =>
 // app's pinned API version predates the Releases actions, hence its own client.
 export const releaseClient = client.withConfig({ apiVersion: "vX" });
 
-export type ReleaseRef = { name: string; state: string };
+export interface ReleaseRef {
+  name: string;
+  state: string;
+}
 
 /**
  * `delete` rejects an active release and `archive` rejects an inactive one, so
@@ -98,10 +104,9 @@ export type ReleaseRef = { name: string; state: string };
  */
 export const deleteRelease = async ({ name, state }: ReleaseRef) => {
   if (state === "active") {
-    await releaseClient.releases
-      .archive({ releaseId: name })
-      .catch(() => undefined);
+    await releaseClient.releases.archive({ releaseId: name }).catch(() => {});
   }
+
   await releaseClient.releases.delete({ releaseId: name });
 };
 
@@ -121,7 +126,10 @@ const sweepStaleReleases = async () => {
     const stale = await releaseClient.fetch<ReleaseRef[]>(
       `releases::all()[string::startsWith(metadata.title, "e2e-") && dateTime(_createdAt) < dateTime(now()) - ${RELEASE_MAX_AGE_SECONDS}]{name, state}`,
     );
-    await Promise.allSettled(stale.map((release) => deleteRelease(release)));
+
+    await Promise.allSettled(
+      stale.map(async (release) => deleteRelease(release)),
+    );
   } catch {
     return;
   }
@@ -137,7 +145,7 @@ export const fillStable = async (field: Locator, value: string) => {
   await expect(async () => {
     // Bounded: an uneditable field would otherwise hold the default forever and
     // `toPass` would report a bare timeout with no call log.
-    await field.fill(value, { timeout: 5_000 });
+    await field.fill(value, { timeout: 5000 });
     await expect(field).toHaveValue(value, { timeout: 1000 });
   }).toPass({ timeout: 30_000 });
 };
@@ -154,7 +162,8 @@ export const soft =
     // resolves `undefined` for a document that is gone, and `?? null` would
     // turn that success into the failure sentinel.
     const [value, error] = await handleErrors(fn());
-    return error === undefined ? (value as T) : null;
+
+    return error === undefined ? value : null;
   };
 
 /**
@@ -165,6 +174,7 @@ export const html = (request: APIRequestContext, path: string) =>
   soft(async () => {
     const response = await request.get(path);
     expect(response.status(), path).toBe(200);
+
     return response.text();
   });
 
@@ -199,6 +209,7 @@ export const settle = async (id: string, expected: string) => {
 export const status =
   (request: APIRequestContext, path: string) => async () => {
     const [response] = await handleErrors(request.get(path));
+
     return response?.status() ?? 0;
   };
 
@@ -223,13 +234,16 @@ export const expectStamped = async (target: Stampable) =>
  */
 export const openListening = async (context: BrowserContext, path: string) => {
   const tab = await context.newPage();
+
   const live = tab
     .waitForRequest((request) => request.url().includes("/data/live/events/"), {
       timeout: 15_000,
     })
     .catch(() => null);
+
   await tab.goto(path);
   await live;
+
   return tab;
 };
 
@@ -263,11 +277,13 @@ export const test = base.extend<
       const seeded = await client.fetch<number>(
         `count(*[_id in ["navbar", "footer", "settings"]])`,
       );
+
       if (seeded < 3) {
         throw new Error(
           `Sanity dataset "${dataset}" has no published navbar/footer/settings. Seed it from your content dataset: cd apps/studio && npx sanity dataset copy <source> ${dataset}`,
         );
       }
+
       // Own prefix (a re-run of the same run id) plus whatever a run that died
       // mid-way left behind more than an hour ago. Concurrent runs keep theirs.
       // Releases first: a stale release still owns its `versions.*` documents,
@@ -294,7 +310,7 @@ test.afterEach(async ({ browser, page }) => {
     browser
       .contexts()
       .filter((context) => context !== own)
-      .map((context) => context.close()),
+      .map(async (context) => context.close()),
   );
 });
 

@@ -1,3 +1,5 @@
+import { expect, test } from "vitest";
+
 import { ctaToMarkdown } from "./markdown";
 
 const para = (text: string) => [
@@ -21,17 +23,20 @@ test("ctaToMarkdown renders eyebrow, title, and richText joined by blank lines",
     },
     {},
   );
+
   expect(result).toBe("**New**\n\n## Launch\n\nGet started today.");
 });
 
 test("ctaToMarkdown escapes markdown chars in eyebrow", () => {
   const result = ctaToMarkdown({ eyebrow: "#1 _Pick_" }, {});
-  expect(result).toBe("**\\#1 \\_Pick\\_**");
+
+  expect(result).toBe(String.raw`**\#1 \_Pick\_**`);
 });
 
 test("ctaToMarkdown escapes markdown chars in title", () => {
   const result = ctaToMarkdown({ title: "user_name & [more]" }, {});
-  expect(result).toBe("## user\\_name & \\[more\\]");
+
+  expect(result).toBe(String.raw`## user\_name & \[more\]`);
 });
 
 test("ctaToMarkdown renders buttons as a Markdown list", () => {
@@ -45,6 +50,7 @@ test("ctaToMarkdown renders buttons as a Markdown list", () => {
     },
     {},
   );
+
   expect(result).toContain("- [Start](/start)");
   expect(result).toContain("- Learn more");
   expect(result).not.toContain("(#)");
@@ -61,5 +67,6 @@ test("ctaToMarkdown emits no HTML or JSX tags", () => {
     { eyebrow: "E", title: "T", richText: para("Body.") },
     {},
   );
+
   expect(result).not.toMatch(/<[A-Za-z]/);
 });

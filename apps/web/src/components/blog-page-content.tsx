@@ -10,7 +10,7 @@ import { Breadcrumbs } from "@/components/breadcrumbs";
 import type { Blog } from "@/types";
 import type { PaginationMetadata } from "@/utils";
 
-type BlogPageContentProps = {
+interface BlogPageContentProps {
   indexPageData: NonNullable<QueryBlogIndexPageResult>;
   blogs: Blog[];
   // Already excluded from `blogs` by the query, so the two never overlap.
@@ -20,7 +20,7 @@ type BlogPageContentProps = {
   searchQuery: string;
   searchResults: Blog[];
   children?: ReactNode;
-};
+}
 
 export function BlogPageContent({
   indexPageData,

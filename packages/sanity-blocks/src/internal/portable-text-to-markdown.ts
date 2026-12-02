@@ -74,14 +74,18 @@ export function absolutizeUrl(
   baseUrl: string | null | undefined,
 ): string {
   const url = (href ?? "").trim();
+
   if (!(url && baseUrl) || !url.startsWith("/") || url.startsWith("//")) {
     return url;
   }
+
   // Strip trailing slashes (loop, not a ReDoS-prone regex).
   let base = baseUrl;
+
   while (base.endsWith("/")) {
     base = base.slice(0, -1);
   }
+
   return `${base}${url}`;
 }
 
@@ -95,10 +99,12 @@ export function formatUrl(href: string | null | undefined): string {
   // Strip ASCII control chars (browsers ignore them) so `java\nscript:` can't
   // slip past the scheme check.
   // biome-ignore lint/suspicious/noControlCharactersInRegex: intentional — stripping them is the fix
-  const url = (href ?? "").replace(/[\u0000-\u001F]/g, "").trim();
+  const url = (href ?? "").replaceAll(/[\u0000-\u001F]/g, "").trim();
+
   if (!url || UNSAFE_URL_SCHEME.test(url)) {
     return "";
   }
+
   return /[\s()]/.test(url) ? `<${url}>` : url;
 }
 
@@ -106,10 +112,13 @@ export function formatUrl(href: string | null | undefined): string {
 // `user_name_field`) isn't reinterpreted as italics/bold/links.
 // Used by block-level serializers for plain-string fields (title, eyebrow, etc.).
 export function escapeMarkdown(text: string): string {
-  return text.replace(/([\\`*_[\]<>~|#])/g, String.raw`\$1`);
+  return text.replaceAll(/([\\`*_[\]<>~|#])/g, String.raw`\$1`);
 }
 
-type AnyBlock = { _type: string; [key: string]: unknown };
+interface AnyBlock {
+  _type: string;
+  [key: string]: unknown;
+}
 
 // Fenced code block: open with a backtick run at least one longer than the
 // longest run inside the code (min 3, CommonMark §4.5) so embedded fences
@@ -119,23 +128,27 @@ function fenceCodeBlock(code: string, language?: string | null): string {
     (max, run) => Math.max(max, run.length),
     0,
   );
+
   const fence = "`".repeat(Math.max(3, longestRun + 1));
   // Strip backticks and newlines so the info string can't break out of or
   // prematurely close the fence.
-  const info = (language ?? "").replace(/[\n\r`]/g, "").trim();
+  const info = (language ?? "").replaceAll(/[\n\r`]/g, "").trim();
   // Trim trailing newlines with a linear scan; a `/\n+$/` regex backtracks.
   let end = code.length;
+
   while (end > 0 && code.codePointAt(end - 1) === 10) {
     end--;
   }
+
   const body = code.slice(0, end);
+
   return `${fence}${info}\n${body}\n${fence}`;
 }
 
 // GFM pipe-table cells are single-line, so a literal `|` would split the
 // column and an embedded newline would break the row entirely.
 function escapeTableCell(text: string): string {
-  return text.replaceAll("|", String.raw`\|`).replace(/\n+/g, "<br>");
+  return text.replaceAll("|", String.raw`\|`).replaceAll(/\n+/g, "<br>");
 }
 
 function renderTableRow(cells: string[]): string {
@@ -147,6 +160,7 @@ function renderTableRow(cells: string[]): string {
 // the first row is always treated as the header here regardless of its value.
 function renderTable(node: PortableTextNode, options: MarkdownOptions): string {
   const rows = node.rows ?? [];
+
   if (rows.length === 0) {
     return "";
   }
@@ -156,14 +170,18 @@ function renderTable(node: PortableTextNode, options: MarkdownOptions): string {
       escapeTableCell(portableTextToMarkdown(cell.value, options)),
     ),
   );
+
   const columnCount = Math.max(0, ...rowsMarkdown.map((cells) => cells.length));
+
   if (columnCount === 0) {
     return "";
   }
+
   const pad = (cells: string[]) =>
     Array.from({ length: columnCount }, (_, index) => cells.at(index) ?? "");
 
   const [headerCells = [], ...bodyCells] = rowsMarkdown;
+
   return [
     renderTableRow(pad(headerCells)),
     renderTableRow(Array.from({ length: columnCount }, () => "---")),
@@ -191,9 +209,11 @@ export function portableTextToMarkdown(
       // Sanity schema convention: links use `customLink`, not the standard `link`.
       customLink: ({ value, children }) => {
         const href = value?.href as string | null | undefined;
+
         if (!href || href === "#") {
           return children;
         }
+
         return `[${children}](${formatUrl(absolutizeUrl(href, options.baseUrl))})`;
       },
       // Underline has no Markdown equivalent — emit plain text, not `<u>`.
@@ -203,9 +223,11 @@ export function portableTextToMarkdown(
       code: ({ value }) => {
         const node = value as PortableTextNode;
         const code = node.code ?? "";
+
         if (!code.trim()) {
           return "";
         }
+
         return fenceCodeBlock(code, node.language);
       },
       table: ({ value }) => renderTable(value as PortableTextNode, options),
@@ -215,15 +237,16 @@ export function portableTextToMarkdown(
         if (isInline) {
           return "";
         }
+
         const node = value as PortableTextNode;
         const alt = (node.alt ?? "").trim();
         const caption = (node.caption ?? "").trim();
-        const url = node.id
-          ? options.resolveImageUrl?.(node as MarkdownImage)
-          : undefined;
+
+        const url = node.id ? options.resolveImageUrl?.(node) : undefined;
 
         if (url) {
           const img = `![${alt}](${formatUrl(url)})`;
+
           return caption && caption !== alt ? `${img}\n\n_${caption}_` : img;
         }
 

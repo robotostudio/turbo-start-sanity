@@ -1,10 +1,8 @@
 "use client";
 
 import { at, set } from "@sanity/mutate";
-import {
-  type OverlayComponent,
-  useDocuments,
-} from "@sanity/visual-editing/react";
+import { useDocuments } from "@sanity/visual-editing/react";
+import type { OverlayComponent } from "@sanity/visual-editing/react";
 import { Logger } from "@workspace/logger";
 import { stegaClean } from "next-sanity";
 import { useEffect } from "react";
@@ -28,30 +26,36 @@ const SPAN_TEXT = /\.children\[_key=="[^"]+"\]\.text$/;
 export function isInlineEditable(element: Element, path: string) {
   const onlyText =
     element.childNodes.length === 1 && element.firstChild instanceof Text;
+
   if (
     !onlyText ||
     element.closest("a, button, summary, label, [role=button]")
   ) {
     return false;
   }
+
   return element.hasAttribute(EDIT_ATTR) || SPAN_TEXT.test(path);
 }
 
 function caretOffset(element: HTMLElement): number | null {
   const selection = element.ownerDocument.getSelection();
+
   if (!selection?.rangeCount || !element.contains(selection.anchorNode)) {
     return null;
   }
+
   const range = selection.getRangeAt(0);
   const upToCaret = range.cloneRange();
   upToCaret.selectNodeContents(element);
   upToCaret.setEnd(range.endContainer, range.endOffset);
+
   return upToCaret.toString().length;
 }
 
 function placeCaret(element: HTMLElement, offset: number) {
   const range = element.ownerDocument.createRange();
   const text = element.firstChild;
+
   if (text instanceof Text) {
     range.setStart(text, Math.min(offset, text.length));
     range.collapse(true);
@@ -59,6 +63,7 @@ function placeCaret(element: HTMLElement, offset: number) {
     range.selectNodeContents(element);
     range.collapse(false);
   }
+
   const selection = element.ownerDocument.getSelection();
   selection?.removeAllRanges();
   selection?.addRange(range);
@@ -75,15 +80,19 @@ function startEditing(
   onEnter: () => void,
 ) {
   const own = element.firstChild;
+
   if (!(own instanceof Text)) {
     return;
   }
+
   const ownIsOnlyChild = () =>
     element.firstChild === own && element.childNodes.length === 1;
+
   // Rewrite React's node in place: Portable Text spans are nodes React keeps
   // and later updates or removes.
   const show = (text: string) => {
     own.textContent = text;
+
     if (!ownIsOnlyChild()) {
       element.replaceChildren(own);
     }
@@ -111,6 +120,7 @@ function startEditing(
     if (ownIsOnlyChild()) {
       return;
     }
+
     staleUndo = true;
     const offset = caretOffset(element) ?? caret;
     typed = element.textContent ?? "";
@@ -128,24 +138,33 @@ function startEditing(
     if (!element.contains(own)) {
       aborted = true;
       element.blur();
+
       return;
     }
+
     const now = element.textContent ?? "";
+
     if (now === typed) {
       return;
     }
+
     rendered = now;
+
     if (!edited) {
       typed = stegaClean(now);
       // Rewriting the node collapses a live range to offset 0.
       restoreTyped();
+
       return;
     }
+
     // Rewriting mid-composition breaks the IME; restore once it ends.
     if (composing) {
       missedRender = true;
+
       return;
     }
+
     restoreTyped();
   };
 
@@ -154,8 +173,10 @@ function startEditing(
     if (typing) {
       typing = false;
       keepOwnNode();
+
       return;
     }
+
     onRender();
   });
 
@@ -166,22 +187,26 @@ function startEditing(
       (staleUndo && event.inputType.startsWith("history"))
     ) {
       event.preventDefault();
+
       return;
     }
+
     typing = true;
     // A keystroke that changes nothing leaves no mutation to clear the flag.
     setTimeout(() => {
       typing = false;
-    });
+    }, 0);
   };
 
   const onInput = () => {
     typing = false;
     edited = true;
+
     // After a mid-composition render the DOM is stale; compositionend rebuilds.
     if (missedRender) {
       return;
     }
+
     typed = element.textContent ?? "";
     caret = caretOffset(element) ?? caret;
     keepOwnNode();
@@ -191,8 +216,10 @@ function startEditing(
     // Firefox fires no blur when a focused element is removed.
     if (!element.isConnected) {
       end();
+
       return;
     }
+
     caret = caretOffset(element) ?? caret;
   };
 
@@ -206,20 +233,24 @@ function startEditing(
       end: caret,
     };
   };
+
   const onCompositionEnd = (event: CompositionEvent) => {
     composing = false;
+
     if (!missedRender) {
       return;
     }
+
     missedRender = false;
     const { text, start, end } = composeFrom;
+
     // Empty data is a cancelled composition, which browsers undo in full.
-    if (!event.data) {
-      typed = text;
-      caret = end;
-    } else {
+    if (event.data) {
       typed = text.slice(0, start) + event.data + text.slice(end);
       caret = start + event.data.length;
+    } else {
+      typed = text;
+      caret = end;
     }
     restoreTyped();
   };
@@ -229,13 +260,16 @@ function startEditing(
     if (event.isComposing) {
       return;
     }
+
     // The text is one line, so Enter saves.
     if (event.key === "Enter") {
       event.preventDefault();
       element.blur();
       onEnter();
+
       return;
     }
+
     if (event.key === "Escape") {
       event.preventDefault();
       cancelled = true;
@@ -245,19 +279,24 @@ function startEditing(
 
   const onPaste = (event: ClipboardEvent) => {
     const text = event.clipboardData?.getData("text/plain") ?? "";
+
     // A one-line paste goes through the browser, so undo still covers it.
     if (!/[\r\n\t]/.test(text)) {
       return;
     }
+
     event.preventDefault();
     const selection = element.ownerDocument.getSelection();
+
     if (!selection?.rangeCount) {
       return;
     }
+
     // Newlines to spaces: `textContent` drops line breaks and glues the words.
     const pasted = element.ownerDocument.createTextNode(
-      text.replace(/\s+/g, " "),
+      text.replaceAll(/\s+/g, " "),
     );
+
     const range = selection.getRangeAt(0);
     range.deleteContents();
     range.insertNode(pasted);
@@ -280,17 +319,22 @@ function startEditing(
 
   const onBlur = () => {
     end();
+
     // A removed element (block deleted, field cleared elsewhere) never saves.
     if (aborted || !element.isConnected) {
       return;
     }
+
     const text = stegaClean(typed);
+
     // Empty counts as cancel: a cleared field unmounts its element and fails
     // validation.
     if (cancelled || !text.trim() || text === stegaClean(rendered)) {
       show(rendered);
+
       return;
     }
+
     show(text);
     // Only a local failure rejects; the Studio's own write is fire-and-forget.
     save(text).catch(() => {
@@ -339,8 +383,10 @@ export const InlineText: OverlayComponent = ({ element, node }) => {
     if (!(element instanceof HTMLElement)) {
       return;
     }
+
     const target = element;
     let pendingClick: ReturnType<typeof setTimeout> | undefined;
+
     const cancelPending = () => {
       clearTimeout(pendingClick);
       pendingClick = undefined;
@@ -351,6 +397,7 @@ export const InlineText: OverlayComponent = ({ element, node }) => {
     // on its hovered element, so hover it for the duration of the click.
     const openInStudio = () => {
       cancelPending();
+
       for (const type of ["mouseenter", "click", "mouseleave"]) {
         target.dispatchEvent(
           new MouseEvent(type, { bubbles: type === "click" }),
@@ -371,15 +418,17 @@ export const InlineText: OverlayComponent = ({ element, node }) => {
 
     const onDoubleClick = (event: Event) => {
       cancelPending();
+
       // The overlay remounts this on every hover, so a session may be running.
       if (target.isContentEditable) {
         return;
       }
+
       event.preventDefault();
 
       startEditing(
         target,
-        (text) =>
+        async (text) =>
           // In the chain, because `getDocument` can throw for an untracked id.
           Promise.resolve()
             .then(() => getDocument(id).patch([at(path, set(text))]))
@@ -402,8 +451,10 @@ export const InlineText: OverlayComponent = ({ element, node }) => {
       ) {
         return;
       }
+
       event.stopPropagation();
       cancelPending();
+
       if (!target.isContentEditable) {
         pendingClick = setTimeout(openInStudio, DOUBLE_CLICK_MS);
       }
@@ -414,7 +465,7 @@ export const InlineText: OverlayComponent = ({ element, node }) => {
     target.addEventListener("dblclick", onDoubleClick, { signal });
     // Before the overlay's schema handshake mounts this, a double-click falls
     // through to stock click-to-edit; the text cursor marks it armed.
-    const cursor = target.style.cursor;
+    const { cursor } = target.style;
     target.style.cursor = "text";
     const view = target.ownerDocument.defaultView;
     view?.addEventListener("click", onClickCapture, { capture: true, signal });
@@ -422,6 +473,7 @@ export const InlineText: OverlayComponent = ({ element, node }) => {
       capture: true,
       signal,
     });
+
     return () => {
       cancelPending();
       listeners.abort();

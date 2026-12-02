@@ -2,10 +2,9 @@ import {
   eyebrowToMarkdown,
   headingToMarkdown,
   joinSections,
-  type MarkdownBlock,
-  type MarkdownOptions,
   mdLink,
 } from "../internal/markdown";
+import type { MarkdownBlock, MarkdownOptions } from "../internal/markdown";
 import { escapeMarkdown } from "../internal/portable-text-to-markdown";
 
 export function socialGridToMarkdown(
@@ -15,9 +14,11 @@ export function socialGridToMarkdown(
   const socials = (block.socials ?? [])
     .map((social) => {
       const label = (social.label ?? social.platform ?? "").trim();
+
       if (!label) {
         return "";
       }
+
       return `- ${mdLink(label, social.href, options)}`;
     })
     .filter(Boolean);

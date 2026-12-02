@@ -27,15 +27,18 @@ const parent = {
   slug: `/${prefix}parent`,
   title: `E2E parent ${runId}`,
 };
+
 const child = {
   id: `${prefix}child`,
   slug: `/${prefix}parent/child`,
   renamed: `/${prefix}parent/child-2`,
   title: `E2E child ${runId}`,
 };
+
 const redirectSource = `/${prefix}old-path`;
 
 const slugInput = "e.g., /about-us or /blog/my-post";
+
 /** The parent slug is a prefix of the child's, so match the closing tag too. */
 const loc = (slug: string) => `${slug}</loc>`;
 
@@ -44,13 +47,15 @@ const loc = (slug: string) => `${slug}</loc>`;
 // Open visitors on the affected routes before each write, close them after.
 const visit = async (browser: Browser, paths: string[]) => {
   const visitor = await browser.newContext();
+
   for (const path of paths) {
     await openListening(visitor, path);
   }
+
   return visitor;
 };
 
-const draftSlug = (id: string) =>
+const draftSlug = async (id: string) =>
   client.fetch("*[_id == $id][0].slug.current", { id: `drafts.${id}` });
 
 test.describe.configure({ mode: "serial" });
@@ -69,23 +74,27 @@ test("nested: parent and template-made child publish and enter the sitemap", asy
   const parentTitle = studio.getByTestId("field-title").getByRole("textbox");
   await fillStable(parentTitle, parent.title);
   await fillStable(studio.getByPlaceholder(slugInput), parent.slug);
+
   await expect
     .poll(
-      soft(() => draftSlug(parent.id)),
+      soft(async () => draftSlug(parent.id)),
       { timeout: SYNC_TIMEOUT },
     )
     .toBe(parent.slug);
+
   let visitor = await visit(browser, [parent.slug]);
   await studio.getByTestId("action-publish").click();
+
   await expect
     .poll(
-      soft(() => client.getDocument(parent.id)),
+      soft(async () => client.getDocument(parent.id)),
       { timeout: SYNC_TIMEOUT },
     )
     .toBeTruthy();
   await expect
     .poll(status(request, parent.slug), { timeout: SYNC_TIMEOUT })
     .toBe(200);
+
   await visitor.close();
 
   // Child: the same Presentation form as the parent, with the nested slug.
@@ -100,16 +109,19 @@ test("nested: parent and template-made child publish and enter the sitemap", asy
     child.title,
   );
   await fillStable(studio.getByPlaceholder(slugInput), child.slug);
+
   await expect
     .poll(
-      soft(() => draftSlug(child.id)),
+      soft(async () => draftSlug(child.id)),
       { timeout: SYNC_TIMEOUT },
     )
     .toBe(child.slug);
+
   // The preview 404'd before the draft existed, so one hard reload — and
   // `page.frame()` is a snapshot with no auto-wait, hence the poll.
   const onChild = () =>
     studio.frame({ url: (url) => url.pathname === child.slug });
+
   await expect
     .poll(() => onChild() !== null, { timeout: SYNC_TIMEOUT })
     .toBe(true);
@@ -118,7 +130,8 @@ test("nested: parent and template-made child publish and enter the sitemap", asy
   await expect(async () => {
     await onChild()
       ?.evaluate(() => location.reload())
-      .catch(() => undefined);
+      .catch(() => {});
+
     await expect(
       preview.getByRole("heading", { level: 1, name: child.title }),
     ).toBeVisible({ timeout: LIVE_TIMEOUT });
@@ -126,9 +139,10 @@ test("nested: parent and template-made child publish and enter the sitemap", asy
 
   visitor = await visit(browser, [parent.slug, child.slug]);
   await studio.getByTestId("action-publish").click();
+
   await expect
     .poll(
-      soft(() => client.getDocument(child.id)),
+      soft(async () => client.getDocument(child.id)),
       { timeout: SYNC_TIMEOUT },
     )
     .toBeTruthy();
@@ -142,6 +156,7 @@ test("nested: parent and template-made child publish and enter the sitemap", asy
     .poll(sitemap, { timeout: SYNC_TIMEOUT })
     .toContain(loc(child.slug));
   expect(await sitemap()).toContain(loc(parent.slug));
+
   await visitor.close();
 });
 
@@ -157,18 +172,23 @@ test("rename: child moves to the new slug, old slug 404s, sitemap follows", asyn
     `${STUDIO_URL}/presentation/page/${child.id}?preview=${child.slug}`,
   );
   const slug = studio.getByPlaceholder(slugInput);
+
   await expect(slug).toHaveValue(child.slug, { timeout: 90_000 });
+
   await fillStable(slug, child.renamed);
+
   await expect
     .poll(
-      soft(() => draftSlug(child.id)),
+      soft(async () => draftSlug(child.id)),
       { timeout: SYNC_TIMEOUT },
     )
     .toBe(child.renamed);
+
   await studio.getByTestId("action-publish").click();
+
   await expect
     .poll(
-      soft(() =>
+      soft(async () =>
         client.fetch("*[_id == $id][0].slug.current", { id: child.id }),
       ),
       { timeout: SYNC_TIMEOUT },
@@ -184,9 +204,12 @@ test("rename: child moves to the new slug, old slug 404s, sitemap follows", asyn
   await expect
     .poll(sitemap, { timeout: SYNC_TIMEOUT })
     .toContain(loc(child.renamed));
+
   const xml = await sitemap();
+
   expect(xml).not.toContain(loc(child.slug));
   expect(xml).toContain(loc(parent.slug));
+
   await visitor.close();
 });
 
@@ -197,9 +220,10 @@ test("rename: the auto-redirect function records old → new", async () => {
     !process.env.SANITY_E2E_FUNCTIONS_DEPLOYED,
     "SANITY_E2E_FUNCTIONS_DEPLOYED is unset",
   );
+
   await expect
     .poll(
-      soft(() =>
+      soft(async () =>
         client.fetch(
           `*[_type == "redirect" && source.current == $source][0].destination.current`,
           { source: child.slug },
@@ -237,6 +261,7 @@ test("redirect: Studio rejects a second redirect from the same source", async ({
   );
   const source = studio.getByTestId("field-source").getByRole("textbox");
   await fillStable(source, redirectSource);
+
   // The rule queries the dataset, so give it a write's worth of time. The
   // message lives in the collapsed validation panel, so it is attached rather
   // than visible until an editor opens it.
@@ -264,15 +289,18 @@ test("unpublish: parent 404s, child stays live, sitemap drops the parent", async
   // On the published perspective Unpublish replaces Publish as the pane's
   // primary action; the "..." menu still holds only Duplicate and Delete.
   const unpublish = studio.getByTestId("action-unpublish");
+
   await expect(unpublish).toBeVisible({ timeout: 90_000 });
+
   await unpublish.click();
   await studio
     .getByRole("dialog")
     .getByRole("button", { name: "Unpublish" })
     .click();
+
   await expect
     .poll(
-      soft(() => client.getDocument(parent.id)),
+      soft(async () => client.getDocument(parent.id)),
       { timeout: SYNC_TIMEOUT },
     )
     .toBeUndefined();
@@ -286,6 +314,7 @@ test("unpublish: parent 404s, child stays live, sitemap drops the parent", async
     .poll(sitemap, { timeout: SYNC_TIMEOUT })
     .not.toContain(loc(parent.slug));
   expect(await sitemap()).toContain(loc(child.renamed));
+
   await visitor.close();
 });
 
@@ -307,10 +336,13 @@ test("cleanup: deleted pages 404 and leave the sitemap", async ({
   await expect
     .poll(sitemap, { timeout: SYNC_TIMEOUT })
     .not.toContain(loc(child.renamed));
+
   const xml = await sitemap();
+
   // The only positive here: without it a sitemap that lost every URL, or an
   // error body, would satisfy both `not.toContain` assertions.
   expect(xml, "sitemap served no entries at all").toContain("<loc>");
   expect(xml).not.toContain(loc(parent.slug));
+
   await visitor.close();
 });

@@ -1,7 +1,7 @@
-import {
-  PortableText,
-  type PortableTextBlock,
-  type PortableTextReactComponents,
+import { PortableText } from "next-sanity";
+import type {
+  PortableTextBlock,
+  PortableTextReactComponents,
 } from "next-sanity";
 
 export interface TableCellValue {
@@ -29,6 +29,7 @@ function TableCell({
   cellComponents: Partial<PortableTextReactComponents>;
 }>) {
   const CellTag = isHeader ? "th" : "td";
+
   return (
     <CellTag
       className="border border-border px-3 py-2 text-left align-top"

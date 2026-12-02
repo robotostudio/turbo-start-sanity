@@ -1,3 +1,5 @@
+import { expect, test } from "vitest";
+
 import { subscribeNewsletterToMarkdown } from "./markdown";
 
 const para = (text: string) => [
@@ -27,6 +29,7 @@ test("subscribeNewsletterToMarkdown renders title, subTitle, and helperText", ()
     },
     {},
   );
+
   expect(result).toBe(
     "## Stay in the loop\n\nGet weekly updates.\n\nNo spam, ever.",
   );
@@ -37,7 +40,8 @@ test("subscribeNewsletterToMarkdown escapes markdown chars in title", () => {
     { title: "Subscribe to #updates" },
     {},
   );
-  expect(result).toBe("## Subscribe to \\#updates");
+
+  expect(result).toBe(String.raw`## Subscribe to \#updates`);
 });
 
 test("subscribeNewsletterToMarkdown handles undefined subTitle and helperText", () => {
@@ -54,5 +58,6 @@ test("subscribeNewsletterToMarkdown emits no form or input markup", () => {
     { title: "Subscribe", subTitle: para("Enter your email.") },
     {},
   );
+
   expect(result).not.toMatch(/<(form|input|button)/i);
 });

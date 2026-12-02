@@ -110,6 +110,7 @@ export const socialGridSchema = defineType({
     prepare: ({ title, socials = [] }) => {
       const count = socials.length;
       const label = count === 1 ? "card" : "cards";
+
       return {
         title: title || "Social Grid",
         subtitle: `${count} ${label}`,

@@ -19,16 +19,18 @@ const doc = {
   title: `E2E inline ${runId}`,
   heading: `E2E inline hero ${runId}`,
 };
+
 const draftId = `drafts.${doc.id}`;
+
 const saved = `${doc.heading} one two`;
 
-const heroTitle = () =>
+const heroTitle = async () =>
   client.fetch<string | null>(
     `*[_id == $id][0].pageBuilder[_key == "hero"][0].title`,
     { id: draftId },
   );
 
-const boldSpan = () =>
+const boldSpan = async () =>
   client.fetch<{ text: string; marks: string[] } | null>(
     `*[_id == $id][0].pageBuilder[_key == "hero"][0].richText[_key == "p"][0].children[_key == "b"][0]{text, marks}`,
     { id: draftId },
@@ -41,9 +43,12 @@ const armInlineEdit = async (target: Locator) => {
   await expect(async () => {
     await target.page().mouse.move(0, 0);
     await target.hover({ timeout: 2000 });
+
     await expect(target).toHaveCSS("cursor", "text", { timeout: 2000 });
   }).toPass({ timeout: 30_000 });
+
   await target.dblclick();
+
   await expect(target).toHaveAttribute("contenteditable", "plaintext-only");
 };
 
@@ -55,6 +60,7 @@ const studioTitleField = (studio: Page) =>
 // Without a field open in the Studio, so the double-click is what opens it.
 const openPreview = async (studio: Page) => {
   await studio.goto(`${STUDIO_URL}/presentation?preview=${doc.slug}`);
+
   return studio.frameLocator("iframe");
 };
 
@@ -93,10 +99,12 @@ test("double-click types into a heading and Enter saves it once", async ({
   page: studio,
 }) => {
   const preview = await openPreview(studio);
+
   const heading = preview.getByRole("heading", {
     level: 1,
     name: doc.heading,
   });
+
   await expect(heading).toBeVisible({ timeout: LIVE_TIMEOUT });
 
   await armInlineEdit(heading);
@@ -105,6 +113,7 @@ test("double-click types into a heading and Enter saves it once", async ({
   // its pane time to have done so.
   await studio.waitForTimeout(5000);
   await studio.keyboard.type(" two");
+
   await expect(heading).toHaveAttribute("contenteditable", "plaintext-only");
   // Keystrokes that reached the Studio form would have autosaved by now.
   expect(await heroTitle()).toBe(doc.heading);
@@ -114,6 +123,7 @@ test("double-click types into a heading and Enter saves it once", async ({
   // Enter must open the field wherever the pointer is.
   await studio.mouse.move(0, 0);
   await studio.keyboard.press("Enter");
+
   await expect.poll(soft(heroTitle), { timeout: SYNC_TIMEOUT }).toBe(saved);
   await expect(heading).not.toHaveAttribute("contenteditable");
   await expect(studioTitleField(studio)).toHaveValue(saved, {
@@ -124,18 +134,23 @@ test("double-click types into a heading and Enter saves it once", async ({
 test("Escape cancels without saving", async ({ page: studio }) => {
   const preview = await openPreview(studio);
   const heading = preview.getByRole("heading", { level: 1, name: saved });
+
   await expect(heading).toBeVisible({ timeout: LIVE_TIMEOUT });
 
   const revBefore = await client.fetch<string>("*[_id == $id][0]._rev", {
     id: draftId,
   });
+
   await armInlineEdit(heading);
   await studio.keyboard.type(" discarded");
   await studio.keyboard.press("Escape");
+
   await expect(heading).not.toHaveAttribute("contenteditable");
   await expect(heading).not.toContainText("discarded");
+
   // Long enough for a stray write to land before asserting there was none.
   await studio.waitForTimeout(2000);
+
   expect(
     await client.fetch<string>("*[_id == $id][0]._rev", { id: draftId }),
   ).toBe(revBefore);
@@ -146,11 +161,13 @@ test("rich text: edits a bold run's words and keeps it bold", async ({
 }) => {
   const preview = await openPreview(studio);
   const bold = preview.locator("strong", { hasText: "bold" });
+
   await expect(bold).toBeVisible({ timeout: LIVE_TIMEOUT });
 
   await armInlineEdit(bold);
   await studio.keyboard.type("er");
   await studio.keyboard.press("Enter");
+
   await expect
     .poll(soft(boldSpan), { timeout: SYNC_TIMEOUT })
     .toEqual({ text: "bolder", marks: ["strong"] });

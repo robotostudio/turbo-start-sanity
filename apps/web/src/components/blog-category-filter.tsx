@@ -9,13 +9,17 @@ import { BLOG_CATEGORIES } from "@/lib/blog-categories";
 
 function categoryHref(category: string, query: string | null) {
   const params = new URLSearchParams();
+
   if (category) {
     params.set("category", category);
   }
+
   if (query) {
     params.set("q", query);
   }
+
   const search = params.toString();
+
   return search ? `/blog?${search}` : "/blog";
 }
 
@@ -53,9 +57,11 @@ export function BlogCategoryFilter({
             key={value || "all"}
             onNavigate={(event) => {
               event.preventDefault();
+
               const query = new URLSearchParams(window.location.search).get(
                 "q",
               );
+
               startTransition(() => {
                 setShownCategory(value);
                 router.push(categoryHref(value, query));

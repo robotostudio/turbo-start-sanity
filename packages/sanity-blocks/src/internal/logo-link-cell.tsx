@@ -55,6 +55,7 @@ export function LogoLinkCell({
   // the anchor's accessible name, so linking an alt-less image yields an unnamed
   // link. Alt-less logos still render, just unlinked.
   const safeHref = sanitizeHref(href);
+
   if (safeHref && image.alt?.trim()) {
     return (
       // Inset ring: the Logo Cloud clips its marquee with `overflow-hidden`, so

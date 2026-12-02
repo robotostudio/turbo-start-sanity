@@ -123,11 +123,14 @@ export const settings = defineType({
           const favicon = value as
             | { svg?: { asset?: unknown }; ico?: { asset?: unknown } }
             | undefined;
+
           const hasSvg = Boolean(favicon?.svg?.asset);
           const hasIco = Boolean(favicon?.ico?.asset);
+
           if (hasSvg === hasIco) {
             return true;
           }
+
           return hasSvg
             ? "Add an ICO too — Safari cannot render an SVG favicon and would keep the built-in one"
             : "Add an SVG too — every other browser prefers it and would keep the built-in one";
@@ -145,9 +148,11 @@ export const settings = defineType({
           validation: (rule) =>
             rule.custom((value) => {
               const ref = (value as { asset?: { _ref?: string } })?.asset?._ref;
+
               if (!ref) {
                 return true;
               }
+
               return ref.split("-").pop() === "svg"
                 ? true
                 : "Must be an SVG file";
@@ -165,9 +170,11 @@ export const settings = defineType({
           validation: (rule) =>
             rule.custom((value) => {
               const ref = (value as { asset?: { _ref?: string } })?.asset?._ref;
+
               if (!ref) {
                 return true;
               }
+
               return ref.split("-").pop() === "ico"
                 ? true
                 : "Must be an ICO file";

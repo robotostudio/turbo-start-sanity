@@ -1,3 +1,4 @@
+import { expect, test } from "vitest";
 /**
  * The helpers in ./markdown.ts back every per-block serializer, so correctness
  * here protects the entire pipeline.
@@ -9,10 +10,9 @@ import {
   headingToMarkdown,
   imageToMarkdown,
   joinSections,
-  type MarkdownImage,
-  type MarkdownOptions,
   mdLink,
 } from "./markdown";
+import type { MarkdownImage, MarkdownOptions } from "./markdown";
 
 test("joinSections returns empty string for an empty array", () => {
   expect(joinSections([])).toBe("");
@@ -46,19 +46,19 @@ test("eyebrowToMarkdown wraps plain text in bold markers", () => {
 });
 
 test("eyebrowToMarkdown escapes # inside bold", () => {
-  expect(eyebrowToMarkdown("Say #1")).toBe("**Say \\#1**");
+  expect(eyebrowToMarkdown("Say #1")).toBe(String.raw`**Say \#1**`);
 });
 
 test("eyebrowToMarkdown escapes underscores inside bold", () => {
-  expect(eyebrowToMarkdown("_italic_")).toBe("**\\_italic\\_**");
+  expect(eyebrowToMarkdown("_italic_")).toBe(String.raw`**\_italic\_**`);
 });
 
 test("eyebrowToMarkdown escapes square brackets inside bold", () => {
-  expect(eyebrowToMarkdown("[link]")).toBe("**\\[link\\]**");
+  expect(eyebrowToMarkdown("[link]")).toBe(String.raw`**\[link\]**`);
 });
 
 test("eyebrowToMarkdown escapes angle brackets (prevents HTML injection)", () => {
-  expect(eyebrowToMarkdown("<script>")).toBe("**\\<script\\>**");
+  expect(eyebrowToMarkdown("<script>")).toBe(String.raw`**\<script\>**`);
 });
 
 test("eyebrowToMarkdown escapes backtick and pipe", () => {
@@ -80,24 +80,30 @@ test("headingToMarkdown emits ### prefix for level 3", () => {
 });
 
 test("headingToMarkdown escapes underscores in title", () => {
-  expect(headingToMarkdown("user_name field", 2)).toBe("## user\\_name field");
+  expect(headingToMarkdown("user_name field", 2)).toBe(
+    String.raw`## user\_name field`,
+  );
 });
 
 test("headingToMarkdown escapes square brackets in title", () => {
-  expect(headingToMarkdown("[Tag] heading", 2)).toBe("## \\[Tag\\] heading");
+  expect(headingToMarkdown("[Tag] heading", 2)).toBe(
+    String.raw`## \[Tag\] heading`,
+  );
 });
 
 test("headingToMarkdown escapes leading # so it is not a nested heading", () => {
-  expect(headingToMarkdown("#hashtag", 2)).toBe("## \\#hashtag");
+  expect(headingToMarkdown("#hashtag", 2)).toBe(String.raw`## \#hashtag`);
 });
 
 test("headingToMarkdown escapes asterisks in title", () => {
-  expect(headingToMarkdown("*bold* text", 3)).toBe("### \\*bold\\* text");
+  expect(headingToMarkdown("*bold* text", 3)).toBe(
+    String.raw`### \*bold\* text`,
+  );
 });
 
 test("headingToMarkdown escapes angle brackets (prevents HTML injection)", () => {
   expect(headingToMarkdown("<script>alert(1)</script>", 2)).toBe(
-    "## \\<script\\>alert(1)\\</script\\>",
+    String.raw`## \<script\>alert(1)\</script\>`,
   );
 });
 
@@ -156,7 +162,7 @@ test("buttonsToMarkdown filters buttons with no text and no actionable href", ()
 
 test("buttonsToMarkdown escapes markdown chars in button text", () => {
   expect(buttonsToMarkdown([{ text: "user_name [docs]", href: "/path" }])).toBe(
-    "- [user\\_name \\[docs\\]](/path)",
+    String.raw`- [user\_name \[docs\]](/path)`,
   );
 });
 
@@ -190,16 +196,19 @@ test("imageToMarkdown returns empty when id, alt, and caption are all absent", (
 
 test("imageToMarkdown falls back to alt text when no resolver is provided", () => {
   const img: MarkdownImage = { id: "abc123", alt: "A photo" };
+
   expect(imageToMarkdown(img, {})).toBe("A photo");
 });
 
 test("imageToMarkdown falls back to caption when alt is empty and there is no resolver", () => {
   const img: MarkdownImage = { id: "abc123", alt: "", caption: "Nice view" };
+
   expect(imageToMarkdown(img, {})).toBe("Nice view");
 });
 
 test("imageToMarkdown emits image markdown when resolver returns a URL", () => {
   const img: MarkdownImage = { id: "abc123", alt: "A photo" };
+
   expect(imageToMarkdown(img, { resolveImageUrl })).toBe(
     "![A photo](https://cdn.example.com/abc123.webp)",
   );
@@ -207,18 +216,21 @@ test("imageToMarkdown emits image markdown when resolver returns a URL", () => {
 
 test("imageToMarkdown escapes square brackets in alt text", () => {
   const img: MarkdownImage = { id: "abc123", alt: "A [diagram]" };
+
   expect(imageToMarkdown(img, { resolveImageUrl })).toBe(
-    "![A \\[diagram\\]](https://cdn.example.com/abc123.webp)",
+    String.raw`![A \[diagram\]](https://cdn.example.com/abc123.webp)`,
   );
 });
 
 test("imageToMarkdown escapes markdown chars in fallback alt text", () => {
   const img: MarkdownImage = { id: "abc123", alt: "user_name [tag]" };
-  expect(imageToMarkdown(img, {})).toBe("user\\_name \\[tag\\]");
+
+  expect(imageToMarkdown(img, {})).toBe(String.raw`user\_name \[tag\]`);
 });
 
 test("imageToMarkdown falls back to text when resolver returns null", () => {
   const img: MarkdownImage = { id: "abc123", alt: "Fallback" };
+
   expect(imageToMarkdown(img, { resolveImageUrl: () => null })).toBe(
     "Fallback",
   );
@@ -226,13 +238,13 @@ test("imageToMarkdown falls back to text when resolver returns null", () => {
 
 test("imageToMarkdown falls back to text when resolver returns undefined", () => {
   const img: MarkdownImage = { id: "abc123", alt: "Fallback" };
-  expect(imageToMarkdown(img, { resolveImageUrl: () => undefined })).toBe(
-    "Fallback",
-  );
+
+  expect(imageToMarkdown(img, { resolveImageUrl: () => {} })).toBe("Fallback");
 });
 
 test("imageToMarkdown wraps image URLs with spaces in angle brackets", () => {
   const img: MarkdownImage = { id: "abc123", alt: "Photo" };
+
   expect(
     imageToMarkdown(img, {
       resolveImageUrl: () => "https://cdn.example.com/my file.webp",
@@ -242,6 +254,7 @@ test("imageToMarkdown wraps image URLs with spaces in angle brackets", () => {
 
 test("imageToMarkdown skips the resolver when id is null", () => {
   const img: MarkdownImage = { id: null, alt: "No id" };
+
   expect(imageToMarkdown(img, { resolveImageUrl })).toBe("No id");
 });
 
@@ -251,6 +264,7 @@ test("imageToMarkdown appends caption as italic paragraph when caption differs f
     alt: "A diagram",
     caption: "Figure 1",
   };
+
   expect(imageToMarkdown(img, { resolveImageUrl })).toBe(
     "![A diagram](https://cdn.example.com/abc123.webp)\n\n_Figure 1_",
   );
@@ -262,6 +276,7 @@ test("imageToMarkdown does not append caption when caption equals alt", () => {
     alt: "Same text",
     caption: "Same text",
   };
+
   expect(imageToMarkdown(img, { resolveImageUrl })).toBe(
     "![Same text](https://cdn.example.com/abc123.webp)",
   );
@@ -273,6 +288,7 @@ test("imageToMarkdown escapes markdown chars in caption", () => {
     alt: "Photo",
     caption: "_Caption_",
   };
+
   expect(imageToMarkdown(img, { resolveImageUrl })).toBe(
     "![Photo](https://cdn.example.com/abc123.webp)\n\n_\\_Caption\\__",
   );
@@ -300,7 +316,7 @@ test("mdLink returns escaped plain text for empty-string href", () => {
 
 test("mdLink escapes markdown metacharacters in the label", () => {
   expect(mdLink("user_name [tag]", "/path")).toBe(
-    "[user\\_name \\[tag\\]](/path)",
+    String.raw`[user\_name \[tag\]](/path)`,
   );
 });
 

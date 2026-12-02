@@ -1,21 +1,27 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 const SECRET = "test-secret";
+
 const SITE_URL = "https://example.com";
 
 // The handler reads its env at module load, so each test imports it fresh.
 async function loadHandler(env: Record<string, string>) {
   vi.resetModules();
+
   for (const [key, value] of Object.entries(env)) {
     vi.stubEnv(key, value);
   }
+
   const { handler } = await import("./index");
+
   return handler;
 }
 
 function invoke(
   handler: Awaited<ReturnType<typeof loadHandler>>,
-  done = vi.fn(() => Promise.resolve(new Response(null, { status: 200 }))),
+  done = vi.fn(async () =>
+    Promise.resolve(new Response(null, { status: 200 })),
+  ),
 ) {
   return handler({
     event: { data: { syncTags: ["s1:abc", "s1:def"] } },
@@ -48,13 +54,16 @@ describe("invalidate-tags", () => {
   });
 
   it("posts the tags with the secret as a bearer token, then acks", async () => {
-    const fetchMock = vi.fn(() =>
+    const fetchMock = vi.fn(async () =>
       Promise.resolve(new Response(null, { status: 200 })),
     );
+
     vi.stubGlobal("fetch", fetchMock);
-    const done = vi.fn(() =>
+
+    const done = vi.fn(async () =>
       Promise.resolve(new Response(null, { status: 200 })),
     );
+
     const handler = await loadHandler({
       NEXT_PUBLIC_SITE_URL: SITE_URL,
       SANITY_REVALIDATE_SECRET: SECRET,
@@ -78,9 +87,10 @@ describe("invalidate-tags", () => {
   it("throws without acking when the webhook fails, so Sanity retries", async () => {
     vi.stubGlobal(
       "fetch",
-      vi.fn(() => Promise.resolve(new Response(null, { status: 401 }))),
+      vi.fn(async () => Promise.resolve(new Response(null, { status: 401 }))),
     );
     const done = vi.fn();
+
     const handler = await loadHandler({
       NEXT_PUBLIC_SITE_URL: SITE_URL,
       SANITY_REVALIDATE_SECRET: SECRET,

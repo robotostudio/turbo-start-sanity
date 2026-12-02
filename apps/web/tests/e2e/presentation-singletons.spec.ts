@@ -30,9 +30,11 @@ import {
 // Presentation gives the preview 75% of the window and the desktop nav is
 // `hidden lg:flex`, so at the default 1280px the 960px iframe has no nav links.
 test.use({ viewport: { width: 1920, height: 1080 } });
+
 test.describe.configure({ mode: "serial" });
 
 const SINGLETONS = ["navbar", "footer", "settings"] as const;
+
 type SingletonId = (typeof SINGLETONS)[number];
 
 // The published page the nav link points at; doubles as the "existing page".
@@ -44,14 +46,18 @@ const pageDoc = {
   slug: `/${prefix}nav-target`,
   title: `E2E nav target ${runId}`,
 };
+
 const ROUTES = ["/", "/blog", pageDoc.slug];
 
 // `runId` is digits, hyphens and the job name — regex-safe unescaped below.
 const linkName = `E2E ${runId}`;
+
 const footerSubtitle = `E2E footer ${runId}`;
+
 const siteTitle = `E2E site ${runId}`;
 
 type SanityDoc = Record<string, unknown> & { _id: string; _type: string };
+
 type Snapshot = [string, SanityDoc | null][];
 
 // Every singleton as found before the run, published and draft; a draft that
@@ -68,7 +74,7 @@ const strip = ({ _rev, _createdAt, _updatedAt, ...doc }: SanityDoc) => doc;
  * back. Stored as a JSON string so the navbar's `_ref`s stay inert text rather
  * than real references pinning pages this suite deletes.
  */
-const writeSnapshot = () =>
+const writeSnapshot = async () =>
   client.createOrReplace({
     _id: SINGLETON_SNAPSHOT_ID,
     _type: "e2eSingletonSnapshot",
@@ -81,16 +87,19 @@ const SNAPSHOT_MAX_AGE_SECONDS = 6 * 3600;
 /** Text only this suite writes into the singletons. */
 const E2E_CONTENT = /E2E (\d{6,}|footer|site)/;
 
-const restore = (entries: Snapshot) => {
+const restore = async (entries: Snapshot) => {
   let tx = client.transaction();
+
   for (const [id, doc] of entries) {
     tx = doc ? tx.createOrReplace(strip(doc)) : tx.delete(id);
   }
+
   return tx.commit();
 };
 
 test.beforeAll(async () => {
   const ids = SINGLETONS.flatMap((id) => [id, `drafts.${id}`]);
+
   // A snapshot that outlived its run means that run died before restoring. It
   // has no age bound, so replay it only over pollution this suite recognises as
   // its own; over clean singletons it is obsolete — drop it, restore nothing.
@@ -100,8 +109,10 @@ test.beforeAll(async () => {
     `*[_id == $id && dateTime(_updatedAt) > dateTime(now()) - ${SNAPSHOT_MAX_AGE_SECONDS}][0]{json}`,
     { id: SINGLETON_SNAPSHOT_ID },
   );
+
   if (rescue) {
     const live: SanityDoc[] = await client.fetch("*[_id in $ids]", { ids });
+
     if (E2E_CONTENT.test(JSON.stringify(live))) {
       await restore(JSON.parse(rescue.json) as Snapshot);
       // Only once the restore landed: dropping it on the other branch destroys
@@ -111,6 +122,7 @@ test.beforeAll(async () => {
   }
 
   const docs: SanityDoc[] = await client.fetch("*[_id in $ids]", { ids });
+
   // Never absorb a previous run's leftovers as the baseline: snapshotting
   // polluted singletons would write E2E content back as the original and make
   // it permanent. Fail before the snapshot document exists.
@@ -118,12 +130,15 @@ test.beforeAll(async () => {
     JSON.stringify(docs),
     "singletons still carry E2E content from an earlier run — restore them before running this spec",
   ).not.toMatch(E2E_CONTENT);
+
   for (const id of ids) {
     before.set(id, docs.find((doc) => doc._id === id) ?? null);
   }
+
   for (const id of SINGLETONS) {
     expect(before.get(id), `${id} is not published`).toBeTruthy();
   }
+
   await writeSnapshot();
 
   // A retry's fresh worker re-runs the dataset sweep, which deletes this page,
@@ -140,20 +155,23 @@ test.afterAll(async ({ browser }) => {
   if (before.size === 0) {
     return;
   }
+
   const visitor = await browser.newContext();
+
   try {
     // Tabs first: a cached route is only flushed while a SanityLive tab is
     // listening, so restoring before they open leaves this run's navbar served
     // to real editors. Failure-tolerant: a site that is down is exactly the run
     // whose singletons must still be restored.
     const opened = await Promise.all(
-      ["/", "/blog"].map((route) =>
+      ["/", "/blog"].map(async (route) =>
         visit(visitor, route).then(
           (tab) => tab,
           () => null,
         ),
       ),
     );
+
     await restore([...before]);
     await client.delete(SINGLETON_SNAPSHOT_ID);
 
@@ -170,6 +188,7 @@ test.afterAll(async ({ browser }) => {
 });
 
 const preview = (studio: Page) => studio.frameLocator("iframe");
+
 const mainNav = (scope: Page | FrameLocator) =>
   scope.getByRole("navigation", { name: "Main" });
 
@@ -180,6 +199,7 @@ const mainNav = (scope: Page | FrameLocator) =>
 const visit = async (context: BrowserContext, path: string) => {
   const tab = await openListening(context, path);
   await stamp(tab);
+
   return tab;
 };
 
@@ -188,7 +208,7 @@ const visit = async (context: BrowserContext, path: string) => {
  * not a committed mutation. The preview and Publish both read the dataset, so
  * assert the edit landed there first; otherwise both act on the pre-edit draft.
  */
-const draftHas = (id: SingletonId, value: string) =>
+const draftHas = async (id: SingletonId, value: string) =>
   expect
     .poll(
       soft(
@@ -205,6 +225,7 @@ const publish = async (studio: Page, id: SingletonId, value: string) => {
   // poll below then times out on content that was never published.
   await draftHas(id, value);
   await studio.getByTestId("action-publish").click();
+
   await expect
     .poll(
       soft(async () => JSON.stringify(await client.getDocument(id))),
@@ -213,6 +234,7 @@ const publish = async (studio: Page, id: SingletonId, value: string) => {
       },
     )
     .toContain(value);
+
   await settle(id, value);
 };
 
@@ -249,6 +271,7 @@ test("navbar: draft link shows in Presentation on every route, not publicly", as
   const frame = preview(studio);
   // Presentation text carries stega characters, so no `exact` in the iframe.
   const link = mainNav(frame).getByRole("link", { name: linkName });
+
   await expect(link).toBeVisible({ timeout: 90_000 });
 
   // The ticket says "click a nav item". In Presentation that is not a
@@ -262,6 +285,7 @@ test("navbar: draft link shows in Presentation on every route, not publicly", as
     await studio.goto(
       `${STUDIO_URL}/presentation/navbar/navbar?preview=${route}`,
     );
+
     await expect(link).toBeVisible({ timeout: SYNC_TIMEOUT });
   }
 
@@ -275,12 +299,16 @@ test("navbar: publish puts the link on every route", async ({
   request,
 }) => {
   const visitor = await browser.newContext();
-  const tabs = await Promise.all(ROUTES.map((path) => visit(visitor, path)));
+  const tabs = await Promise.all(
+    ROUTES.map(async (path) => visit(visitor, path)),
+  );
 
   await studio.goto(`${STUDIO_URL}/presentation/navbar/navbar?preview=/`);
+
   await expect(
     mainNav(preview(studio)).getByRole("link", { name: linkName }),
   ).toBeVisible({ timeout: LIVE_TIMEOUT });
+
   await publish(studio, "navbar", linkName);
 
   // What the ticket asks for: a fresh anonymous request to each route carries
@@ -300,10 +328,13 @@ test("navbar: publish puts the link on every route", async ({
       name: linkName,
       exact: true,
     });
+
     await expect(link).toBeVisible({ timeout: SYNC_TIMEOUT });
     await expect(link).toHaveAttribute("href", pageDoc.slug);
+
     await expectStamped(tab);
   }
+
   await visitor.close();
 });
 
@@ -312,6 +343,7 @@ test("navbar: /index.md is served, without the link", async ({ request }) => {
   // layout singletons never reach it. Asserted rather than `test.fail`, which
   // would also accept a 404 or a 500.
   const body = await html(request, "/index.md")();
+
   expect(body, "/index.md is not served").toBeTruthy();
   expect(body).not.toContain(`[${linkName}](`);
 });
@@ -322,28 +354,37 @@ test("footer: draft subtitle shows in Presentation only, publish puts it on ever
   request,
 }) => {
   const visitor = await browser.newContext();
-  const tabs = await Promise.all(ROUTES.map((path) => visit(visitor, path)));
+  const tabs = await Promise.all(
+    ROUTES.map(async (path) => visit(visitor, path)),
+  );
 
   await studio.goto(`${STUDIO_URL}/presentation/footer/footer?preview=/`);
   const subtitle = studio.getByTestId("field-subtitle").getByRole("textbox");
+
   await expect(subtitle).toBeVisible({ timeout: LIVE_TIMEOUT });
+
   await fillStable(subtitle, footerSubtitle);
   await draftHas("footer", footerSubtitle);
+
   await expect(
     preview(studio).getByRole("contentinfo").getByText(footerSubtitle),
   ).toBeVisible({ timeout: LIVE_TIMEOUT });
   expect(await html(request, "/")()).not.toContain(footerSubtitle);
 
   await publish(studio, "footer", footerSubtitle);
+
   for (const tab of tabs) {
     await expect(
       tab.getByRole("contentinfo").getByText(footerSubtitle, { exact: true }),
     ).toBeVisible({ timeout: LIVE_TIMEOUT });
+
     await expectStamped(tab);
   }
+
   for (const path of ROUTES) {
     expect(await html(request, path)()).toContain(footerSubtitle);
   }
+
   await visitor.close();
 });
 
@@ -357,15 +398,18 @@ test("settings: site title reaches <title> on / after publish", async ({
 
   await studio.goto(`${STUDIO_URL}/presentation/settings/settings?preview=/`);
   const title = studio.getByTestId("field-siteTitle").getByRole("textbox");
+
   await expect(title).toBeVisible({ timeout: LIVE_TIMEOUT });
+
   await fillStable(title, siteTitle);
   await draftHas("settings", siteTitle);
   // Metadata is fetched without stega, so the draft title reads clean.
   const frame = studio.frame({ url: (url) => url.pathname === "/" });
+
   expect(frame, "preview iframe is not on /").not.toBeNull();
   await expect
     .poll(
-      soft(() => frame?.title() ?? Promise.resolve("")),
+      soft(async () => frame?.title() ?? Promise.resolve("")),
       {
         timeout: LIVE_TIMEOUT,
       },
@@ -374,12 +418,16 @@ test("settings: site title reaches <title> on / after publish", async ({
   expect(await html(request, "/")()).not.toContain(siteTitle);
 
   await publish(studio, "settings", siteTitle);
+
   await expect(home).toHaveTitle(new RegExp(siteTitle), {
     timeout: LIVE_TIMEOUT,
   });
+
   await expectStamped(home);
+
   expect(await html(request, "/")()).toMatch(
     new RegExp(`<title>[^<]*${siteTitle}`),
   );
+
   await visitor.close();
 });

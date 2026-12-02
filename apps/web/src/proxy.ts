@@ -1,7 +1,8 @@
 import { Logger } from "@workspace/logger";
 import { client } from "@workspace/sanity/client";
 import { queryBlogListTotal } from "@workspace/sanity/query";
-import { type NextRequest, NextResponse } from "next/server";
+import { NextResponse } from "next/server";
+import type { NextRequest } from "next/server";
 
 import { normalizeMarkdownPath, prefersMarkdown } from "@/lib/markdown-path";
 import { calculateBlogPaginationMetadata, parseBlogPageParam } from "@/utils";
@@ -26,19 +27,23 @@ const NOT_FOUND_PATH = "/__not-found__";
 async function isDeadBlogPage(request: NextRequest): Promise<boolean> {
   const { searchParams } = request.nextUrl;
   const page = parseBlogPageParam(searchParams.get("page"));
+
   // A repeated `?page=` reaches the page as an array, which it 404s on.
   if (page === null || searchParams.getAll("page").length > 1) {
     return true;
   }
+
   // Page 1 always exists.
   if (page === 1) {
     return false;
   }
+
   // A repeated `?category=` reaches the page as an array that matches no
   // post, so every page past the first is dead.
   if (searchParams.getAll("category").length > 1) {
     return true;
   }
+
   // A draft preview can hold more pages than the published count below knows
   // about, so the page decides for itself. Local dev renders drafts with no
   // session (`DRAFTS_WITHOUT_SESSION` in `@workspace/sanity/live`), so it
@@ -49,16 +54,19 @@ async function isDeadBlogPage(request: NextRequest): Promise<boolean> {
   ) {
     return false;
   }
+
   try {
     const total = await client.fetch(
       queryBlogListTotal,
       { category: searchParams.get("category") ?? "" },
       { signal: AbortSignal.timeout(2000) },
     );
+
     return page > calculateBlogPaginationMetadata(total, page).totalPages;
   } catch (error) {
     // Fail open: the page still renders its own soft 404.
     logger.warn("Blog page count failed, falling back to a soft 404", error);
+
     return false;
   }
 }
@@ -70,8 +78,10 @@ async function htmlResponse(request: NextRequest): Promise<NextResponse> {
     const url = request.nextUrl.clone();
     url.pathname = NOT_FOUND_PATH;
     url.search = "";
+
     return NextResponse.rewrite(url);
   }
+
   return NextResponse.next();
 }
 
@@ -90,13 +100,16 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
   const { pathname, searchParams } = request.nextUrl;
 
   const searchQuery = searchParams.get("q");
+
   if (pathname === "/blog" && searchQuery?.trim() === "") {
     const url = request.nextUrl.clone();
     url.searchParams.delete("q");
+
     return NextResponse.redirect(url);
   }
 
   const hasMdSuffix = pathname.endsWith(".md");
+
   const wantsMarkdown =
     hasMdSuffix || prefersMarkdown(request.headers.get("accept") ?? "");
 
@@ -108,6 +121,7 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
 
   // Header negotiation: skip asset files (e.g. a `.png` with a broad Accept).
   const lastSegment = rawPath.split("/").pop() ?? "";
+
   if (!hasMdSuffix && lastSegment.includes(".")) {
     return NextResponse.next();
   }
@@ -119,8 +133,10 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
   // newlines and control bytes, which a header value cannot.
   const requestHeaders = new Headers(request.headers);
   requestHeaders.set("x-markdown-path", encodeURIComponent(contentPath));
+
   for (const param of FORWARDED_PARAMS) {
     const value = request.nextUrl.searchParams.get(param);
+
     // Set-or-delete, so a client-sent `x-markdown-page` can never outrank the
     // URL the request actually asked for.
     if (value === null) {
@@ -134,6 +150,7 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
   const url = request.nextUrl.clone();
   url.pathname = "/api/markdown";
   url.searchParams.set("path", contentPath);
+
   return NextResponse.rewrite(url, { request: { headers: requestHeaders } });
 }
 

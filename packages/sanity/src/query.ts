@@ -32,6 +32,7 @@ const imageFields = /* groq */ `
     top
   }
 `;
+
 const imageFragment = /* groq */ `
   image {
     ${imageFields}
@@ -323,6 +324,7 @@ export const querySitemapData = defineQuery(`{
     title
   }
 }`);
+
 export const queryGlobalSeoSettings = defineQuery(`
   *[_type == "settings"][0]{
     _id,

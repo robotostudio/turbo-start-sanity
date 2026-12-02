@@ -1,5 +1,8 @@
+import { expect, test } from "vitest";
+
 import { headingChildrenToSlug } from "./heading-slug";
-import { getTableOfContents, type TocBlock } from "./table-of-contents";
+import { getTableOfContents } from "./table-of-contents";
+import type { TocBlock } from "./table-of-contents";
 
 const heading = (
   style: string,
@@ -41,6 +44,7 @@ test("gives a heading split across spans the slug rich text puts on it", () => {
     { _type: "span", text: "Sanity" },
     { _type: "span", text: " Live" },
   ];
+
   const [item] = getTableOfContents([
     { _type: "block", _key: "a", style: "h2", children },
   ]);

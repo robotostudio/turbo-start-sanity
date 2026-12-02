@@ -6,7 +6,7 @@ import { BlogSearchResults } from "@/components/blog-search-results";
 import { getBlogCategoryLabel } from "@/lib/blog-categories";
 import type { Blog } from "@/types";
 
-type BlogSearchLayoutProps = {
+interface BlogSearchLayoutProps {
   activeCategory: string;
   categoryFilter: ReactNode;
   featured: ReactNode;
@@ -14,7 +14,7 @@ type BlogSearchLayoutProps = {
   searchQuery: string;
   searchResults: Blog[];
   showFeatured: boolean;
-};
+}
 
 export function BlogSearchLayout({
   activeCategory,
@@ -32,6 +32,7 @@ export function BlogSearchLayout({
   const inCategory = categoryLabel ? ` in ${categoryLabel}` : "";
   const plural = searchResults.length === 1 ? "" : "s";
   let searchStatus = "";
+
   if (isDeadEnd) {
     searchStatus = `No articles found for ${searchQuery}${inCategory}`;
   } else if (hasQuery) {

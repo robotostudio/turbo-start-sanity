@@ -1,6 +1,7 @@
 import type { ShowcaseGridItem } from "@workspace/sanity-blocks/showcase-grid/index";
 import { ShowcaseGrid } from "@workspace/sanity-blocks/showcase-grid/index";
 import { renderToStaticMarkup } from "react-dom/server";
+import { expect, test } from "vitest";
 
 function item(
   key: string,
@@ -14,7 +15,7 @@ function item(
   };
 }
 
-test("ShowcaseGrid promotes the first item when nothing is flagged featured", () => {
+test("showcaseGrid promotes the first item when nothing is flagged featured", () => {
   const html = renderToStaticMarkup(
     <ShowcaseGrid items={[item("a"), item("b"), item("c")]} title="Showcase" />,
   );
@@ -24,7 +25,7 @@ test("ShowcaseGrid promotes the first item when nothing is flagged featured", ()
   expect(html).toContain("Site c");
 });
 
-test("ShowcaseGrid honours an explicit featured flag", () => {
+test("showcaseGrid honours an explicit featured flag", () => {
   const html = renderToStaticMarkup(
     <ShowcaseGrid
       items={[item("a"), item("b", { featured: true }), item("c")]}
@@ -37,7 +38,7 @@ test("ShowcaseGrid honours an explicit featured flag", () => {
   expect(html).toContain("Site c");
 });
 
-test("ShowcaseGrid links a card out when it has a url", () => {
+test("showcaseGrid links a card out when it has a url", () => {
   const html = renderToStaticMarkup(
     <ShowcaseGrid
       items={[item("a", { url: "https://example.com" })]}
@@ -49,7 +50,7 @@ test("ShowcaseGrid links a card out when it has a url", () => {
   expect(html).toContain('rel="noopener noreferrer"');
 });
 
-test("ShowcaseGrid drops a javascript: url rather than rendering it", () => {
+test("showcaseGrid drops a javascript: url rather than rendering it", () => {
   const html = renderToStaticMarkup(
     <ShowcaseGrid
       items={[item("a", { url: "javascript:alert(1)" })]}
@@ -60,7 +61,7 @@ test("ShowcaseGrid drops a javascript: url rather than rendering it", () => {
   expect(html).not.toContain("javascript:");
 });
 
-test("ShowcaseGrid renders a heading-only section when there are no items", () => {
+test("showcaseGrid renders a heading-only section when there are no items", () => {
   const html = renderToStaticMarkup(
     <ShowcaseGrid items={[]} title="Showcase" />,
   );

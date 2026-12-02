@@ -1,7 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const cacheTag = vi.fn();
+
 const cacheLife = vi.fn();
+
 const liveFetch = vi.fn();
 
 vi.mock("next/cache", () => ({
@@ -31,7 +33,7 @@ vi.mock("@workspace/sanity/client", () => ({ client: {} }));
 
 const { sanityFetch } = await import("@workspace/sanity/live");
 
-const fetchQuery = () =>
+const fetchQuery = async () =>
   sanityFetch({ query: "*[0]", perspective: "published", stega: false });
 
 describe("sanityFetch", () => {
@@ -47,7 +49,7 @@ describe("sanityFetch", () => {
       throw nextError;
     });
 
-    const error = await fetchQuery().catch((e: unknown) => e);
+    const error = await fetchQuery().catch((error_: unknown) => error_);
 
     expect(error).toBeInstanceOf(Error);
     expect((error as Error).message).toContain("sanityFetch");

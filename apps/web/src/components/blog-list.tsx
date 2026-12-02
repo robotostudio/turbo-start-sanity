@@ -1,9 +1,9 @@
 import { BlogCard } from "@/components/blog-card";
 import type { Blog } from "@/types";
 
-export type BlogListProps = {
+export interface BlogListProps {
   blogs: Blog[];
-};
+}
 
 export function BlogList({ blogs }: Readonly<BlogListProps>) {
   if (blogs.length === 0) {

@@ -2,9 +2,8 @@ import {
   eyebrowToMarkdown,
   headingToMarkdown,
   joinSections,
-  type MarkdownBlock,
-  type MarkdownOptions,
 } from "../internal/markdown";
+import type { MarkdownBlock, MarkdownOptions } from "../internal/markdown";
 import {
   escapeMarkdown,
   portableTextToMarkdown,
@@ -15,6 +14,7 @@ export function subscribeNewsletterToMarkdown(
   options: MarkdownOptions,
 ): string {
   const { testimonial } = block;
+
   const attribution = [testimonial?.authorName, testimonial?.authorRole]
     .map((value) => value?.trim())
     .filter((value): value is string => Boolean(value))

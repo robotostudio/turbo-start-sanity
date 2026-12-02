@@ -15,6 +15,7 @@ const THEMES = [
 const emptySubscribe = () => () => {
   // nothing to unsubscribe
 };
+
 const useMounted = () =>
   useSyncExternalStore(
     emptySubscribe,
@@ -30,6 +31,7 @@ export function FooterThemeToggle() {
   // Ref on the active button, so it runs before paint whenever active moves.
   const placePill = (el: HTMLButtonElement | null) => {
     const pill = pillRef.current;
+
     if (el && pill) {
       pill.style.left = `${el.offsetLeft}px`;
       pill.style.width = `${el.offsetWidth}px`;
@@ -51,6 +53,7 @@ export function FooterThemeToggle() {
       />
       {THEMES.map(({ value, label, Icon }) => {
         const active = mounted && theme === value;
+
         return (
           <button
             aria-label={`Switch to ${label} theme`}

@@ -2,12 +2,14 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { type ComponentProps, Suspense } from "react";
+import { Suspense } from "react";
+import type { ComponentProps } from "react";
 
 type NavLinkProps = ComponentProps<typeof Link> & { href: string };
 
 function CurrentNavLink(props: NavLinkProps) {
   const pathname = usePathname();
+
   return (
     <Link
       aria-current={props.href === pathname ? "page" : undefined}

@@ -18,17 +18,17 @@ import { createDataAttribute } from "next-sanity";
 
 import type { PageBuilderBlock, PagebuilderType } from "@/types";
 
-export type PageBuilderProps = {
+export interface PageBuilderProps {
   readonly pageBuilder?: PageBuilderBlock[];
   readonly id: string;
   readonly type: string;
-};
+}
 
-type SanityDataAttributeConfig = {
+interface SanityDataAttributeConfig {
   readonly id: string;
   readonly type: string;
   readonly path: string;
-};
+}
 
 /**
  * Renders the component for a single block, asserting the query result
@@ -41,49 +41,42 @@ function renderBlockComponent(
   dataSanity?: string,
 ) {
   switch (block?._type) {
-    case "cta":
-      return <CTABlock {...(block as PagebuilderType<"cta">)} />;
-    case "faqAccordion":
-      return <FaqAccordion {...(block as PagebuilderType<"faqAccordion">)} />;
-    case "hero":
-      return (
-        <HeroBlock
-          {...(block as PagebuilderType<"hero">)}
-          dataSanity={dataSanity}
-          isFirst={isFirst}
-        />
-      );
-    case "heroSplit":
-      return (
-        <HeroSplit
-          {...(block as PagebuilderType<"heroSplit">)}
-          isFirst={isFirst}
-        />
-      );
-    case "featureCardsIcon":
-      return (
-        <FeatureCardsWithIcon
-          {...(block as PagebuilderType<"featureCardsIcon">)}
-        />
-      );
-    case "subscribeNewsletter":
-      return (
-        <SubscribeNewsletter
-          {...(block as PagebuilderType<"subscribeNewsletter">)}
-        />
-      );
-    case "logoCloud":
-      return <LogoCloud {...(block as PagebuilderType<"logoCloud">)} />;
-    case "socialGrid":
-      return <SocialGrid {...(block as PagebuilderType<"socialGrid">)} />;
-    case "showcaseGrid":
-      return <ShowcaseGrid {...(block as PagebuilderType<"showcaseGrid">)} />;
-    case "richTextBlock":
-      return <RichTextBlock {...(block as PagebuilderType<"richTextBlock">)} />;
-    case "videoFeature":
-      return <VideoFeature {...(block as PagebuilderType<"videoFeature">)} />;
-    default:
+    case "cta": {
+      return <CTABlock {...block} />;
+    }
+    case "faqAccordion": {
+      return <FaqAccordion {...block} />;
+    }
+    case "hero": {
+      return <HeroBlock {...block} dataSanity={dataSanity} isFirst={isFirst} />;
+    }
+    case "heroSplit": {
+      return <HeroSplit {...block} isFirst={isFirst} />;
+    }
+    case "featureCardsIcon": {
+      return <FeatureCardsWithIcon {...block} />;
+    }
+    case "subscribeNewsletter": {
+      return <SubscribeNewsletter {...block} />;
+    }
+    case "logoCloud": {
+      return <LogoCloud {...block} />;
+    }
+    case "socialGrid": {
+      return <SocialGrid {...block} />;
+    }
+    case "showcaseGrid": {
+      return <ShowcaseGrid {...block} />;
+    }
+    case "richTextBlock": {
+      return <RichTextBlock {...block} />;
+    }
+    case "videoFeature": {
+      return <VideoFeature {...block} />;
+    }
+    default: {
       return null;
+    }
   }
 }
 
@@ -146,13 +139,17 @@ function useOptimisticPageBuilder(
       const resolved = new Map(
         currentBlocks.map((block) => [block._key, block]),
       );
+
       const reordered: PageBuilderBlock[] = [];
+
       for (const raw of action.document.pageBuilder) {
         const block = raw?._key ? resolved.get(raw._key) : undefined;
+
         if (block) {
           reordered.push(block);
         }
       }
+
       return reordered;
     },
   );
@@ -173,6 +170,7 @@ function useBlockRenderer(id: string, type: string) {
     // hero instead, which puts it on the banner box.
     const isLeadingHero = index === 0 && block?._type === "hero";
     const dataSanity = block && createBlockDataAttribute(block._key);
+
     const content =
       block &&
       renderBlockComponent(
@@ -222,7 +220,7 @@ export function PageBuilder({
     path: "pageBuilder",
   });
 
-  if (!blocks.length) {
+  if (blocks.length === 0) {
     return null;
   }
 

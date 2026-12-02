@@ -31,6 +31,7 @@ export interface SubscribeNewsletterProps {
 
 function SubscribeNewsletterButton() {
   const { pending } = useFormStatus();
+
   return (
     <Button
       aria-label={pending ? "Subscribing..." : "Subscribe to newsletter"}
@@ -61,6 +62,7 @@ function TestimonialPanel({
   testimonial,
 }: Readonly<{ testimonial: NewsletterTestimonial }>) {
   const { eyebrow, quote, authorImage, authorName, authorRole } = testimonial;
+
   return (
     <div className="bleed-x bg-grid-dots p-[var(--container-px,0.5rem)] text-zinc-800 lg:mx-0 lg:p-8 dark:text-zinc-50">
       <div className="flex h-full flex-col gap-12 bg-background p-8">

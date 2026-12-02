@@ -105,6 +105,7 @@ function applyContrast(el: HTMLElement, value: string) {
   if ((el.dataset.navOn ?? "") === value) {
     return;
   }
+
   if (value) {
     el.dataset.navOn = value;
   } else {
@@ -118,22 +119,27 @@ function applyContrast(el: HTMLElement, value: string) {
 function useNavContrast(headerRef: React.RefObject<HTMLElement | null>) {
   useEffect(() => {
     const header = headerRef.current;
+
     if (!header) {
       return;
     }
+
     const behindBar = new Map<HTMLElement, DOMRect>();
 
     const paint = () => {
       const items = header.querySelectorAll<HTMLElement>("[data-nav-adaptive]");
+
       for (const item of items) {
         const rect = item.getBoundingClientRect();
         const middle = rect.left + rect.width / 2;
         let value = "";
+
         for (const [section, sectionRect] of behindBar) {
           if (sectionRect.left < middle && sectionRect.right > middle) {
             value = section.dataset.navContrast ?? "";
           }
         }
+
         applyContrast(item, value);
       }
     };
@@ -141,21 +147,25 @@ function useNavContrast(headerRef: React.RefObject<HTMLElement | null>) {
     const onIntersect = (entries: IntersectionObserverEntry[]) => {
       for (const entry of entries) {
         const section = entry.target as HTMLElement;
+
         if (entry.isIntersecting) {
           behindBar.set(section, entry.boundingClientRect);
         } else {
           behindBar.delete(section);
         }
       }
+
       paint();
     };
 
     let intersections: IntersectionObserver;
+
     const observeSections = () => {
       for (const section of document.querySelectorAll("[data-nav-contrast]")) {
         intersections.observe(section);
       }
     };
+
     const watchBarMiddle = () => {
       intersections?.disconnect();
       behindBar.clear();
@@ -171,6 +181,7 @@ function useNavContrast(headerRef: React.RefObject<HTMLElement | null>) {
     const mutations = new MutationObserver(observeSections);
     mutations.observe(document.body, { childList: true, subtree: true });
     window.addEventListener("resize", watchBarMiddle);
+
     return () => {
       intersections.disconnect();
       mutations.disconnect();
@@ -248,10 +259,12 @@ export function Navbar({
                     </NavigationMenuItem>
                   );
                 }
+
                 if (column.type === "link") {
                   if (!column.href) {
                     return null;
                   }
+
                   return (
                     <NavigationMenuItem key={column._key}>
                       <NavigationMenuLink
@@ -264,6 +277,7 @@ export function Navbar({
                     </NavigationMenuItem>
                   );
                 }
+
                 return null;
               })}
             </NavigationMenuList>

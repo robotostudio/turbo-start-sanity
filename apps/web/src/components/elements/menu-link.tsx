@@ -10,7 +10,9 @@ export function MenuLink({
   icon,
   onClick,
 }: Readonly<MenuLinkProps>) {
-  if (!href) return null;
+  if (!href) {
+    return null;
+  }
 
   return (
     <Link

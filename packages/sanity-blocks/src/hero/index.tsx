@@ -33,27 +33,30 @@ const bannerFill = "absolute inset-0 size-full";
 const POSTER_WIDTH = 1440;
 
 /** `key` compares themes: these objects are rebuilt each render, so identity cannot. */
-type HeroStill = {
+interface HeroStill {
   image?: SanityImageData;
   key: string;
   url?: string;
-};
+}
 
 function stillOf(variant?: HeroVideoVariant | null): HeroStill | null {
   if (variant?.poster?.id) {
     return { image: variant.poster, key: variant.poster.id };
   }
+
   // Only the Mux path may borrow Mux's generated still. A hero served from the
   // Sanity CDN must not reach image.mux.com for its poster, or the two
   // delivery paths stop being measurable against each other.
   if (!isMuxPath(mediaTypeOf(variant))) {
     return null;
   }
+
   const url = muxThumbnailUrl(
     muxPlaybackId(variant?.mux),
     variant?.mux?.thumbTime,
     POSTER_WIDTH,
   );
+
   return url ? { key: url, url } : null;
 }
 
@@ -87,6 +90,7 @@ function HeroPoster({
 
   const image = still.image as SanityImageData;
   const dimensions = getImageDimensions(image);
+
   return (
     <SanityImage
       alt=""
@@ -114,6 +118,7 @@ function HeroPosters({
 }: Readonly<{ eager?: boolean; video?: HeroVideoData | null }>) {
   const light = stillOf(video?.light) ?? stillOf(video?.dark);
   const dark = stillOf(video?.dark) ?? light;
+
   if (!light) {
     return null;
   }

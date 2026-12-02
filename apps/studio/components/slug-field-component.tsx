@@ -2,14 +2,8 @@ import { CopyIcon } from "@sanity/icons/Copy";
 import { Box, Button, Card, Flex, Stack, Text, TextInput } from "@sanity/ui";
 import type { ChangeEvent } from "react";
 import { useCallback, useMemo } from "react";
-import {
-  type ObjectFieldProps,
-  type SanityDocument,
-  type SlugValue,
-  set,
-  unset,
-  useFormValue,
-} from "sanity";
+import { set, unset, useFormValue } from "sanity";
+import type { ObjectFieldProps, SanityDocument, SlugValue } from "sanity";
 
 import { ValidationMessages } from "@/components/url-slug/validation-messages";
 import { generateSlugFromTitle } from "@/utils/slug-validation";
@@ -39,6 +33,7 @@ export function PathnameFieldComponent(props: ObjectFieldProps<SlugValue>) {
     ],
     [validation],
   );
+
   const warnings = useMemo(
     () => [
       ...new Set(
@@ -53,6 +48,7 @@ export function PathnameFieldComponent(props: ObjectFieldProps<SlugValue>) {
   const localizedPathname = currentSlug.startsWith("/")
     ? currentSlug
     : `/${currentSlug}`;
+
   const fullUrl = `${presentationOriginUrl ?? ""}${localizedPathname}`;
 
   const handleChange = useCallback(
@@ -62,6 +58,7 @@ export function PathnameFieldComponent(props: ObjectFieldProps<SlugValue>) {
           typeof newValue === "string"
             ? set({ current: newValue, _type: "slug" })
             : unset();
+
         onChange(patch);
       } catch {
         // Validation will show user-friendly messages
@@ -106,9 +103,10 @@ export function PathnameFieldComponent(props: ObjectFieldProps<SlugValue>) {
     } catch {
       try {
         const textArea = globalThis.document?.createElement("textarea");
+
         if (textArea && globalThis.document?.body) {
           textArea.value = fullUrl;
-          globalThis.document.body.appendChild(textArea);
+          globalThis.document.body.append(textArea);
           textArea.select();
           globalThis.document.execCommand?.("copy");
           globalThis.document.body.removeChild(textArea);

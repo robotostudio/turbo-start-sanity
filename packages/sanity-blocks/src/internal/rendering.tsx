@@ -1,5 +1,6 @@
 import { TriangleAlert } from "lucide-react";
-import { createElement, type ReactNode } from "react";
+import { createElement } from "react";
+import type { ReactNode } from "react";
 
 import { isSafeHref } from "./safe-href";
 
@@ -43,18 +44,21 @@ export type PortableTextValue = PortableTextBlock[] | null | undefined;
 
 export const getHref = (url?: CustomUrlValue | null) => {
   if (!url) {
-    return undefined;
+    return;
   }
 
   if (url.type === "internal") {
     const slug = url.internal?.slug?.current;
+
     return slug ? `/${slug.replace(/^\/+/, "")}` : undefined;
   }
 
   const external = url.external?.trim();
+
   if (!external) {
-    return undefined;
+    return;
   }
+
   return isSafeHref(external) ? external : undefined;
 };
 
@@ -63,6 +67,7 @@ export const portableTextToPlainText = (value?: PortableTextValue) =>
     .map((block) => {
       if (block._type === "image") {
         const captionTrim = (block.caption ?? "").trim();
+
         return captionTrim || (block.alt ?? "").trim() || "";
       }
 
@@ -77,9 +82,11 @@ export const portableTextToPlainText = (value?: PortableTextValue) =>
 export const renderPortableText = (value?: PortableTextValue) =>
   (value ?? []).map((block, index) => {
     const key = block._key ?? `block-${index}`;
+
     if (block._type === "image") {
       const captionTrim = (block.caption ?? "").trim();
       const text = captionTrim || (block.alt ?? "").trim() || null;
+
       return text ? <p key={key}>{text}</p> : null;
     }
 
@@ -149,6 +156,7 @@ export const renderOptionalHeading = (
   tag: "h2" | "h3" | "p",
 ): ReactNode => {
   const normalized = content?.trim();
+
   if (!normalized) {
     return null;
   }

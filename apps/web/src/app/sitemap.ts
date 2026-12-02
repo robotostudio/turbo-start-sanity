@@ -14,7 +14,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     query: querySitemapData,
     perspective: "published",
   });
+
   const { slugPages, blogPages } = data ?? { slugPages: [], blogPages: [] };
+
   return [
     {
       url: baseUrl,

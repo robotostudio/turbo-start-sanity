@@ -1,4 +1,5 @@
-import { isPortableTextTextBlock, type StringOptions } from "sanity";
+import { isPortableTextTextBlock } from "sanity";
+import type { StringOptions } from "sanity";
 
 const isRelativeUrl = (url: string) =>
   url.startsWith("/") || url.startsWith("#") || url.startsWith("?");
@@ -8,7 +9,7 @@ const ALLOWED_PROTOCOLS = new Set(["http:", "https:", "mailto:", "tel:"]);
 export const isValidUrl = (url: string) => {
   try {
     return ALLOWED_PROTOCOLS.has(new URL(url).protocol);
-  } catch (_e) {
+  } catch {
     return isRelativeUrl(url);
   }
 };
@@ -17,12 +18,13 @@ export const capitalize = (str: string) =>
   str.charAt(0).toUpperCase() + str.slice(1);
 
 export const getTitleCase = (name: string) => {
-  const titleTemp = name.replace(/([A-Z])/g, " $1");
+  const titleTemp = name.replaceAll(/([A-Z])/g, " $1");
+
   return titleTemp.charAt(0).toUpperCase() + titleTemp.slice(1);
 };
 
 export const createRadioListLayout = (
-  items: Array<string | { title: string; value: string }>,
+  items: (string | { title: string; value: string })[],
   options?: StringOptions,
 ): StringOptions => {
   const list = items.map((item) => {
@@ -32,8 +34,10 @@ export const createRadioListLayout = (
         value: item,
       };
     }
+
     return item;
   });
+
   return {
     layout: "radio",
     list,
@@ -51,17 +55,21 @@ export const parseRichTextToString = (
 
   const text = value.map((val) => {
     const test = isPortableTextTextBlock(val);
+
     if (!test) {
       return "";
     }
+
     return val.children
       .map((child) => child.text)
       .filter(Boolean)
       .join(" ");
   });
+
   if (maxWords) {
     return `${text.join(" ").split(" ").slice(0, maxWords).join(" ")}...`;
   }
+
   return text.join(" ");
 };
 
@@ -77,6 +85,7 @@ export const getPresentationUrl = () => {
   }
 
   const presentationUrl = process.env.SANITY_STUDIO_PRESENTATION_URL;
+
   if (!presentationUrl) {
     throw new Error(
       "SANITY_STUDIO_PRESENTATION_URL must be set in production environment",

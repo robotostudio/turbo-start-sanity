@@ -15,21 +15,21 @@ export interface ButtonProps {
 
 type ButtonVariant = ComponentProps<typeof Button>["variant"];
 
-type SanityButtonsProps = {
+interface SanityButtonsProps {
   buttons?: ButtonProps[] | null;
   className?: string;
   buttonClassName?: string;
   size?: "sm" | "lg" | "default" | "icon" | null;
-};
+}
 
-type SanityButtonRenderProps = {
+interface SanityButtonRenderProps {
   text?: string | null;
   href?: string | null;
   variant?: Exclude<ButtonVariant, null | undefined>;
   openInNewTab?: boolean | null;
   className?: string;
   size?: SanityButtonsProps["size"];
-};
+}
 
 const VALID_VARIANTS = [
   "default",
@@ -55,6 +55,7 @@ function SanityButton({
   size,
 }: Readonly<SanityButtonRenderProps>) {
   const safeHref = sanitizeHref(href);
+
   if (!safeHref) {
     return <Button>Link Broken</Button>;
   }

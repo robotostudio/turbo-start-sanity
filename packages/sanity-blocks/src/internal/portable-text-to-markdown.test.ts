@@ -2,6 +2,7 @@ import {
   absolutizeUrl,
   portableTextToMarkdown,
 } from "@workspace/sanity-blocks/internal/portable-text-to-markdown";
+import { expect, test } from "vitest";
 
 test("returns empty string for missing or empty input", () => {
   expect(portableTextToMarkdown(undefined)).toBe("");
@@ -56,6 +57,7 @@ test("applies decorators and custom links", () => {
 
 test("absolutizeUrl rewrites only root-relative internal paths", () => {
   const base = "https://example.com";
+
   // root-relative → absolute
   expect(absolutizeUrl("/about", base)).toBe("https://example.com/about");
   // trailing slash on base is normalized
@@ -162,6 +164,7 @@ test("renders images via the resolver and falls back to text without one", () =>
     ],
     { resolveImageUrl: () => "https://cdn.example.com/img.webp" },
   );
+
   expect(withUrl).toBe(
     "![A diagram](https://cdn.example.com/img.webp)\n\n_Figure 1_",
   );
@@ -169,6 +172,7 @@ test("renders images via the resolver and falls back to text without one", () =>
   const withoutUrl = portableTextToMarkdown([
     { _type: "image", id: "image-abc", alt: "A diagram" },
   ]);
+
   expect(withoutUrl).toBe("A diagram");
 });
 
@@ -260,9 +264,9 @@ test("passes span text through without escaping Markdown metacharacters", () => 
 
 test("block-leading: escapes bullet, plus, and star markers at paragraph start", () => {
   for (const [text, expected] of [
-    ["- x", "\\- x"],
-    ["+ item", "\\+ item"],
-    ["* star", "\\* star"],
+    ["- x", String.raw`\- x`],
+    ["+ item", String.raw`\+ item`],
+    ["* star", String.raw`\* star`],
   ] as const) {
     expect(
       portableTextToMarkdown([
@@ -278,9 +282,9 @@ test("block-leading: escapes bullet, plus, and star markers at paragraph start",
 
 test("block-leading: escapes ordered-list markers (period and paren) at paragraph start", () => {
   for (const [text, expected] of [
-    ["1. x", "1\\. x"],
-    ["2) y", "2\\) y"],
-    ["10. z", "10\\. z"],
+    ["1. x", String.raw`1\. x`],
+    ["2) y", String.raw`2\) y`],
+    ["10. z", String.raw`10\. z`],
   ] as const) {
     expect(
       portableTextToMarkdown([
@@ -303,14 +307,14 @@ test("block-leading: escapes blockquote marker at paragraph start", () => {
         children: [{ _type: "span", text: "> quoted" }],
       },
     ]),
-  ).toBe("\\> quoted");
+  ).toBe(String.raw`\> quoted`);
 });
 
 test("block-leading: escapes ATX heading markers at paragraph start", () => {
   for (const [text, expected] of [
-    ["# H1", "\\# H1"],
-    ["## H2", "\\## H2"],
-    ["###### H6", "\\###### H6"],
+    ["# H1", String.raw`\# H1`],
+    ["## H2", String.raw`\## H2`],
+    ["###### H6", String.raw`\###### H6`],
   ] as const) {
     expect(
       portableTextToMarkdown([
@@ -353,6 +357,7 @@ test("block-leading: real bullet and number listItems still render as list marke
       children: [{ _type: "span", text: "Step" }],
     },
   ]);
+
   expect(md).toContain("- Bullet");
   expect(md).toContain("1. Step");
 });
@@ -446,5 +451,6 @@ test("never emits raw JSX-style tags", () => {
       children: [{ _type: "span", text: "Section" }],
     },
   ]);
+
   expect(md).not.toMatch(/<[A-Za-z]/);
 });

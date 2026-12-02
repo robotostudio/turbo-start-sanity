@@ -3,8 +3,10 @@ import { dirname, isAbsolute, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 
-const scriptDir = dirname(fileURLToPath(import.meta.url));
+const scriptDir = import.meta.dirname;
+
 const packageRoot = resolve(scriptDir, "..");
+
 const sourceRoot = join(packageRoot, "src");
 
 const options = parseArgs({
@@ -20,6 +22,7 @@ const options = parseArgs({
 });
 
 const targetRootArg = options.values["target-root"]?.trim();
+
 const rawFilePrefix = options.values["file-prefix"];
 
 if (!targetRootArg) {
@@ -31,13 +34,17 @@ if (typeof rawFilePrefix !== "string" || rawFilePrefix.trim() === "") {
 }
 
 const filePrefix = rawFilePrefix.trim();
+
 if (/[/\\]/.test(filePrefix) || filePrefix.includes("..")) {
   throw new Error(
     'sync-thumbnails --file-prefix must not contain path separators or ".."',
   );
 }
+
 const targetRoot = resolve(packageRoot, targetRootArg);
+
 const allowedRoot = resolve(packageRoot, "..", "..");
+
 const rel = relative(allowedRoot, targetRoot);
 
 if (isAbsolute(rel) || rel.startsWith("..")) {
@@ -61,7 +68,7 @@ const syncThumbnails = async () => {
           entry.name.startsWith(filePrefix) &&
           entry.name.endsWith(".png"),
       )
-      .map((entry) => rm(join(targetRoot, entry.name), { force: true })),
+      .map(async (entry) => rm(join(targetRoot, entry.name), { force: true })),
   );
 
   const entries = await readdir(sourceRoot, { withFileTypes: true });
@@ -82,6 +89,7 @@ const syncThumbnails = async () => {
 
         try {
           const thumbnailStats = await stat(sourceFile);
+
           if (!thumbnailStats.isFile()) {
             return;
           }

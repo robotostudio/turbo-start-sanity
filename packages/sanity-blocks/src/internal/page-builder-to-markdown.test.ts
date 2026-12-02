@@ -2,6 +2,7 @@ import {
   type MarkdownBlock,
   pageBuilderToMarkdown,
 } from "@workspace/sanity-blocks/internal/page-builder-to-markdown";
+import { expect, test } from "vitest";
 
 const para = (text: string) => [
   { _type: "block", style: "normal", children: [{ _type: "span", text }] },
@@ -104,7 +105,7 @@ test("serializes subscribe newsletter without form markup", () => {
 
 test("unknown blocks contribute nothing", () => {
   const md = pageBuilderToMarkdown([
-    { _type: "someFutureBlock", title: "Ignore me" } as MarkdownBlock,
+    { _type: "someFutureBlock", title: "Ignore me" },
     { _type: "richTextBlock", title: "Kept", richText: para("Body.") },
   ]);
 
@@ -128,6 +129,7 @@ test("treats '#' href as no link (plain text fallback)", () => {
       link: { title: "More", href: "#" },
     },
   ]);
+
   expect(faq).toContain("More");
   expect(faq).not.toContain("(#)");
 });
@@ -147,6 +149,7 @@ test("keeps no-href links as plain text instead of dropping them", () => {
       link: { title: "All questions" },
     },
   ]);
+
   expect(faq).toContain("All questions");
   expect(faq).not.toContain("](");
 });

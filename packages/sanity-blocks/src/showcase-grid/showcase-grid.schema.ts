@@ -104,6 +104,7 @@ export const showcaseGridSchema = defineType({
     prepare: ({ title, items = [] }) => {
       const count = items.length;
       const label = count === 1 ? "site" : "sites";
+
       return {
         title: title || "Showcase Grid",
         subtitle: `${count} ${label}`,

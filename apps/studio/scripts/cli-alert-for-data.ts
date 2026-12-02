@@ -2,9 +2,9 @@
  * Prints a styled CLI message with instructions for importing Sanity seed data.
  */
 function printSeedDataImportInstructions() {
-  const COLOR_BLUE = "\x1b[34m";
-  const COLOR_CYAN = "\x1b[36m";
-  const COLOR_RESET = "\x1b[0m";
+  const COLOR_BLUE = "\x1B[34m";
+  const COLOR_CYAN = "\x1B[36m";
+  const COLOR_RESET = "\x1B[0m";
 
   const BOX_WIDTH = 109;
   const SIDE_PADDING = 2;
@@ -12,10 +12,11 @@ function printSeedDataImportInstructions() {
   // ANSI codes are stripped first so colored text still aligns to the box edge.
   function padLine(text = ""): string {
     // biome-ignore lint/suspicious/noControlCharactersInRegex: control characters are used for styling
-    const visibleLength = text.replace(/\x1b\[[0-9;]*m/g, "").length;
+    const visibleLength = text.replaceAll(/\x1B\[[0-9;]*m/g, "").length;
     const totalPadding = BOX_WIDTH - visibleLength;
     const left = " ".repeat(SIDE_PADDING);
     const right = " ".repeat(Math.max(0, totalPadding - SIDE_PADDING));
+
     return `│${left}${text}${right}│`;
   }
 

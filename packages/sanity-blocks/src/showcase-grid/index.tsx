@@ -1,8 +1,8 @@
 import {
   resolveAssetId,
   SanityImage,
-  type SanityImageData,
 } from "@workspace/sanity-blocks/internal/sanity-image";
+import type { SanityImageData } from "@workspace/sanity-blocks/internal/sanity-image";
 import { cn } from "@workspace/tailwind-config/utils";
 
 import { normalizedLogoHeight } from "../internal/logo-height";
@@ -28,14 +28,14 @@ type ImageSource =
   | { kind: "sanity"; image: SanityImageData }
   | { kind: "none" };
 
-type CardView = {
+interface CardView {
   id: string;
   name: string;
   url: string | null;
   category: string | null;
   screenshot: ImageSource;
   logo: SanityImageData | null;
-};
+}
 
 // Gate on the same canonical validity as SanityImage/resolveAssetId; the local
 // type guard only exists to narrow away null/undefined for the call sites.
@@ -70,6 +70,7 @@ function AttributionLogo({
   if (!item.logo) {
     return null;
   }
+
   return (
     <SanityImage
       alt={`${item.name} logo`}
@@ -134,12 +135,14 @@ function ScreenshotImage({
       />
     );
   }
+
   return null;
 }
 
 function FocusBrackets() {
   const corner =
     "absolute size-2 border-accent-green-foreground opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100";
+
   return (
     <>
       <span
@@ -172,6 +175,7 @@ function ShowcaseHeader({
   if (!(title || description)) {
     return null;
   }
+
   return (
     <div className="mx-auto flex max-w-4xl flex-col items-center gap-4 text-center">
       {title ? (
@@ -288,6 +292,7 @@ function CardCaption({
   const hoverText =
     clickable &&
     "group-hover:text-accent-green-foreground group-focus-visible:text-accent-green-foreground";
+
   return (
     <div className="relative flex items-center justify-between gap-3 overflow-hidden bg-background px-4 py-3">
       {clickable ? (
@@ -376,10 +381,12 @@ export function ShowcaseGrid({
   const explicitFeaturedKeys = new Set(
     cmsItems.filter((item) => item.featured).map((item) => item._key),
   );
+
   const featuredItems =
     explicitFeaturedKeys.size > 0
       ? allViews.filter((item) => explicitFeaturedKeys.has(item.id))
       : allViews.slice(0, 1);
+
   const featuredIds = new Set(featuredItems.map((item) => item.id));
   const cards = allViews.filter((item) => !featuredIds.has(item.id));
 

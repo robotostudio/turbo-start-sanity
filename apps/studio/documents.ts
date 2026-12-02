@@ -33,13 +33,17 @@ const resolveMainDocument = (
   params?: Record<string, string>,
 ) => {
   const id = selectedId();
+
   if (openedOn === null) {
     openedOn = id ? { id, path } : undefined;
   }
+
   if (openedOn && openedOn.id === id && openedOn.path === path) {
-    return undefined;
+    return;
   }
+
   openedOn = undefined;
+
   return { filter, params };
 };
 

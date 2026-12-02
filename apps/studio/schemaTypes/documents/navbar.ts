@@ -35,8 +35,8 @@ const navbarLink = defineArrayMember({
     prepare({ title, externalUrl, urlType, internalUrl, openInNewTab }) {
       const url = urlType === "external" ? externalUrl : internalUrl;
       const newTabIndicator = openInNewTab ? " ↗" : "";
-      const truncatedUrl =
-        url?.length > 30 ? `${url.substring(0, 30)}...` : url;
+
+      const truncatedUrl = url?.length > 30 ? `${url.slice(0, 30)}...` : url;
 
       return {
         title: title || "Untitled Link",
@@ -86,8 +86,8 @@ const navbarColumnLink = defineArrayMember({
     prepare({ title, icon, externalUrl, urlType, internalUrl, openInNewTab }) {
       const url = urlType === "external" ? externalUrl : internalUrl;
       const newTabIndicator = openInNewTab ? " ↗" : "";
-      const truncatedUrl =
-        url?.length > 30 ? `${url.substring(0, 30)}...` : url;
+
+      const truncatedUrl = url?.length > 30 ? `${url.slice(0, 30)}...` : url;
 
       return {
         title: title || "Untitled Link",
@@ -170,17 +170,22 @@ export const navbar = defineType({
           if (!value) {
             return true;
           }
+
           try {
             const { hostname, pathname } = new URL(value);
+
             const isGitHubHost =
               hostname === "github.com" || hostname === "www.github.com";
+
             const segments = pathname.split("/").filter(Boolean);
+
             if (isGitHubHost && segments.length >= 2) {
               return true;
             }
           } catch {
             return "Please enter a valid URL";
           }
+
           return "Please enter a github.com repository URL";
         }),
     }),
