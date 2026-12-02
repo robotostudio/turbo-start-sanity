@@ -5,9 +5,7 @@ import * as queries from "./query";
 
 // A GROQ syntax error otherwise surfaces only at the first request, or at
 // build time when `redirects()` runs `queryRedirects`.
-const exported = Object.entries(queries).filter(
-  (entry): entry is [string, string] => typeof entry[1] === "string"
-);
+const exported = Object.entries(queries);
 
 // groq-js resolves slice bounds at parse time, so `[$start...$end]` needs
 // numbers; the other parameters only need to be bound.

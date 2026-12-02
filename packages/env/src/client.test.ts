@@ -12,7 +12,7 @@ async function loadEnv(vars: Record<string, string | undefined>) {
     vi.stubEnv(name, value);
   }
   vi.resetModules();
-  const { env } = await import("./client");
+  const { env } = await import("./client.js");
   return env;
 }
 
