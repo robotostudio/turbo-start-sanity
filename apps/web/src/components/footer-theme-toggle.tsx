@@ -24,6 +24,41 @@ const useMounted = () =>
     () => false,
   );
 
+function ThemeButton({
+  option: { label, Icon },
+  active,
+  onSelect,
+  buttonRef,
+}: Readonly<{
+  option: (typeof THEMES)[number];
+  active: boolean;
+  onSelect: () => void;
+  buttonRef?: (el: HTMLButtonElement | null) => void;
+}>) {
+  return (
+    <button
+      aria-label={`Switch to ${label} theme`}
+      aria-pressed={active}
+      className={cn(
+        "focus-ring-inset relative z-10 rounded-full p-2 transition-colors duration-150 ease-out",
+        active
+          ? "focus-visible:outline-accent-green!"
+          : "hover:bg-accent-green-foreground/10 focus-visible:outline-accent-green-foreground!",
+      )}
+      onClick={onSelect}
+      ref={buttonRef}
+      type="button"
+    >
+      <Icon
+        className={cn(
+          "size-4",
+          active ? "text-accent-green" : "text-accent-green-foreground/70",
+        )}
+      />
+    </button>
+  );
+}
+
 export function FooterThemeToggle(): JSX.Element {
   const { theme, setTheme } = useTheme();
   const mounted = useMounted();
@@ -52,33 +87,17 @@ export function FooterThemeToggle(): JSX.Element {
         )}
         ref={pillRef}
       />
-      {THEMES.map(({ value, label, Icon }) => {
-        const active = mounted && theme === value;
+      {THEMES.map((option) => {
+        const active = mounted && theme === option.value;
 
         return (
-          <button
-            aria-label={`Switch to ${label} theme`}
-            aria-pressed={active}
-            className={cn(
-              "focus-ring-inset relative z-10 rounded-full p-2 transition-colors duration-150 ease-out",
-              active
-                ? "focus-visible:outline-accent-green!"
-                : "hover:bg-accent-green-foreground/10 focus-visible:outline-accent-green-foreground!",
-            )}
-            key={value}
-            onClick={() => setTheme(value)}
-            ref={active ? placePill : undefined}
-            type="button"
-          >
-            <Icon
-              className={cn(
-                "size-4",
-                active
-                  ? "text-accent-green"
-                  : "text-accent-green-foreground/70",
-              )}
-            />
-          </button>
+          <ThemeButton
+            active={active}
+            buttonRef={active ? placePill : undefined}
+            key={option.value}
+            onSelect={() => setTheme(option.value)}
+            option={option}
+          />
         );
       })}
     </div>
