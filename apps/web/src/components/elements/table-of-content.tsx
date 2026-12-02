@@ -112,11 +112,11 @@ function useActiveHeading(headings: TocHeading[]) {
       scheduleUpdate();
     };
 
-    let settleTimer = 0;
+    let settleTimer: ReturnType<typeof setTimeout> | 0 = 0;
 
     const onScroll = () => {
-      window.clearTimeout(settleTimer);
-      settleTimer = window.setTimeout(onScrollEnd, SCROLL_SETTLE_MS);
+      globalThis.clearTimeout(settleTimer);
+      settleTimer = globalThis.setTimeout(onScrollEnd, SCROLL_SETTLE_MS);
     };
 
     const observer = new IntersectionObserver(scheduleUpdate, {
@@ -128,16 +128,17 @@ function useActiveHeading(headings: TocHeading[]) {
       observer.observe(element);
     }
 
-    const hasScrollEnd = "onscrollend" in window;
+    const hasScrollEnd = "onscrollend" in globalThis;
     const settledEvent = hasScrollEnd ? "scrollend" : "scroll";
     const onSettled = hasScrollEnd ? onScrollEnd : onScroll;
-    window.addEventListener(settledEvent, onSettled, { passive: true });
+    globalThis.addEventListener(settledEvent, onSettled, { passive: true });
 
+    // oxlint-disable-next-line typescript/consistent-return -- a React effect returns a cleanup only once it subscribes; the bare early `return` is React's "nothing to clean up"
     return () => {
       observer.disconnect();
       cancelAnimationFrame(frame);
-      window.clearTimeout(settleTimer);
-      window.removeEventListener(settledEvent, onSettled);
+      globalThis.clearTimeout(settleTimer);
+      globalThis.removeEventListener(settledEvent, onSettled);
     };
   }, [slugKey]);
 
@@ -145,7 +146,7 @@ function useActiveHeading(headings: TocHeading[]) {
     clickedSlug.current = slug;
     setActiveSlug(slug);
     const clickedAtY = window.scrollY;
-    window.setTimeout(() => {
+    globalThis.setTimeout(() => {
       if (window.scrollY === clickedAtY && clickedSlug.current === slug) {
         clickedSlug.current = null;
       }
@@ -164,7 +165,7 @@ function TableOfContentAnchor({
 }: AnchorProps) {
   const { slug, text, children, id } = heading;
   const href = `#${slug}`;
-  const isActive = activeSlug !== null && activeSlug === slug;
+  const isActive = activeSlug === slug;
 
   // In-page anchors are rendered as native <a>, not next/link. next/link
   // unconditionally preventDefaults hash clicks and defers the scroll to the
@@ -193,7 +194,7 @@ function TableOfContentAnchor({
     }
 
     event.preventDefault();
-    window.history.pushState(null, "", href);
+    globalThis.history.pushState(null, "", href);
     const details = event.currentTarget.closest("details");
 
     if (details) {
@@ -202,7 +203,7 @@ function TableOfContentAnchor({
       // above the target shrinks mid-scroll, pulling the heading up and past
       // the viewport top.
       details.open = false;
-      window.setTimeout(() => {
+      globalThis.setTimeout(() => {
         onSelect(slug);
         target.scrollIntoView({ behavior: "smooth" });
       }, DISCLOSURE_CLOSE_MS);
@@ -291,7 +292,7 @@ function ShareOptions({
   title,
   shareUrl,
 }: Readonly<{ title?: string; shareUrl?: string }>) {
-  const getShareUrl = () => shareUrl || window.location.href;
+  const getShareUrl = () => shareUrl || globalThis.location.href;
   const { status: copyStatus, copy } = useCopyToClipboard(getShareUrl);
   const copied = copyStatus === "copied";
 
@@ -301,7 +302,7 @@ function ShareOptions({
   const handleWebShare = async (fallbackUrl: string) => {
     const resolvedUrl = getShareUrl();
 
-    if (typeof navigator.share === "function") {
+    if ("share" in navigator) {
       try {
         await navigator.share({ title: title || undefined, url: resolvedUrl });
 
@@ -311,7 +312,7 @@ function ShareOptions({
       }
     }
 
-    window.open(fallbackUrl, "_blank", "noopener,noreferrer");
+    globalThis.open(fallbackUrl, "_blank", "noopener,noreferrer");
   };
 
   return (
@@ -320,15 +321,15 @@ function ShareOptions({
         const shareClass =
           "focus-ring-inset flex flex-col items-center justify-center gap-1 rounded-none px-3 py-1.5 text-muted-foreground transition-colors hover:text-foreground";
 
-        if (target.webShare) {
+        if (target.webShare === true) {
           return (
             <button
               aria-label={`Share on ${target.network}`}
               className={shareClass}
               key={target.network}
-              onClick={async () =>
-                handleWebShare(target.url(encodedUrl, encodedTitle))
-              }
+              onClick={() => {
+                void handleWebShare(target.url(encodedUrl, encodedTitle));
+              }}
               type="button"
             >
               <target.icon className="size-4.5" />
@@ -357,7 +358,9 @@ function ShareOptions({
           "focus-ring-inset flex flex-col items-center justify-center gap-1 rounded-none px-3 py-1.5 text-muted-foreground transition-colors hover:text-foreground",
           COPY_STATUS_CLASS[copyStatus],
         )}
-        onClick={copy}
+        onClick={() => {
+          void copy();
+        }}
         type="button"
       >
         <span aria-hidden="true" className="grid size-4.5 place-items-center">
