@@ -34,7 +34,16 @@ describe("pageHeadingText", () => {
     expect(pageHeadingText("About", pageBuilder)).toBe("About");
   });
 
-  it("gives nothing without a page title", () => {
-    expect(pageHeadingText(null, [block({ _type: "cta" })])).toBeNull();
+  it("gives the page title when the leading split hero has no title", () => {
+    const pageBuilder = [block({ _type: "heroSplit", title: "" })];
+    expect(pageHeadingText("About", pageBuilder)).toBe("About");
+  });
+
+  it("gives the page title for an empty page builder", () => {
+    expect(pageHeadingText("About", [])).toBe("About");
+  });
+
+  it.each([null, ""])("gives nothing for the page title %j", (title) => {
+    expect(pageHeadingText(title, [block({ _type: "cta" })])).toBeNull();
   });
 });
