@@ -154,6 +154,54 @@ async function streamAnswer(
   }
 }
 
+/** The answer as a text stream; it ends with a note when the answer stops early. */
+function answerStream(
+  config: AskConfig,
+  question: string,
+  signal: AbortSignal,
+): ReadableStream<Uint8Array> {
+  const encoder = new TextEncoder();
+
+  return new ReadableStream<Uint8Array>({
+    async start(controller) {
+      let sentText = false;
+
+      const send = (text: string) => {
+        if (signal.aborted || !text) {
+          return;
+        }
+
+        sentText = true;
+        controller.enqueue(encoder.encode(text));
+      };
+
+      // A partial answer gets a cut-off note, never a glued-on error.
+      const endEarly = (message: string) => {
+        send(sentText ? CUT_OFF_NOTE : message);
+      };
+
+      try {
+        const finished = await streamAnswer(config, question, signal, send);
+
+        if (!finished) {
+          endEarly(ERROR_MESSAGE);
+        }
+      } catch (error) {
+        if (!signal.aborted) {
+          logger.error("Ask request failed", error);
+          endEarly(
+            isBudgetExhausted(error) ? UNAVAILABLE_MESSAGE : ERROR_MESSAGE,
+          );
+        }
+      } finally {
+        if (!signal.aborted) {
+          controller.close();
+        }
+      }
+    },
+  });
+}
+
 export async function POST(req: NextRequest): Promise<Response> {
   const endpoint = env.SANITY_CONTEXT_ENDPOINT;
   const token = env.SANITY_CONTEXT_TOKEN;
@@ -186,51 +234,7 @@ export async function POST(req: NextRequest): Promise<Response> {
     );
   }
 
-  const encoder = new TextEncoder();
-
-  const body = new ReadableStream<Uint8Array>({
-    async start(controller) {
-      let sentText = false;
-
-      const send = (text: string) => {
-        if (req.signal.aborted || !text) {
-          return;
-        }
-
-        sentText = true;
-        controller.enqueue(encoder.encode(text));
-      };
-
-      // A partial answer gets a cut-off note, never a glued-on error.
-      const endEarly = (message: string) => {
-        send(sentText ? CUT_OFF_NOTE : message);
-      };
-
-      try {
-        const finished = await streamAnswer(
-          { endpoint, token },
-          question,
-          req.signal,
-          send,
-        );
-
-        if (!finished) {
-          endEarly(ERROR_MESSAGE);
-        }
-      } catch (error) {
-        if (!req.signal.aborted) {
-          logger.error("Ask request failed", error);
-          endEarly(
-            isBudgetExhausted(error) ? UNAVAILABLE_MESSAGE : ERROR_MESSAGE,
-          );
-        }
-      } finally {
-        if (!req.signal.aborted) {
-          controller.close();
-        }
-      }
-    },
-  });
+  const body = answerStream({ endpoint, token }, question, req.signal);
 
   return new Response(body, {
     headers: {
