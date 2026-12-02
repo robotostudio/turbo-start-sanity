@@ -177,7 +177,7 @@ All frontend types derive from generated Sanity types. `apps/web/src/types.ts` e
 `apps/web/src/components/overlay-components.tsx` is the resolver handed to
 `<VisualEditing components={...} />` through `visual-editing-layer.tsx` (its own
 client component, because a function cannot cross the server/client boundary).
-It returns `InlineText` when `isInlineEditable` in `inline-text.tsx` allows it:
+It returns `InlineText` when `isInlineEditable` in `inline-text-gate.ts` allows it:
 the element holds a single text node, sits outside any link, button, summary
 or label (the click capture would swallow their handlers), and either
 
