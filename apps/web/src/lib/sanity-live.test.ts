@@ -59,7 +59,10 @@ describe("sanityFetch", () => {
     await expect(failure).rejects.toBeInstanceOf(Error);
     await expect(failure).rejects.toThrow("sanityFetch");
     await expect(failure).rejects.toThrow('"use cache"');
-    await expect(failure).rejects.toHaveProperty("cause", nextError);
+    // The same error, not a copy: toHaveProperty only checks deep equality.
+    await expect(failure).rejects.toSatisfy(
+      (error: Error) => error.cause === nextError,
+    );
     expect(liveFetch).not.toHaveBeenCalled();
   });
 
