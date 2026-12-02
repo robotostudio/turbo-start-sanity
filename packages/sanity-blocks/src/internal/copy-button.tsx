@@ -2,6 +2,7 @@
 
 import { cn } from "@workspace/tailwind-config/utils";
 import { Check } from "lucide-react";
+import type { JSX } from "react";
 
 import { CopyIcon } from "./icons";
 import {
@@ -12,7 +13,7 @@ import {
   useCopyToClipboard,
 } from "./use-copy";
 
-export function CopyButton({ code }: Readonly<{ code: string }>) {
+export function CopyButton({ code }: Readonly<{ code: string }>): JSX.Element {
   const { status, copy } = useCopyToClipboard(() => code);
   const copied = status === "copied";
 
@@ -24,9 +25,11 @@ export function CopyButton({ code }: Readonly<{ code: string }>) {
       aria-label="Copy code to clipboard"
       className={cn(
         "focus-ring inline-flex shrink-0 items-center justify-center rounded-none p-1 text-muted-foreground transition-colors hover:text-foreground",
-        COPY_STATUS_CLASS[status]
+        COPY_STATUS_CLASS[status],
       )}
-      onClick={copy}
+      onClick={() => {
+        void copy();
+      }}
       type="button"
     >
       <span aria-hidden="true" className="grid size-4 place-items-center">
@@ -34,14 +37,14 @@ export function CopyButton({ code }: Readonly<{ code: string }>) {
           className={cn(
             SWAP_LAYER,
             "size-4",
-            copied ? SWAP_SHOWN : SWAP_HIDDEN
+            copied ? SWAP_SHOWN : SWAP_HIDDEN,
           )}
         />
         <CopyIcon
           className={cn(
             SWAP_LAYER,
             "size-4",
-            copied ? SWAP_HIDDEN : SWAP_SHOWN
+            copied ? SWAP_HIDDEN : SWAP_SHOWN,
           )}
         />
       </span>

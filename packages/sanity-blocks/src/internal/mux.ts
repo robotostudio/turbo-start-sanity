@@ -42,12 +42,14 @@ export function muxPlaybackId(video?: MuxVideoData | null): string | null {
   ) {
     return null;
   }
+
   return stegaClean(video.playbackId);
 }
 
 /** Mux's `16:9` as the `16/9` CSS `aspect-ratio` accepts. Reserves the box. */
 export function muxAspectRatio(video?: MuxVideoData | null): string {
   const ratio = stegaClean(video?.aspectRatio);
+
   return ratio ? ratio.replace(":", "/") : "16/9";
 }
 
@@ -58,21 +60,26 @@ export function muxAspectRatio(video?: MuxVideoData | null): string {
 export function muxThumbnailUrl(
   playbackId?: string | null,
   thumbTime?: number | null,
-  width?: number
+  width?: number,
 ): string | undefined {
   if (!playbackId) {
     return undefined;
   }
+
   const params = new URLSearchParams();
-  // `time=0` is a real frame choice, hence the type check.
-  if (typeof thumbTime === "number") {
+
+  // `time=0` is a real frame choice, hence no truthiness check.
+  if (Number.isFinite(thumbTime)) {
     params.set("time", String(thumbTime));
   }
+
   // Unasked, Mux serves the still at the source resolution — 4K for a poster.
-  if (width) {
+  if ((width ?? 0) > 0) {
     params.set("width", String(width));
   }
-  const query = params.size ? `?${params}` : "";
+
+  const query = params.size > 0 ? `?${params}` : "";
+
   return `https://image.mux.com/${playbackId}/thumbnail.webp${query}`;
 }
 
@@ -90,10 +97,11 @@ export type MuxMp4Resolution = "1080p" | "720p" | "480p" | "270p";
  */
 export function muxMp4Url(
   playbackId?: string | null,
-  resolution: MuxMp4Resolution = "1080p"
+  resolution: MuxMp4Resolution = "1080p",
 ): string | undefined {
   if (!playbackId) {
     return undefined;
   }
+
   return `https://stream.mux.com/${playbackId}/${resolution}.mp4`;
 }

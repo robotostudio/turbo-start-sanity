@@ -1,9 +1,9 @@
 "use client";
 
 import { ThemeProvider as NextThemesProvider } from "next-themes";
-import type { PropsWithChildren } from "react";
+import type { PropsWithChildren, JSX } from "react";
 
-export function Providers({ children }: PropsWithChildren) {
+export function Providers({ children }: PropsWithChildren): JSX.Element {
   return (
     <NextThemesProvider
       attribute="class"

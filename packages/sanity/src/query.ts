@@ -1,8 +1,8 @@
 import { ctaGroqProjection } from "@workspace/sanity-blocks/cta/cta.groq";
 import { faqAccordionGroqProjection } from "@workspace/sanity-blocks/faq-accordion/faq-accordion.groq";
 import { featureCardsIconGroqProjection } from "@workspace/sanity-blocks/feature-cards-icon/feature-cards-icon.groq";
-import { heroGroqProjection } from "@workspace/sanity-blocks/hero/hero.groq";
 import { heroSplitGroqProjection } from "@workspace/sanity-blocks/hero-split/hero-split.groq";
+import { heroGroqProjection } from "@workspace/sanity-blocks/hero/hero.groq";
 import { logoCloudGroqProjection } from "@workspace/sanity-blocks/logo-cloud/logo-cloud.groq";
 import { richTextBlockGroqProjection } from "@workspace/sanity-blocks/rich-text-block/rich-text-block.groq";
 import { showcaseGridGroqProjection } from "@workspace/sanity-blocks/showcase-grid/showcase-grid.groq";
@@ -11,116 +11,14 @@ import { subscribeNewsletterGroqProjection } from "@workspace/sanity-blocks/subs
 import { videoFeatureGroqProjection } from "@workspace/sanity-blocks/video-feature/video-feature.groq";
 import { defineQuery } from "next-sanity";
 
-const imageFields = /* groq */ `
-  "id": asset._ref,
-  "preview": asset->metadata.lqip,
-  "alt": coalesce(
-    alt,
-    asset->altText,
-    caption,
-    asset->originalFilename,
-    "untitled"
-  ),
-  hotspot {
-    x,
-    y
-  },
-  crop {
-    bottom,
-    left,
-    right,
-    top
-  }
-`;
-const imageFragment = /* groq */ `
-  image {
-    ${imageFields}
-  }
-`;
-
-const customLinkFragment = /* groq */ `
-  ...customLink{
-    openInNewTab,
-    "href": select(
-      type == "internal" => internal->slug.current,
-      type == "external" => external,
-      "#"
-    ),
-  }
-`;
-
-const markDefsFragment = /* groq */ `
-  markDefs[]{
-    ...,
-    ${customLinkFragment}
-  }
-`;
-
-const richTextFragment = /* groq */ `
-  richText[]{
-    ...,
-    _type == "block" => {
-      ...,
-      ${markDefsFragment}
-    },
-    _type == "image" => {
-      ${imageFields},
-      "caption": caption
-    },
-    _type == "table" => {
-      ...,
-      rows[]{
-        ...,
-        cells[]{
-          ...,
-          value[]{
-            ...,
-            _type == "block" => {
-              ...,
-              ${markDefsFragment}
-            }
-          }
-        }
-      }
-    }
-  }
-`;
-
-const blogAuthorFragment = /* groq */ `
-  authors[0]->{
-    _id,
-    name,
-    position,
-    ${imageFragment}
-  }
-`;
-
-const blogCardFragment = /* groq */ `
-  _type,
-  _id,
-  title,
-  description,
-  "slug":slug.current,
-  category,
-  ${imageFragment},
-  publishedAt,
-  ${blogAuthorFragment}
-`;
-
-const buttonsFragment = /* groq */ `
-  buttons[]{
-    text,
-    variant,
-    _key,
-    _type,
-    "openInNewTab": url.openInNewTab,
-    "href": select(
-      url.type == "internal" => url.internal->slug.current,
-      url.type == "external" => url.external,
-      url.href
-    ),
-  }
-`;
+import {
+  blogAuthorFragment,
+  blogCardFragment,
+  buttonsFragment,
+  imageFields,
+  imageFragment,
+  richTextFragment,
+} from "./query-fragments";
 
 // Page builder block fragments are owned by their respective block packages
 // in @workspace/sanity-blocks, imported above, so the GROQ projection and
@@ -323,6 +221,7 @@ export const querySitemapData = defineQuery(`{
     title
   }
 }`);
+
 export const queryGlobalSeoSettings = defineQuery(`
   *[_type == "settings" && _id == "settings"][0]{
     _id,

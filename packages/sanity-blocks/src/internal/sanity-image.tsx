@@ -1,16 +1,15 @@
 "use client";
-import { env } from "@workspace/env/client";
+
 import { cn } from "@workspace/tailwind-config/utils";
-import type { ElementType } from "react";
+import type { ElementType, JSX } from "react";
 import {
   SanityImage as BaseSanityImage,
   buildSrc,
   buildSrcSet,
-  type WrapperProps,
 } from "sanity-image";
+import type { WrapperProps } from "sanity-image";
 
-const SANITY_BASE_URL =
-  `https://cdn.sanity.io/images/${env.NEXT_PUBLIC_SANITY_PROJECT_ID}/${env.NEXT_PUBLIC_SANITY_DATASET}/` as const;
+import { resolveAssetId, SANITY_BASE_URL, svgUrlFromAssetId } from "./asset-id";
 
 export interface SanityImageData {
   id?: string | null;
@@ -29,87 +28,34 @@ export type SanityImageProps = {
   image: SanityImageData;
 } & Omit<WrapperProps<"img">, "id">;
 
-const ImageWrapper = <T extends ElementType = "img">(
-  props: WrapperProps<T>
-) => <BaseSanityImage baseUrl={SANITY_BASE_URL} {...props} />;
-
-// A well-formed Sanity image asset id: `image-<assetId>-<width>x<height>-<format>`.
-const SANITY_ASSET_ID = /^image-[a-zA-Z0-9]+-\d+x\d+-\w+$/;
-
-// Build the URL for the ORIGINAL SVG asset on the CDN, or null when the id
-// isn't an SVG. The `sanity-image` lib emits width-based `?w=…` srcsets, which
-// makes the CDN rasterize an SVG into a low-res bitmap that then upscales
-// (visible pixelation). For SVG sources we skip that pipeline and point a plain
-// <img> at the untransformed file: `image-<hash>-<w>x<h>-svg` →
-// `${SANITY_BASE_URL}<hash>-<w>x<h>.svg` (drop the `image-` prefix, swap the
-// trailing `-svg` for `.svg`).
-export function svgUrlFromAssetId(id: string | null): string | null {
-  if (!id?.endsWith("-svg")) {
-    return null;
-  }
-  const filename = `${id.replace(/^image-/, "").replace(/-svg$/, "")}.svg`;
-  return `${SANITY_BASE_URL}${filename}`;
-}
-
-// Normalize a Sanity image ref to its canonical asset id, or null when it's
-// missing/malformed. Selecting an asset via the media library can prepend a
-// stray `drafts.` prefix (assets have no draft/published split); strip it and
-// reject anything that still isn't a full `image-…` ref so a malformed value
-// degrades to nothing instead of throwing "Could not parse image ID". Exported
-// so callers gate on the exact same validity as SanityImage.
-export function resolveAssetId(
-  image: SanityImageData | null | undefined
-): string | null {
-  if (!image?.id || typeof image.id !== "string") {
-    return null;
-  }
-  const id = image.id.replace(/^drafts\./, "");
-  return SANITY_ASSET_ID.test(id) ? id : null;
-}
-
-// Extract the pixel dimensions Sanity encodes in an asset id
-// (`image-<hash>-<width>x<height>-<format>`). Returns null when the id is
-// missing/malformed. Used to normalize logo sizing by aspect ratio so a wide
-// wordmark and a square icon read as the same visual weight (the "logo soup"
-// problem) without any extra CMS fields.
-export function getImageDimensions(
-  image: SanityImageData | null | undefined
-): { width: number; height: number; aspectRatio: number } | null {
-  const id = resolveAssetId(image);
-  if (!id) {
-    return null;
-  }
-  const match = /-(\d+)x(\d+)-/.exec(id);
-  if (!match) {
-    return null;
-  }
-  const width = Number(match[1]);
-  const height = Number(match[2]);
-  if (!(width > 0 && height > 0)) {
-    return null;
-  }
-  return { width, height, aspectRatio: width / height };
+function ImageWrapper<T extends ElementType = "img">(props: WrapperProps<T>) {
+  return <BaseSanityImage baseUrl={SANITY_BASE_URL} {...props} />;
 }
 
 const HOTSPOT_KEYS = ["x", "y"] as const;
+
 const CROP_KEYS = ["top", "bottom", "left", "right"] as const;
 
 // A half-filled hotspot/crop reaches `sanity-image` as NaN and yields a broken
 // transform, so anything not fully numeric is dropped.
-function isFiniteAll(
-  value: unknown,
-  keys: readonly string[]
-): value is Record<string, number> {
-  if (!value || typeof value !== "object") {
+function isFiniteAll<K extends string>(
+  value: Partial<Record<K, number | null>> | null | undefined,
+  keys: readonly K[],
+): value is Record<K, number> {
+  if (!value) {
     return false;
   }
-  const record = value as Record<string, unknown>;
-  return keys.every((key) => Number.isFinite(record[key]));
+
+  return keys.every((key) => Number.isFinite(value[key]));
 }
 
-export function SanityImage({ image, ...props }: SanityImageProps) {
+export function SanityImage({
+  image,
+  ...props
+}: SanityImageProps): JSX.Element | null {
   const id = resolveAssetId(image);
-  if (!(id && image)) {
+
+  if (!id) {
     return null;
   }
 
@@ -119,15 +65,18 @@ export function SanityImage({ image, ...props }: SanityImageProps) {
   // `object-contain` keeps the logo from being cropped by the global
   // `img{object-fit:cover}`.
   const svgUrl = svgUrlFromAssetId(id);
+  // oxlint-disable-next-line roboto/no-nullish-string-default -- alt="" from the caller marks the image decorative; `||` would replace it with the asset's alt.
+  const alt = props.alt ?? image.alt ?? "";
+
   if (svgUrl) {
     return (
-      // biome-ignore lint/performance/noImgElement: intentional plain <img> to serve the original SVG untouched by the CDN transform pipeline.
+      // oxlint-disable-next-line nextjs/no-img-element -- a plain <img> serves the original SVG untouched by the CDN transform pipeline.
       <img
-        alt={props.alt ?? image.alt ?? ""}
+        alt={alt}
         className={cn("object-contain", props.className)}
         decoding="async"
         height={props.height}
-        loading={props.loading ?? "lazy"}
+        loading={props.loading || "lazy"}
         src={svgUrl}
         style={props.style}
         width={props.width}
@@ -137,7 +86,7 @@ export function SanityImage({ image, ...props }: SanityImageProps) {
 
   const processedData = {
     id,
-    alt: props.alt ?? image.alt ?? "",
+    alt,
     ...(image.preview && { preview: image.preview }),
     ...(isFiniteAll(image.hotspot, HOTSPOT_KEYS) && { hotspot: image.hotspot }),
     ...(isFiniteAll(image.crop, CROP_KEYS) && { crop: image.crop }),
@@ -181,15 +130,16 @@ function NoScriptFallback({
   const query = {
     baseUrl: SANITY_BASE_URL,
     id,
-    width: typeof imgProps.width === "number" ? imgProps.width : undefined,
-    height: typeof imgProps.height === "number" ? imgProps.height : undefined,
+    width: imgProps.width,
+    height: imgProps.height,
     mode: imgProps.mode,
     ...(hotspot && { hotspot }),
     ...(crop && { crop }),
   };
+
   return (
     <noscript>
-      {/* biome-ignore lint/performance/noImgElement: no-JS fallback; next/image needs JS. */}
+      {/* oxlint-disable-next-line nextjs/no-img-element -- no-JS fallback; next/image needs JS. */}
       <img
         alt={alt}
         className={imgProps.className}

@@ -1,10 +1,11 @@
 import { Logger } from "@workspace/logger";
+import { absolutizeUrl } from "@workspace/sanity-blocks/internal/portable-text-to-markdown";
 import { sanityFetch } from "@workspace/sanity/live";
 import {
   queryGlobalSeoSettings,
   querySitemapData,
 } from "@workspace/sanity/query";
-import { absolutizeUrl } from "@workspace/sanity-blocks/internal/portable-text-to-markdown";
+import type { QuerySitemapDataResult } from "@workspace/sanity/types";
 
 import { getBaseUrl } from "@/utils";
 
@@ -14,6 +15,7 @@ const BASE_URL = getBaseUrl();
 
 function mdHref(slug: string): string {
   const path = slug.startsWith("/") ? slug : `/${slug}`;
+
   return absolutizeUrl(`${path}.md`, BASE_URL);
 }
 
@@ -28,10 +30,12 @@ const HEADERS = {
 
 async function fetchSettings() {
   "use cache";
+
   const { data } = await sanityFetch({
     query: queryGlobalSeoSettings,
     ...PUBLISHED,
   });
+
   return data;
 }
 
@@ -40,25 +44,52 @@ async function fetchSettings() {
 // `generateStaticParams` and on-site search, which must still see noindexed docs.
 async function fetchIndex() {
   "use cache";
+
   const { data } = await sanityFetch({
     query: querySitemapData,
     ...PUBLISHED,
   });
+
   return data;
 }
 
 function slugToTitle(slug: string): string {
   return slug
-    .replace(/^\//, "")
+    .replace(/^\//u, "")
     .split("/")
     .filter(Boolean)
     .map((segment) =>
       segment
         .split("-")
         .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
-        .join(" ")
+        .join(" "),
     )
     .join(" / ");
+}
+
+function pageLines(slugs: QuerySitemapDataResult["slugPages"]): string[] {
+  return [
+    `- [Home](${mdHref("/index")})`,
+    // A singleton, not a `page`, so it is absent from the slug list above.
+    `- [Blog](${mdHref("/blog")})`,
+    ...slugs.flatMap(({ slug }) => {
+      if (!slug) {
+        return [];
+      }
+
+      const path = slug.startsWith("/") ? slug : `/${slug}`;
+
+      return [`- [${slugToTitle(path)}](${mdHref(path)})`];
+    }),
+  ];
+}
+
+function blogLines(posts: QuerySitemapDataResult["blogPages"]): string[] {
+  return posts.flatMap((post) =>
+    post.slug
+      ? [`- [${post.title || slugToTitle(post.slug)}](${mdHref(post.slug)})`]
+      : [],
+  );
 }
 
 export async function GET(): Promise<Response> {
@@ -75,6 +106,7 @@ export async function GET(): Promise<Response> {
   // with an empty one tells crawlers the site has no pages, for an hour.
   if (indexResult.status === "rejected") {
     logger.error("llms.txt: content fetch failed", indexResult.reason);
+
     return new Response("llms.txt is temporarily unavailable\n", {
       status: 503,
       headers: {
@@ -87,41 +119,21 @@ export async function GET(): Promise<Response> {
 
   const settings =
     settingsResult.status === "fulfilled" ? settingsResult.value : null;
+
   const index = indexResult.value;
-  const slugs = index?.slugPages ?? [];
-  const posts = index?.blogPages ?? [];
 
-  const siteTitle = settings?.siteTitle ?? "Turbo Start Sanity";
-  const siteDescription = settings?.siteDescription ?? "";
-
-  const pageLines = [
-    `- [Home](${mdHref("/index")})`,
-    // A singleton, not a `page`, so it is absent from the slug list above.
-    `- [Blog](${mdHref("/blog")})`,
-    ...slugs.flatMap(({ slug }) => {
-      if (!slug) {
-        return [];
-      }
-      const path = slug.startsWith("/") ? slug : `/${slug}`;
-      return [`- [${slugToTitle(path)}](${mdHref(path)})`];
-    }),
-  ];
-
-  const blogLines = posts.flatMap((post) =>
-    post.slug
-      ? [`- [${post.title ?? slugToTitle(post.slug)}](${mdHref(post.slug)})`]
-      : []
-  );
+  const siteTitle = settings?.siteTitle || "Turbo Start Sanity";
+  const siteDescription = settings?.siteDescription || "";
 
   const body = [
     `# ${siteTitle}`,
     ...(siteDescription ? [`> ${siteDescription}`] : []),
     "",
     "## Pages",
-    ...pageLines,
+    ...pageLines(index.slugPages),
     "",
     "## Blog",
-    ...blogLines,
+    ...blogLines(index.blogPages),
   ].join("\n");
 
   return new Response(`${body}\n`, { headers: HEADERS });

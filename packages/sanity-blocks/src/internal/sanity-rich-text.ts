@@ -2,11 +2,11 @@ import { CodeBlockIcon } from "@sanity/icons/CodeBlock";
 import { ImageIcon } from "@sanity/icons/Image";
 import { LinkIcon } from "@sanity/icons/Link";
 import { ThLargeIcon } from "@sanity/icons/ThLarge";
-import {
-  type ConditionalProperty,
-  defineArrayMember,
-  defineField,
-} from "sanity";
+import { defineArrayMember, defineField } from "sanity";
+import type { ConditionalProperty, FieldDefinition } from "sanity";
+
+import type { CodeBlockValue } from "./code-block";
+import type { TableRowValue } from "./table-block";
 
 // Single source of truth for portable text member names
 const PORTABLE_TEXT_MEMBER_NAMES = {
@@ -64,7 +64,7 @@ const PORTABLE_TEXT_MARKS = {
   decorators: PORTABLE_TEXT_MARK_DECORATORS,
 };
 
-const richTextMembers = [
+export const richTextMembers = [
   defineArrayMember({
     name: PORTABLE_TEXT_MEMBER_NAMES.block,
     type: "block",
@@ -136,11 +136,12 @@ const richTextMembers = [
         language: "language",
         code: "code",
       },
-      prepare({ filename, language, code }) {
-        const firstLine = (code ?? "").split("\n")[0]?.trim();
+      prepare({ filename, language, code }: CodeBlockValue) {
+        const firstLine = (code || "").split("\n")[0]?.trim();
+
         return {
           title: filename || firstLine || "Code Block",
-          subtitle: language ?? "Code",
+          subtitle: language || "Code",
         };
       },
     },
@@ -165,6 +166,7 @@ const richTextMembers = [
         name: "rows",
         type: "array",
         title: "Rows",
+        description: "The table's rows, from top to bottom.",
         of: [
           defineArrayMember({
             name: "row",
@@ -174,6 +176,7 @@ const richTextMembers = [
                 name: "cells",
                 type: "array",
                 title: "Cells",
+                description: "The cells in this row, from left to right.",
                 of: [
                   defineArrayMember({
                     name: "cell",
@@ -182,6 +185,7 @@ const richTextMembers = [
                       defineField({
                         name: "value",
                         type: "array",
+                        description: "The text in this cell.",
                         of: [
                           defineArrayMember({
                             type: "block",
@@ -203,14 +207,17 @@ const richTextMembers = [
       select: {
         rows: "rows",
       },
-      prepare({ rows }) {
+      prepare({ rows }: { rows?: TableRowValue[] | null }) {
         const rowCount = Array.isArray(rows) ? rows.length : 0;
-        const columnCount = Array.isArray(rows?.[0]?.cells)
-          ? rows[0].cells.length
+        const firstRow = rows?.[0];
+
+        const columnCount = Array.isArray(firstRow?.cells)
+          ? firstRow.cells.length
           : 0;
+
         return {
           title:
-            rowCount && columnCount
+            rowCount > 0 && columnCount > 0
               ? `${rowCount}×${columnCount} Table`
               : "Table",
         };
@@ -220,7 +227,7 @@ const richTextMembers = [
 ];
 
 export const portableTextMemberTypes = Object.values(
-  PORTABLE_TEXT_MEMBER_NAMES
+  PORTABLE_TEXT_MEMBER_NAMES,
 );
 
 export type PortableTextMemberType = (typeof portableTextMemberTypes)[number];
@@ -233,26 +240,28 @@ export const definePortableTextField = (
     hidden?: ConditionalProperty;
     name?: string;
     title?: string;
-  }
-) => {
+  },
+): FieldDefinition => {
   if (memberTypes.length === 0) {
     throw new Error(
-      "definePortableTextField requires at least one member type"
+      "definePortableTextField requires at least one member type",
     );
   }
 
   const invalidMemberTypes = memberTypes.filter(
-    (type) => !portableTextMemberTypes.includes(type)
+    (type) => !portableTextMemberTypes.includes(type),
   );
+
   if (invalidMemberTypes.length > 0) {
     throw new Error(
-      `definePortableTextField received unsupported member types: ${invalidMemberTypes.join(", ")}`
+      `definePortableTextField received unsupported member types: ${invalidMemberTypes.join(", ")}`,
     );
   }
 
   const { description = "", hidden, name = "richText" } = options ?? {};
-  const selectedMembers = richTextMembers.filter(
-    (member) => member.name && memberTypes.includes(member.name)
+
+  const selectedMembers = richTextMembers.filter((member) =>
+    memberTypes.includes(member.name),
   );
 
   return defineField({

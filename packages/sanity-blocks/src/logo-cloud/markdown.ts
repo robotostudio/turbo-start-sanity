@@ -1,9 +1,5 @@
-import {
-  imageToMarkdown,
-  joinSections,
-  type MarkdownBlock,
-  type MarkdownOptions,
-} from "../internal/markdown";
+import { imageToMarkdown, joinSections } from "../internal/markdown";
+import type { MarkdownBlock, MarkdownOptions } from "../internal/markdown";
 import {
   absolutizeUrl,
   formatUrl,
@@ -11,19 +7,23 @@ import {
 
 export function logoCloudToMarkdown(
   block: MarkdownBlock,
-  options: MarkdownOptions
+  options: MarkdownOptions,
 ): string {
   const logos = (block.logos ?? [])
     .map((logo) => {
       const media = imageToMarkdown(logo.image, options);
+
       if (!media) {
         return "";
       }
-      const href = logo.href;
+
+      const { href } = logo;
+
       const item =
         href && href !== "#"
           ? `[${media}](${formatUrl(absolutizeUrl(href, options.baseUrl))})`
           : media;
+
       return `- ${item}`;
     })
     .filter(Boolean);

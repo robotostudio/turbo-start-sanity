@@ -1,11 +1,10 @@
-import {
-  type MarkdownBlock,
-  pageBuilderToMarkdown,
-} from "@workspace/sanity-blocks/internal/page-builder-to-markdown";
+import { pageBuilderToMarkdown } from "@workspace/sanity-blocks/internal/page-builder-to-markdown";
+import { expect, test } from "vitest";
 
 import { para } from "./testing/fixtures";
 
 test("returns empty string for missing input", () => {
+  // oxlint-disable-next-line unicorn/no-useless-undefined -- the parameter is required: undefined is the missing-value case under test
   expect(pageBuilderToMarkdown(undefined)).toBe("");
   expect(pageBuilderToMarkdown(null)).toBe("");
   expect(pageBuilderToMarkdown([])).toBe("");
@@ -32,14 +31,18 @@ test("serializes an FAQ block as semantic markdown, not a component tag", () => 
     },
   ]);
 
-  expect(md).toContain("**FAQ**");
-  expect(md).toContain("## Questions");
-  expect(md).toContain("Helpful answers");
-  expect(md).toContain("### What is this?");
-  expect(md).toContain("An answer.");
-  expect(md).toContain("[See all](/faq)");
+  const missing = [
+    "**FAQ**",
+    "## Questions",
+    "Helpful answers",
+    "### What is this?",
+    "An answer.",
+    "[See all](/faq)",
+  ].filter((part) => !md.includes(part));
+
+  expect(missing).toStrictEqual([]);
   // The acceptance criterion: no raw <FAQComponent/> style tags.
-  expect(md).not.toMatch(/<[A-Za-z]/);
+  expect(md).not.toMatch(/<[A-Za-z]/u);
 });
 
 test("serializes hero with buttons as markdown links", () => {
@@ -97,12 +100,12 @@ test("serializes subscribe newsletter without form markup", () => {
   expect(md).toContain("## Stay in the loop");
   expect(md).toContain("Subscribe for updates.");
   expect(md).toContain("No spam.");
-  expect(md).not.toMatch(/<(form|input|button)/i);
+  expect(md).not.toMatch(/<(form|input|button)/iu);
 });
 
 test("unknown blocks contribute nothing", () => {
   const md = pageBuilderToMarkdown([
-    { _type: "someFutureBlock", title: "Ignore me" } as MarkdownBlock,
+    { _type: "someFutureBlock", title: "Ignore me" },
     { _type: "richTextBlock", title: "Kept", richText: para("Body.") },
   ]);
 
@@ -126,6 +129,7 @@ test("treats '#' href as no link (plain text fallback)", () => {
       link: { title: "More", href: "#" },
     },
   ]);
+
   expect(faq).toContain("More");
   expect(faq).not.toContain("(#)");
 });
@@ -145,6 +149,7 @@ test("keeps no-href links as plain text instead of dropping them", () => {
       link: { title: "All questions" },
     },
   ]);
+
   expect(faq).toContain("All questions");
   expect(faq).not.toContain("](");
 });

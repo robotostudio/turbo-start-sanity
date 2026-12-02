@@ -1,17 +1,17 @@
 import type { ValidationContext } from "sanity";
 import { describe, expect, it, vi } from "vitest";
 
+import { generateSlugFromTitle } from "./slug-generation";
 import {
   createSlugErrorValidator,
   createSlugUniqueValidator,
   createSlugWarningValidator,
-  generateSlugFromTitle,
   getDocumentTypeConfig,
 } from "./slug-validation";
 
 const errorsFor = (docType: string, slug: string | undefined) =>
   createSlugErrorValidator(getDocumentTypeConfig(docType))(
-    slug === undefined ? undefined : { current: slug }
+    slug ? { current: slug } : undefined,
   );
 
 const warningsFor = (slug: string) =>
@@ -68,7 +68,7 @@ describe("slug error validator", () => {
       [
         "URL path must not end with a forward slash (/)",
         "Underscores aren't allowed. Use hyphens instead.",
-      ].join("; ")
+      ].join("; "),
     );
   });
 });
@@ -88,31 +88,37 @@ describe("slug warning validator", () => {
 
 describe("slug unique validator", () => {
   const contextFor = (taken: number) => {
-    const fetch = vi.fn(
-      async (_query: string, _params: Record<string, string>) => taken
-    );
+    const fetch = vi
+      .fn<(query: string, params: Record<string, string>) => Promise<number>>()
+      .mockResolvedValue(taken);
+
+    // SAFETY: a partial fake; the validator reads only document._id and getClient().fetch.
+    // oxlint-disable-next-line roboto/no-chained-type-assertions, typescript/no-unsafe-type-assertion -- a partial fake; the validator reads only document._id and getClient().fetch
     const context = {
       document: { _id: "drafts.abc", _type: "page" },
       getClient: () => ({ fetch }),
     } as unknown as ValidationContext;
+
     return { context, fetch };
   };
 
   it("rejects a slug another document already uses", async () => {
     const { context } = contextFor(1);
+
     await expect(
-      createSlugUniqueValidator()({ current: "/about" }, context)
+      createSlugUniqueValidator()({ current: "/about" }, context),
     ).resolves.toBe(
-      "“/about” is already used by another document. URLs must be unique."
+      "“/about” is already used by another document. URLs must be unique.",
     );
   });
 
   it("accepts a free slug, excluding the document's own draft and published copies", async () => {
     const { context, fetch } = contextFor(0);
+
     await expect(
-      createSlugUniqueValidator()({ current: "/about" }, context)
+      createSlugUniqueValidator()({ current: "/about" }, context),
     ).resolves.toBe(true);
-    expect(fetch.mock.calls[0]?.[1]).toEqual({
+    expect(fetch.mock.calls[0]?.[1]).toStrictEqual({
       draft: "drafts.abc",
       published: "abc",
       slug: "/about",
@@ -121,14 +127,15 @@ describe("slug unique validator", () => {
 
   it("skips the lookup when the slug is empty", async () => {
     const { context, fetch } = contextFor(1);
+
     await expect(createSlugUniqueValidator()(undefined, context)).resolves.toBe(
-      true
+      true,
     );
     expect(fetch).not.toHaveBeenCalled();
   });
 });
 
-describe("generateSlugFromTitle", () => {
+describe("slug from title", () => {
   it.each([
     ["Hello World", "page", undefined, "/hello-world"],
     ["Hello World", "page", "/old", "/hello-world"],

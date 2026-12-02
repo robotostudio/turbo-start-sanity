@@ -2,8 +2,10 @@ import {
   absolutizeUrl,
   portableTextToMarkdown,
 } from "@workspace/sanity-blocks/internal/portable-text-to-markdown";
+import { expect, test } from "vitest";
 
 test("returns empty string for missing or empty input", () => {
+  // oxlint-disable-next-line unicorn/no-useless-undefined -- the parameter is required: undefined is the missing-value case under test
   expect(portableTextToMarkdown(undefined)).toBe("");
   expect(portableTextToMarkdown(null)).toBe("");
   expect(portableTextToMarkdown([])).toBe("");
@@ -54,24 +56,30 @@ test("applies decorators and custom links", () => {
   expect(md).toBe("**Bold **`and code` and [a link](/features)");
 });
 
-test("absolutizeUrl rewrites only root-relative internal paths", () => {
-  const base = "https://example.com";
-  // root-relative → absolute
-  expect(absolutizeUrl("/about", base)).toBe("https://example.com/about");
+test("absolutizeUrl rewrites a root-relative path against the base", () => {
+  expect(absolutizeUrl("/about", "https://example.com")).toBe(
+    "https://example.com/about",
+  );
   // trailing slash on base is normalized
   expect(absolutizeUrl("/about", "https://example.com/")).toBe(
-    "https://example.com/about"
+    "https://example.com/about",
   );
+});
+
+test("absolutizeUrl leaves every other href, and a path with no base, as is", () => {
+  const base = "https://example.com";
+
   // already absolute / protocol-relative / scheme / anchor are untouched
   expect(absolutizeUrl("https://other.com/x", base)).toBe(
-    "https://other.com/x"
+    "https://other.com/x",
   );
   expect(absolutizeUrl("//cdn.example.com/x", base)).toBe(
-    "//cdn.example.com/x"
+    "//cdn.example.com/x",
   );
   expect(absolutizeUrl("mailto:a@b.com", base)).toBe("mailto:a@b.com");
   expect(absolutizeUrl("#section", base)).toBe("#section");
   // no baseUrl → left relative
+  // oxlint-disable-next-line unicorn/no-useless-undefined -- the parameter is required: undefined is the missing-value case under test
   expect(absolutizeUrl("/about", undefined)).toBe("/about");
 });
 
@@ -85,7 +93,7 @@ test("custom links become absolute when baseUrl is provided", () => {
         children: [{ _type: "span", text: "a link", marks: ["l"] }],
       },
     ],
-    { baseUrl: "https://example.com" }
+    { baseUrl: "https://example.com" },
   );
 
   expect(md).toBe("[a link](https://example.com/features)");
@@ -97,6 +105,7 @@ test("custom links with an unsafe scheme drop to an empty target", () => {
       _type: "block",
       style: "normal",
       markDefs: [
+        // oxlint-disable-next-line eslint/no-script-url -- test input: the serializer must drop a javascript: URL
         { _key: "l", _type: "customLink", href: "javascript:alert(1)" },
       ],
       children: [{ _type: "span", text: "click me", marks: ["l"] }],
@@ -160,15 +169,17 @@ test("renders images via the resolver and falls back to text without one", () =>
         caption: "Figure 1",
       },
     ],
-    { resolveImageUrl: () => "https://cdn.example.com/img.webp" }
+    { resolveImageUrl: () => "https://cdn.example.com/img.webp" },
   );
+
   expect(withUrl).toBe(
-    "![A diagram](https://cdn.example.com/img.webp)\n\n_Figure 1_"
+    "![A diagram](https://cdn.example.com/img.webp)\n\n_Figure 1_",
   );
 
   const withoutUrl = portableTextToMarkdown([
     { _type: "image", id: "image-abc", alt: "A diagram" },
   ]);
+
   expect(withoutUrl).toBe("A diagram");
 });
 
@@ -180,7 +191,7 @@ test("keeps code-span text raw and fences embedded backticks", () => {
         style: "normal",
         children: [{ _type: "span", text: "a_b", marks: ["code"] }],
       },
-    ])
+    ]),
   ).toBe("`a_b`");
 
   expect(
@@ -190,7 +201,7 @@ test("keeps code-span text raw and fences embedded backticks", () => {
         style: "normal",
         children: [{ _type: "span", text: "a`b", marks: ["code"] }],
       },
-    ])
+    ]),
   ).toBe("``a`b``");
 });
 
@@ -260,9 +271,9 @@ test("passes span text through without escaping Markdown metacharacters", () => 
 
 test("block-leading: escapes bullet, plus, and star markers at paragraph start", () => {
   for (const [text, expected] of [
-    ["- x", "\\- x"],
-    ["+ item", "\\+ item"],
-    ["* star", "\\* star"],
+    ["- x", String.raw`\- x`],
+    ["+ item", String.raw`\+ item`],
+    ["* star", String.raw`\* star`],
   ] as const) {
     expect(
       portableTextToMarkdown([
@@ -271,16 +282,16 @@ test("block-leading: escapes bullet, plus, and star markers at paragraph start",
           style: "normal",
           children: [{ _type: "span", text }],
         },
-      ])
+      ]),
     ).toBe(expected);
   }
 });
 
 test("block-leading: escapes ordered-list markers (period and paren) at paragraph start", () => {
   for (const [text, expected] of [
-    ["1. x", "1\\. x"],
-    ["2) y", "2\\) y"],
-    ["10. z", "10\\. z"],
+    ["1. x", String.raw`1\. x`],
+    ["2) y", String.raw`2\) y`],
+    ["10. z", String.raw`10\. z`],
   ] as const) {
     expect(
       portableTextToMarkdown([
@@ -289,7 +300,7 @@ test("block-leading: escapes ordered-list markers (period and paren) at paragrap
           style: "normal",
           children: [{ _type: "span", text }],
         },
-      ])
+      ]),
     ).toBe(expected);
   }
 });
@@ -302,15 +313,15 @@ test("block-leading: escapes blockquote marker at paragraph start", () => {
         style: "normal",
         children: [{ _type: "span", text: "> quoted" }],
       },
-    ])
-  ).toBe("\\> quoted");
+    ]),
+  ).toBe(String.raw`\> quoted`);
 });
 
 test("block-leading: escapes ATX heading markers at paragraph start", () => {
   for (const [text, expected] of [
-    ["# H1", "\\# H1"],
-    ["## H2", "\\## H2"],
-    ["###### H6", "\\###### H6"],
+    ["# H1", String.raw`\# H1`],
+    ["## H2", String.raw`\## H2`],
+    ["###### H6", String.raw`\###### H6`],
   ] as const) {
     expect(
       portableTextToMarkdown([
@@ -319,7 +330,7 @@ test("block-leading: escapes ATX heading markers at paragraph start", () => {
           style: "normal",
           children: [{ _type: "span", text }],
         },
-      ])
+      ]),
     ).toBe(expected);
   }
 });
@@ -333,8 +344,8 @@ test("block-leading: escapes thematic break sequences in normal paragraphs", () 
           style: "normal",
           children: [{ _type: "span", text }],
         },
-      ])
-    ).toMatch(/^\\/);
+      ]),
+    ).toMatch(/^\\/u);
   }
 });
 
@@ -353,6 +364,7 @@ test("block-leading: real bullet and number listItems still render as list marke
       children: [{ _type: "span", text: "Step" }],
     },
   ]);
+
   expect(md).toContain("- Bullet");
   expect(md).toContain("1. Step");
 });
@@ -367,7 +379,7 @@ test("block-leading: inline underscores in normal paragraphs are not over-escape
         style: "normal",
         children: [{ _type: "span", text: "user_name_field" }],
       },
-    ])
+    ]),
   ).toBe("user_name_field");
 });
 
@@ -446,5 +458,6 @@ test("never emits raw JSX-style tags", () => {
       children: [{ _type: "span", text: "Section" }],
     },
   ]);
-  expect(md).not.toMatch(/<[A-Za-z]/);
+
+  expect(md).not.toMatch(/<[A-Za-z]/u);
 });

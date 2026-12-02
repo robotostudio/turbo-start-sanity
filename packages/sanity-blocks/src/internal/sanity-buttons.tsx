@@ -1,7 +1,7 @@
 import { cn } from "@workspace/tailwind-config/utils";
 import { Button } from "@workspace/ui/components/button";
 import Link from "next/link";
-import type { ComponentProps } from "react";
+import type { ComponentProps, JSX } from "react";
 
 import { sanitizeHref } from "./safe-href";
 
@@ -15,21 +15,21 @@ export interface ButtonProps {
 
 type ButtonVariant = ComponentProps<typeof Button>["variant"];
 
-type SanityButtonsProps = {
+interface SanityButtonsProps {
   buttons?: ButtonProps[] | null;
   className?: string;
   buttonClassName?: string;
   size?: "sm" | "lg" | "default" | "icon" | null;
-};
+}
 
-type SanityButtonRenderProps = {
+interface SanityButtonRenderProps {
   text?: string | null;
   href?: string | null;
   variant?: Exclude<ButtonVariant, null | undefined>;
   openInNewTab?: boolean | null;
   className?: string;
   size?: SanityButtonsProps["size"];
-};
+}
 
 const VALID_VARIANTS = [
   "default",
@@ -41,9 +41,9 @@ const VALID_VARIANTS = [
 ] as const;
 
 function isValidVariant(
-  v: string | null | undefined
+  v: string | null | undefined,
 ): v is Exclude<ButtonVariant, null | undefined> {
-  return v != null && (VALID_VARIANTS as readonly string[]).includes(v);
+  return VALID_VARIANTS.some((variant) => variant === v);
 }
 
 function SanityButton({
@@ -55,27 +55,28 @@ function SanityButton({
   size,
 }: Readonly<SanityButtonRenderProps>) {
   const safeHref = sanitizeHref(href);
+
   if (!safeHref) {
     return <Button>Link Broken</Button>;
   }
+
+  const newTab = openInNewTab === true;
 
   return (
     <Button
       asChild
       className={cn("rounded-full", className)}
-      size={size ?? "default"}
-      variant={variant ?? "default"}
+      size={size || "default"}
+      variant={variant}
     >
       <Link
         href={safeHref}
         prefetch
-        rel={openInNewTab ? "noopener noreferrer" : undefined}
-        target={openInNewTab ? "_blank" : "_self"}
+        rel={newTab ? "noopener noreferrer" : undefined}
+        target={newTab ? "_blank" : "_self"}
       >
         {text}
-        {openInNewTab ? (
-          <span className="sr-only"> (opens in a new tab)</span>
-        ) : null}
+        {newTab ? <span className="sr-only"> (opens in a new tab)</span> : null}
       </Link>
     </Button>
   );
@@ -86,8 +87,8 @@ export function SanityButtons({
   className,
   buttonClassName,
   size = "default",
-}: Readonly<SanityButtonsProps>) {
-  if (!buttons?.length) {
+}: Readonly<SanityButtonsProps>): JSX.Element | null {
+  if (!buttons || buttons.length === 0) {
     return null;
   }
 
@@ -97,7 +98,7 @@ export function SanityButtons({
         <SanityButton
           className={buttonClassName}
           href={button.href}
-          key={button._key ?? `button-${index}`}
+          key={button._key || `button-${index}`}
           openInNewTab={button.openInNewTab}
           size={size}
           text={button.text}

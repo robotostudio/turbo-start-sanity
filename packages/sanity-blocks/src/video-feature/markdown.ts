@@ -2,10 +2,9 @@ import {
   eyebrowToMarkdown,
   headingToMarkdown,
   joinSections,
-  type MarkdownBlock,
-  type MarkdownOptions,
   muxVideoToMarkdown,
 } from "../internal/markdown";
+import type { MarkdownBlock, MarkdownOptions } from "../internal/markdown";
 import {
   escapeMarkdown,
   portableTextToMarkdown,
@@ -13,13 +12,14 @@ import {
 
 export function videoFeatureToMarkdown(
   block: MarkdownBlock,
-  options: MarkdownOptions
+  options: MarkdownOptions,
 ): string {
   // `||`, not `??`: Sanity keeps "" for a cleared field, which would win.
   const still = muxVideoToMarkdown(
     block.video?.asset,
-    block.caption || block.title
+    block.caption || block.title,
   );
+
   const caption = block.caption?.trim();
 
   return joinSections([

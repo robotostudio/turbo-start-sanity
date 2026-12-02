@@ -1,21 +1,27 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+// oxlint-disable-next-line roboto/no-module-mocking, vitest/prefer-import-in-mock -- seo.ts reads @workspace/env/client directly; a one-key env fails the typed form
 vi.mock("@workspace/env/client", () => ({
   env: { NEXT_PUBLIC_VERCEL_ENV: "development" },
 }));
 
+// oxlint-disable-next-line roboto/no-module-mocking, vitest/prefer-import-in-mock -- seo.ts imports its query directly; a plain string fails the typed defineQuery literal
 vi.mock("@workspace/sanity/query", () => ({
   queryGlobalSeoSettings: "*[_id == 'settings'][0]",
 }));
 
-const sanityFetchMetadata = vi.fn();
+const sanityFetchMetadata = vi.fn<
+  (options: { perspective: string }) => Promise<{
+    data: { siteTitle?: string; siteDescription?: string } | null;
+  }>
+>();
 
+// oxlint-disable-next-line roboto/no-module-mocking, vitest/prefer-import-in-mock -- seo.ts imports its fetchers directly; a stub of the generic sanityFetchMetadata fails the typed form
 vi.mock("@workspace/sanity/live", () => ({
-  getDynamicFetchOptions: async () => ({
-    perspective: "drafts",
-    stega: false,
-  }),
-  sanityFetchMetadata: (...args: unknown[]) => sanityFetchMetadata(...args),
+  getDynamicFetchOptions: vi
+    .fn<() => Promise<{ perspective: string; stega: boolean }>>()
+    .mockResolvedValue({ perspective: "drafts", stega: false }),
+  sanityFetchMetadata,
 }));
 
 const { getNotFoundMetadata, seoFromDocument } = await import("./seo");
@@ -40,7 +46,7 @@ describe("seoFromDocument", () => {
   it("titles an existing document from its own fields", async () => {
     const metadata = await seoFromDocument(
       { title: "About", seoNoIndex: false },
-      { slug: "/about" }
+      { slug: "/about" },
     );
 
     expect(metadata.title).toBe("About / Turbo Start Sanity");
@@ -71,7 +77,7 @@ describe("getNotFoundMetadata", () => {
     expect(metadata.title).toBe("Page not found / Acme");
     expect(metadata.description).toBe("Acme builds rockets");
     expect(sanityFetchMetadata).toHaveBeenCalledWith(
-      expect.objectContaining({ perspective: "published" })
+      expect.objectContaining({ perspective: "published" }),
     );
   });
 

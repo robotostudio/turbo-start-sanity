@@ -1,10 +1,11 @@
 import { copyFile, mkdir, readdir, rm, stat } from "node:fs/promises";
-import { dirname, isAbsolute, join, relative, resolve } from "node:path";
-import { fileURLToPath } from "node:url";
+import { isAbsolute, join, relative, resolve } from "node:path";
 import { parseArgs } from "node:util";
 
-const scriptDir = dirname(fileURLToPath(import.meta.url));
+const scriptDir = import.meta.dirname;
+
 const packageRoot = resolve(scriptDir, "..");
+
 const sourceRoot = join(packageRoot, "src");
 
 const options = parseArgs({
@@ -20,29 +21,32 @@ const options = parseArgs({
 });
 
 const targetRootArg = options.values["target-root"]?.trim();
-const rawFilePrefix = options.values["file-prefix"];
+
+const filePrefix = options.values["file-prefix"]?.trim();
 
 if (!targetRootArg) {
   throw new Error("sync-thumbnails requires --target-root");
 }
 
-if (typeof rawFilePrefix !== "string" || rawFilePrefix.trim() === "") {
+if (!filePrefix) {
   throw new Error("sync-thumbnails requires --file-prefix");
 }
 
-const filePrefix = rawFilePrefix.trim();
-if (/[/\\]/.test(filePrefix) || filePrefix.includes("..")) {
+if (/[/\\]/u.test(filePrefix) || filePrefix.includes("..")) {
   throw new Error(
-    'sync-thumbnails --file-prefix must not contain path separators or ".."'
+    'sync-thumbnails --file-prefix must not contain path separators or ".."',
   );
 }
+
 const targetRoot = resolve(packageRoot, targetRootArg);
+
 const allowedRoot = resolve(packageRoot, "..", "..");
+
 const rel = relative(allowedRoot, targetRoot);
 
 if (isAbsolute(rel) || rel.startsWith("..")) {
   throw new Error(
-    "sync-thumbnails --target-root must be inside workspace root"
+    "sync-thumbnails --target-root must be inside workspace root",
   );
 }
 
@@ -59,9 +63,9 @@ const syncThumbnails = async () => {
         (entry) =>
           entry.isFile() &&
           entry.name.startsWith(filePrefix) &&
-          entry.name.endsWith(".png")
+          entry.name.endsWith(".png"),
       )
-      .map((entry) => rm(join(targetRoot, entry.name), { force: true }))
+      .map(async (entry) => rm(join(targetRoot, entry.name), { force: true })),
   );
 
   const entries = await readdir(sourceRoot, { withFileTypes: true });
@@ -71,9 +75,9 @@ const syncThumbnails = async () => {
       .filter((entry) => entry.isDirectory())
       .map(async (entry) => {
         if (
-          entry.name.trim() === "" ||
-          /[/\\]/.test(entry.name) ||
-          /^\.+$/.test(entry.name)
+          !entry.name.trim() ||
+          /[/\\]/u.test(entry.name) ||
+          /^\.+$/u.test(entry.name)
         ) {
           return;
         }
@@ -82,11 +86,16 @@ const syncThumbnails = async () => {
 
         try {
           const thumbnailStats = await stat(sourceFile);
+
           if (!thumbnailStats.isFile()) {
             return;
           }
         } catch (error) {
-          if ((error as NodeJS.ErrnoException).code === "ENOENT") {
+          if (
+            error instanceof Error &&
+            "code" in error &&
+            error.code === "ENOENT"
+          ) {
             return;
           }
 
@@ -95,7 +104,7 @@ const syncThumbnails = async () => {
 
         const targetFile = join(targetRoot, generatedFileName(entry.name));
         await copyFile(sourceFile, targetFile);
-      })
+      }),
   );
 };
 

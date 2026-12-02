@@ -2,28 +2,30 @@ import { BlockEyebrow } from "@workspace/sanity-blocks/internal/block-eyebrow";
 import { SanityImage } from "@workspace/sanity-blocks/internal/sanity-image";
 import { cn } from "@workspace/tailwind-config/utils";
 import Link from "next/link";
+import type { JSX } from "react";
 
 import { getBlogCategoryLabel } from "@/lib/blog-categories";
 import type { Blog } from "@/types";
 import { formatDate } from "@/utils";
 
-type BlogImageProps = {
+interface BlogImageProps {
   image: Blog["image"];
   title?: string | null;
   className?: string;
-};
+}
 
 function BlogImage({ image, title, className }: Readonly<BlogImageProps>) {
+  // oxlint-disable-next-line typescript/no-unnecessary-condition -- a draft post with no image yet projects `image` as null; the type is non-null only from `Rule.required()`
   if (!image?.id) {
     return null;
   }
 
   return (
     <SanityImage
-      alt={title ?? "Blog post"}
+      alt={title || "Blog post"}
       className={cn(
         "absolute inset-0 size-full rounded-none object-cover",
-        className
+        className,
       )}
       fetchPriority="high"
       height={600}
@@ -35,9 +37,9 @@ function BlogImage({ image, title, className }: Readonly<BlogImageProps>) {
   );
 }
 
-type BlogCardProps = {
+interface BlogCardProps {
   blog: Blog;
-};
+}
 
 function BlogDate({
   publishedAt,
@@ -55,7 +57,7 @@ function BlogDate({
   return (
     <time
       className={cn("text-sm text-zinc-800 dark:text-zinc-200", className)}
-      dateTime={publishedAt ?? ""}
+      dateTime={publishedAt || ""}
     >
       {formatted}
     </time>
@@ -121,18 +123,18 @@ function BlogMeta({
   );
 }
 
-export function FeaturedBlogCard({ blog }: BlogCardProps) {
+export function FeaturedBlogCard({ blog }: BlogCardProps): JSX.Element {
   const { title, publishedAt, slug, description, image, authors, category } =
-    blog ?? {};
+    blog;
 
   return (
-    <article className="hover-surface group focus-ring-within relative grid grid-cols-1 border border-border transition-colors hover:border-transparent lg:grid-cols-2">
+    <article className="group focus-ring-within relative grid grid-cols-1 border border-border hover-surface transition-colors hover:border-transparent lg:grid-cols-2">
       <div className="flex flex-col justify-between gap-10 p-6 sm:p-8">
         <BlockEyebrow eyebrow="Featured" />
         <div className="grid gap-4">
           <BlogMeta category={category} publishedAt={publishedAt} />
-          <h2 className="text-balance font-normal text-3xl leading-tight tracking-tight sm:text-4xl">
-            <Link className="outline-none" href={slug ?? "#"}>
+          <h2 className="text-3xl leading-tight font-normal tracking-tight text-balance sm:text-4xl">
+            <Link className="outline-none" href={slug || "#"}>
               <span className="absolute inset-0 z-10" />
               {title}
             </Link>
@@ -143,32 +145,28 @@ export function FeaturedBlogCard({ blog }: BlogCardProps) {
           <BlogAuthor author={authors} />
         </div>
       </div>
-      <div className="relative order-first min-h-60 overflow-hidden border-border border-b lg:order-last lg:min-h-full lg:border-b-0 lg:border-s">
+      <div className="relative order-first min-h-60 overflow-hidden border-b border-border lg:order-last lg:min-h-full lg:border-s lg:border-b-0">
         <BlogImage image={image} title={title} />
       </div>
     </article>
   );
 }
 
-export function BlogCard({ blog }: BlogCardProps) {
-  if (!blog) {
-    return null;
-  }
-
+export function BlogCard({ blog }: BlogCardProps): JSX.Element {
   const { title, publishedAt, slug, description, authors, category } = blog;
 
   return (
-    <article className="hover-surface group focus-ring-within relative flex flex-col gap-4 border border-border p-6 transition-colors hover:border-transparent">
+    <article className="group focus-ring-within relative flex flex-col gap-4 border border-border hover-surface p-6 transition-colors hover:border-transparent">
       <BlogMeta category={category} publishedAt={publishedAt} />
       <div className="flex flex-col gap-3">
-        <h3 className="font-normal text-2xl text-zinc-900 leading-8.5 dark:text-zinc-50">
-          <Link className="outline-none" href={slug ?? "#"}>
+        <h3 className="text-2xl leading-8.5 font-normal text-zinc-900 dark:text-zinc-50">
+          <Link className="outline-none" href={slug || "#"}>
             <span className="absolute inset-0 z-10" />
             {title}
           </Link>
         </h3>
         {description ? (
-          <p className="body-text line-clamp-3 text-muted-foreground">
+          <p className="line-clamp-3 body-text text-muted-foreground">
             {description}
           </p>
         ) : null}
@@ -184,14 +182,14 @@ export function BlogHeader({
 }: {
   title: string | null;
   description: string | null;
-}) {
+}): JSX.Element {
   return (
     <div className="grid gap-6">
-      <h1 className="text-balance font-normal text-4xl tracking-tight sm:text-5xl">
+      <h1 className="text-4xl font-normal tracking-tight text-balance sm:text-5xl">
         {title}
       </h1>
       {description ? (
-        <p className="body-text max-w-2xl text-muted-foreground">
+        <p className="max-w-2xl body-text text-muted-foreground">
           {description}
         </p>
       ) : null}

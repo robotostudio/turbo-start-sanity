@@ -1,10 +1,23 @@
 import type { Answer, FAQPage, Question, WithContext } from "schema-dts";
 
-type RichTextChild = { _type: string; text?: string };
-type RichTextBlock = { _type: string; children?: RichTextChild[] };
+interface RichTextChild {
+  _type: string;
+  text?: string;
+}
 
-type FaqInput = { title?: string | null; richText?: RichTextBlock[] | null };
-type FaqCategoryInput = { faqs?: FaqInput[] | null };
+interface RichTextBlock {
+  _type: string;
+  children?: RichTextChild[];
+}
+
+interface FaqInput {
+  title?: string | null;
+  richText?: RichTextBlock[] | null;
+}
+
+interface FaqCategoryInput {
+  faqs?: FaqInput[] | null;
+}
 
 export interface FaqAccordionInput {
   categories?: FaqCategoryInput[] | null;
@@ -12,12 +25,16 @@ export interface FaqAccordionInput {
 
 function extractPlainText(richText: RichTextBlock[]): string {
   return richText
-    .filter((block) => block._type === "block" && Array.isArray(block.children))
-    .map((block) =>
-      (block.children ?? [])
-        .filter((child) => child._type === "span")
-        .map((child) => child.text ?? "")
-        .join("")
+    .flatMap((block) =>
+      block._type === "block" && Array.isArray(block.children)
+        ? [
+            block.children
+              .flatMap((child) =>
+                child._type === "span" ? [child.text || ""] : [],
+              )
+              .join(""),
+          ]
+        : [],
     )
     .join(" ")
     .trim();
@@ -33,30 +50,32 @@ function extractPlainText(richText: RichTextBlock[]): string {
  * (page-builder-json-ld.tsx) owns the cleaning.
  */
 export function faqAccordionToJsonLd(
-  block: FaqAccordionInput
+  block: FaqAccordionInput,
 ): WithContext<FAQPage> | null {
   // Serialize every question across all categories (that's what the UI shows).
   const sourceFaqs = (block.categories ?? []).flatMap(
-    (category) => category?.faqs ?? []
+    (category) => category.faqs ?? [],
   );
+
   const validFaqs = sourceFaqs.filter(
     (faq): faq is FaqInput & { title: string; richText: RichTextBlock[] } =>
-      Boolean(faq.title && faq.richText)
+      Boolean(faq.title && faq.richText),
   );
-  if (!validFaqs.length) return null;
+
+  if (validFaqs.length === 0) {
+    return null;
+  }
 
   return {
     "@context": "https://schema.org",
     "@type": "FAQPage",
-    mainEntity: validFaqs.map(
-      (faq): Question => ({
-        "@type": "Question",
-        name: faq.title,
-        acceptedAnswer: {
-          "@type": "Answer",
-          text: extractPlainText(faq.richText),
-        } as Answer,
-      })
-    ),
+    mainEntity: validFaqs.map((faq): Question => ({
+      "@type": "Question",
+      name: faq.title,
+      acceptedAnswer: {
+        "@type": "Answer",
+        text: extractPlainText(faq.richText),
+      } satisfies Answer,
+    })),
   };
 }

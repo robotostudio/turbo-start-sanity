@@ -7,12 +7,12 @@ import { runId } from "../presentation-fixtures";
  */
 
 /** Dataset assets a block may reference; `null` when the dataset has none. */
-export type BlockAssets = {
+export interface BlockAssets {
   imageId: string | null;
   muxAssetId: string | null;
-};
+}
 
-export type BlockFixture = {
+export interface BlockFixture {
   /** The `_type`, and the name the test carries. */
   type: string;
   /** What the insert menu shows: the schema `title`, else Sanity's start-cased name. */
@@ -20,12 +20,12 @@ export type BlockFixture = {
   /** Unique text the block must render in the iframe and emit in `.md`. */
   heading: string;
   /** The fields a Studio-inserted block gets patched with. */
-  block: (assets: BlockAssets) => Record<string, unknown>;
+  block: (assets: BlockAssets) => object;
   /** Set when the block carries no copy of its own — its heading is an image's alt text. */
   requiresImage?: boolean;
   /** Set when the schema marks a Mux video required, so the fixture is unpublishable without one. */
   requiresMux?: boolean;
-};
+}
 
 const heading = (type: string) => `E2E ${type} ${runId}`;
 

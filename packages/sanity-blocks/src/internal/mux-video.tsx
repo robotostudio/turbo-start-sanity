@@ -4,17 +4,14 @@ import { cn } from "@workspace/tailwind-config/utils";
 import { Play } from "lucide-react";
 import { stegaClean } from "next-sanity";
 import dynamic from "next/dynamic";
+import type { JSX } from "react";
 import { useState } from "react";
 
-import {
-  type MuxVideoData,
-  muxAspectRatio,
-  muxPlaybackId,
-  muxThumbnailUrl,
-} from "./mux";
+import { muxAspectRatio, muxPlaybackId, muxThumbnailUrl } from "./mux";
+import type { MuxVideoData } from "./mux";
 
 /** ~100 kB of chrome over hls.js: it arrives only when someone asks to watch. */
-const MuxPlayer = dynamic(() => import("@mux/mux-player-react"), {
+const MuxPlayer = dynamic(async () => import("@mux/mux-player-react"), {
   ssr: false,
 });
 
@@ -38,6 +35,25 @@ export interface MuxVideoProps {
   video?: MuxVideoData | null;
 }
 
+/** The poster's play button: pressing it loads the player. */
+function PlayButton({
+  onPlay,
+  videoTitle,
+}: Readonly<{ onPlay: () => void; videoTitle?: string }>) {
+  return (
+    <button
+      aria-label={videoTitle ? `Play video: ${videoTitle}` : "Play video"}
+      className="group absolute inset-0 grid place-items-center"
+      onClick={onPlay}
+      type="button"
+    >
+      <span className="grid size-14 place-items-center rounded-full bg-background/80 text-foreground backdrop-blur transition group-hover:scale-105 group-hover:bg-background">
+        <Play className="size-6 translate-x-px fill-current" />
+      </span>
+    </button>
+  );
+}
+
 /**
  * A Mux clip for content, which waits to be asked for: until then it is a
  * poster and a play button, so neither the player nor the video bytes Mux
@@ -50,7 +66,7 @@ export function MuxVideo({
   options,
   title,
   video,
-}: Readonly<MuxVideoProps>) {
+}: Readonly<MuxVideoProps>): JSX.Element | null {
   const autoPlay = Boolean(options?.autoPlay);
   // Derived, not seeded: Presentation keeps the instance mounted across edits,
   // so state initialised at mount would ignore the editor's toggle.
@@ -58,6 +74,7 @@ export function MuxVideo({
   const playing = autoPlay || pressed;
 
   const playbackId = muxPlaybackId(video);
+
   if (!playbackId) {
     return null;
   }
@@ -74,7 +91,7 @@ export function MuxVideo({
       style={{ aspectRatio: muxAspectRatio(video) }}
     >
       {poster && (
-        // biome-ignore lint/performance/noImgElement: Mux serves this already sized and encoded from its own CDN; next/image would add a proxy hop for nothing.
+        // oxlint-disable-next-line nextjs/no-img-element -- Mux serves this already sized and encoded from its own CDN; next/image would add a proxy hop for nothing.
         <img
           alt=""
           className="absolute inset-0 size-full object-cover"
@@ -100,16 +117,7 @@ export function MuxVideo({
           thumbnailTime={video?.thumbTime ?? undefined}
         />
       ) : (
-        <button
-          aria-label={videoTitle ? `Play video: ${videoTitle}` : "Play video"}
-          className="group absolute inset-0 grid place-items-center"
-          onClick={() => setPressed(true)}
-          type="button"
-        >
-          <span className="grid size-14 place-items-center rounded-full bg-background/80 text-foreground backdrop-blur transition group-hover:scale-105 group-hover:bg-background">
-            <Play className="size-6 translate-x-px fill-current" />
-          </span>
-        </button>
+        <PlayButton onPlay={() => setPressed(true)} videoTitle={videoTitle} />
       )}
     </div>
   );

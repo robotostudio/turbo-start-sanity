@@ -30,7 +30,7 @@ export const richTextBlockSchema = defineType({
     select: {
       title: "title",
     },
-    prepare: ({ title }) => ({
+    prepare: ({ title }: { title?: string }) => ({
       title: title || "Rich Text",
       subtitle: "Rich Text Block",
     }),

@@ -2,7 +2,8 @@ import { describe, expect, it } from "vitest";
 
 import { internalPathOnly, isSafeHref, sanitizeHref } from "./safe-href";
 
-describe("isSafeHref", () => {
+// oxlint-disable-next-line vitest/valid-title -- vitest takes the function as the title, as vitest/prefer-describe-function-title asks
+describe(isSafeHref, () => {
   it.each([
     "https://example.com",
     "http://example.com/path?q=1#frag",
@@ -16,7 +17,9 @@ describe("isSafeHref", () => {
   });
 
   it.each([
+    // oxlint-disable-next-line eslint/no-script-url -- test input: the guard must reject a javascript: URL
     "javascript:alert(1)",
+    // oxlint-disable-next-line eslint/no-script-url -- test input: the guard must reject a mixed-case javascript: URL
     "JavaScript:alert(1)",
     "  javascript:alert(1)",
     "data:text/html;base64,PHNjcmlwdD5hbGVydCgxKTwvc2NyaXB0Pg==",
@@ -28,9 +31,10 @@ describe("isSafeHref", () => {
   });
 });
 
-describe("sanitizeHref", () => {
+// oxlint-disable-next-line vitest/valid-title -- vitest takes the function as the title, as vitest/prefer-describe-function-title asks
+describe(sanitizeHref, () => {
   it("returns undefined for empty, null and undefined", () => {
-    expect(sanitizeHref(undefined)).toBeUndefined();
+    expect(sanitizeHref()).toBeUndefined();
     expect(sanitizeHref(null)).toBeUndefined();
     expect(sanitizeHref("")).toBeUndefined();
     expect(sanitizeHref("   ")).toBeUndefined();
@@ -41,6 +45,7 @@ describe("sanitizeHref", () => {
   });
 
   it("drops a javascript: url so the caller renders unlinked content", () => {
+    // oxlint-disable-next-line eslint/no-script-url -- test input: the sanitizer must drop a javascript: URL
     expect(sanitizeHref("javascript:fetch('//evil')")).toBeUndefined();
   });
 
@@ -51,7 +56,8 @@ describe("sanitizeHref", () => {
 
 const BASE = "http://localhost:3000/api/disable-draft";
 
-describe("internalPathOnly", () => {
+// oxlint-disable-next-line vitest/valid-title -- vitest takes the function as the title, as vitest/prefer-describe-function-title asks
+describe(internalPathOnly, () => {
   it.each([
     "/blog/hello",
     "/",
@@ -69,7 +75,7 @@ describe("internalPathOnly", () => {
   it.each([
     "https://evil.com",
     "//evil.com",
-    "/\\evil.com",
+    String.raw`/\evil.com`,
     "/\t/evil.com",
     "/\n/evil.com",
     "/\r/evil.com",

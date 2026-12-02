@@ -1,9 +1,9 @@
 import { env } from "@workspace/env/client";
 
-export const getBaseUrl = () => {
+export const getBaseUrl = (): string => {
   // Checked first: the Vercel vars below exist only on Vercel.
   if (env.NEXT_PUBLIC_SITE_URL) {
-    return env.NEXT_PUBLIC_SITE_URL.replace(/\/$/, "");
+    return env.NEXT_PUBLIC_SITE_URL.replace(/\/$/u, "");
   }
 
   if (env.NEXT_PUBLIC_VERCEL_ENV === "production") {
@@ -17,7 +17,7 @@ export const getBaseUrl = () => {
   return "http://localhost:3000";
 };
 
-export const capitalize = (str: string) =>
+export const capitalize = (str: string): string =>
   str.charAt(0).toUpperCase() + str.slice(1);
 
 /**
@@ -34,29 +34,36 @@ export function formatDate(value?: string | null): string | null {
   if (!value) {
     return null;
   }
+
   const date = new Date(value);
+
   if (Number.isNaN(date.getTime())) {
     return null;
   }
+
+  // UTC: the values are Sanity `date` fields (midnight UTC), and a fixed zone
+  // keeps the server's and the browser's output the same.
   return date.toLocaleDateString("en-US", {
     year: "numeric",
     month: "short",
     day: "numeric",
+    timeZone: "UTC",
   });
 }
 
 type Response<T> = [T, undefined] | [undefined, string];
 
 export async function handleErrors<T>(
-  promise: Promise<T>
+  promise: Promise<T>,
 ): Promise<Response<T>> {
   try {
     const data = await promise;
+
     return [data, undefined];
-  } catch (err) {
+  } catch (error) {
     return [
       undefined,
-      err instanceof Error ? err.message : JSON.stringify(err),
+      error instanceof Error ? error.message : JSON.stringify(error),
     ];
   }
 }
@@ -66,20 +73,23 @@ export async function handleErrors<T>(
 const BLOG_LIST_PAGE_SIZE = 9;
 
 /** GROQ slice window `[start, end)` into the ordered blog list for a page. */
-export function getBlogPaginationRange(page: number): {
+interface BlogPaginationRange {
   start: number;
   end: number;
-} {
+}
+
+export function getBlogPaginationRange(page: number): BlogPaginationRange {
   const start = Math.max(page - 1, 0) * BLOG_LIST_PAGE_SIZE;
+
   return { start, end: start + BLOG_LIST_PAGE_SIZE };
 }
 
-export type PaginationMetadata = {
+export interface PaginationMetadata {
   currentPage: number;
   totalPages: number;
   totalItems: number;
   itemsPerPage: number;
-};
+}
 
 /**
  * Derive pagination metadata for the blog index. `totalItems` counts list
@@ -88,7 +98,7 @@ export type PaginationMetadata = {
  */
 export function calculateBlogPaginationMetadata(
   totalItems: number,
-  currentPage: number
+  currentPage: number,
 ): PaginationMetadata {
   const totalPages = Math.max(1, Math.ceil(totalItems / BLOG_LIST_PAGE_SIZE));
 
@@ -105,19 +115,19 @@ export function calculateBlogPaginationMetadata(
 const MAX_BLOG_PAGE = 1000;
 
 /**
- * `?page=` as a 1-based page number, or `null` when present but not a positive
- * integer within bounds — a bogus URL that should 404, not alias page 1.
- * Lives here, not in `lib/blog-index`, so the proxy can import it without
- * pulling in the cached fetch.
+ * `?page=` as a 1-based page number, or `0` (no page) when present but not a
+ * positive integer within bounds — a bogus URL that should 404, not alias
+ * page 1. Lives here, not in `lib/blog-index`, so the proxy can import it
+ * without pulling in the cached fetch.
  */
-export function parseBlogPageParam(
-  page: string | null | undefined
-): number | null {
-  if (page === null || page === undefined || page === "") {
+export function parseBlogPageParam(page: string | null | undefined): number {
+  if (!page) {
     return 1;
   }
+
   const parsed = Number(page);
+
   return Number.isInteger(parsed) && parsed > 0 && parsed <= MAX_BLOG_PAGE
     ? parsed
-    : null;
+    : 0;
 }

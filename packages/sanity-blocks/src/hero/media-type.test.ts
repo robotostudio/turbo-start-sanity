@@ -1,8 +1,9 @@
-import { rungFor } from "@workspace/sanity-blocks/hero/hero-video";
+import { rungFor } from "@workspace/sanity-blocks/hero/delivery-rung";
 import {
   isMuxPath,
   mediaTypeOf,
 } from "@workspace/sanity-blocks/hero/media-type";
+import { expect, test } from "vitest";
 
 import { READY_MUX } from "../internal/testing/fixtures";
 
@@ -17,17 +18,17 @@ test("an absent mediaType is inferred from what is actually there", () => {
   expect(mediaTypeOf({ mux: READY_MUX })).toBe("mux");
   expect(mediaTypeOf({})).toBe("sanity");
   expect(mediaTypeOf(null)).toBe("sanity");
-  expect(mediaTypeOf(undefined)).toBe("sanity");
+  expect(mediaTypeOf()).toBe("sanity");
 });
 
 // A signed or errored asset yields no playback id, so there is nothing for the
 // Mux path to render — inferring "mux" there would blank the hero.
 test("an unplayable Mux asset infers the file path, not Mux", () => {
   expect(mediaTypeOf({ mux: { ...READY_MUX, policy: "signed" } })).toBe(
-    "sanity"
+    "sanity",
   );
   expect(mediaTypeOf({ mux: { ...READY_MUX, status: "errored" } })).toBe(
-    "sanity"
+    "sanity",
   );
 });
 
@@ -39,7 +40,7 @@ test("an unrecognised mediaType falls back to inference", () => {
 test("the progressive-MP4 path is recognised and counts as Mux", () => {
   expect(mediaTypeOf({ mediaType: "mux-mp4", mux: READY_MUX })).toBe("mux-mp4");
   expect(isMuxPath(mediaTypeOf({ mediaType: "mux-mp4", mux: READY_MUX }))).toBe(
-    true
+    true,
   );
   expect(isMuxPath("mux")).toBe(true);
   expect(isMuxPath("sanity")).toBe(false);
@@ -52,10 +53,13 @@ test("mux-mp4 is never inferred, only chosen", () => {
   expect(mediaTypeOf({})).toBe("sanity");
 });
 
-test("the rung follows the width, and a thin link overrides it", () => {
+test("the rung follows the width", () => {
   expect(rungFor(1440)).toBe("1080p");
   expect(rungFor(1280)).toBe("1080p");
   expect(rungFor(390)).toBe("720p");
+});
+
+test("a thin link overrides the width", () => {
   // Save-Data and 2g both mean "not the big one", whatever the screen says.
   expect(rungFor(1440, { saveData: true })).toBe("480p");
   expect(rungFor(1440, { effectiveType: "slow-2g" })).toBe("480p");

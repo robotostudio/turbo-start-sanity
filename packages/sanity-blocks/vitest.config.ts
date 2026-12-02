@@ -1,4 +1,5 @@
 import path from "node:path";
+
 import react from "@vitejs/plugin-react";
 import { defineConfig } from "vitest/config";
 
@@ -7,50 +8,50 @@ export default defineConfig({
   resolve: {
     alias: [
       {
-        find: /^@workspace\/sanity-blocks$/,
+        find: /^@workspace\/sanity-blocks$/u,
         replacement: path.resolve(import.meta.dirname, "src/sanity-blocks.ts"),
       },
       {
-        find: /^@workspace\/sanity-blocks\/(.*)$/,
+        find: /^@workspace\/sanity-blocks\/(.*)$/u,
         replacement: `${path.resolve(import.meta.dirname, "src")}/$1`,
       },
       {
-        find: /^@workspace\/env\/client$/,
+        find: /^@workspace\/env\/client$/u,
         replacement: path.resolve(
           import.meta.dirname,
-          "src/internal/testing/env.mock.ts"
+          "src/internal/testing/env.mock.ts",
         ),
       },
       {
-        find: /^@workspace\/ui\/(.*)$/,
+        find: /^@workspace\/ui\/(.*)$/u,
         replacement: `${path.resolve(import.meta.dirname, "../ui/src")}/$1`,
       },
       {
         find: "@workspace/logger",
         replacement: path.resolve(
           import.meta.dirname,
-          "../logger/src/index.ts"
+          "../logger/src/index.ts",
         ),
       },
       {
         find: "lucide-react/dynamic",
         replacement: path.resolve(
           import.meta.dirname,
-          "src/internal/testing/lucide-react-dynamic.mock.tsx"
+          "src/internal/testing/lucide-react-dynamic.mock.tsx",
         ),
       },
       {
         find: "lucide-react",
         replacement: path.resolve(
           import.meta.dirname,
-          "src/internal/testing/lucide-react.mock.tsx"
+          "src/internal/testing/lucide-react.mock.tsx",
         ),
       },
       {
         find: "next/link",
         replacement: path.resolve(
           import.meta.dirname,
-          "src/internal/testing/next-link.mock.tsx"
+          "src/internal/testing/next-link.mock.tsx",
         ),
       },
     ],

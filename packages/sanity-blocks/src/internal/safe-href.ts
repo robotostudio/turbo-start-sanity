@@ -4,6 +4,7 @@ export function isSafeHref(href: string): boolean {
   if (href.startsWith("/") || href.startsWith("#")) {
     return true;
   }
+
   try {
     return ALLOWED_PROTOCOLS.has(new URL(href).protocol);
   } catch {
@@ -11,13 +12,13 @@ export function isSafeHref(href: string): boolean {
   }
 }
 
-export function sanitizeHref(
-  href?: string | null | undefined
-): string | undefined {
+export function sanitizeHref(href?: string | null): string | undefined {
   const trimmed = href?.trim();
+
   if (!trimmed) {
     return undefined;
   }
+
   return isSafeHref(trimmed) ? trimmed : undefined;
 }
 
@@ -33,14 +34,16 @@ export function sanitizeHref(
  */
 export function internalPathOnly(
   path: string | null | undefined,
-  base: string | URL
+  base: string | URL,
 ): string {
   if (!path) {
     return "/";
   }
+
   try {
     const baseUrl = new URL(base);
     const target = new URL(path, baseUrl);
+
     return target.origin === baseUrl.origin
       ? `${target.pathname}${target.search}${target.hash}`
       : "/";

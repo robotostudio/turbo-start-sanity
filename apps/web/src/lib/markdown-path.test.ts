@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { normalizeMarkdownPath, prefersMarkdown } from "./markdown-path";
 
-describe("normalizeMarkdownPath", () => {
+describe("normalizeMarkdownPath()", () => {
   it.each([
     ["/about.md", "/about"],
     ["about.md", "/about"],
@@ -20,7 +20,7 @@ describe("normalizeMarkdownPath", () => {
   });
 });
 
-describe("prefersMarkdown", () => {
+describe("prefersMarkdown()", () => {
   it.each([
     ["text/markdown", true],
     ["TEXT/Markdown", true],

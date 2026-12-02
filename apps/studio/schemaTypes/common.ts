@@ -1,4 +1,5 @@
 import { defineField } from "sanity";
+import type { FieldDefinition } from "sanity";
 
 import { PathnameFieldComponent } from "@/components/slug-field-component";
 import { GROUP } from "@/utils/constant";
@@ -29,8 +30,8 @@ export const documentSlugField = (
     group?: string;
     description?: string;
     title?: string;
-  } = {}
-) => {
+  } = {},
+): FieldDefinition => {
   const {
     group,
     description = `The web address where people can find your ${documentType} (automatically created from title)`,
@@ -48,6 +49,7 @@ export const documentSlugField = (
     },
     validation: (Rule) => {
       const config = getDocumentTypeConfig(documentType);
+
       return [
         Rule.custom(createSlugErrorValidator(config)),
         Rule.custom(createSlugUniqueValidator()),

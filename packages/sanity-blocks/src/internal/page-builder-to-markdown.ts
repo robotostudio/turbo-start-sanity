@@ -4,8 +4,8 @@
 import { ctaToMarkdown } from "../cta/markdown";
 import { faqAccordionToMarkdown } from "../faq-accordion/markdown";
 import { featureCardsIconToMarkdown } from "../feature-cards-icon/markdown";
-import { heroToMarkdown } from "../hero/markdown";
 import { heroSplitToMarkdown } from "../hero-split/markdown";
+import { heroToMarkdown } from "../hero/markdown";
 import { logoCloudToMarkdown } from "../logo-cloud/markdown";
 import { richTextBlockToMarkdown } from "../rich-text-block/markdown";
 import { showcaseGridToMarkdown } from "../showcase-grid/markdown";
@@ -15,43 +15,67 @@ import { videoFeatureToMarkdown } from "../video-feature/markdown";
 import type { MarkdownBlock, MarkdownOptions } from "./markdown";
 
 export { imageToMarkdown } from "./markdown";
-export type { MarkdownBlock };
+
+export type { MarkdownBlock } from "./markdown";
 
 function blockToMarkdown(
   block: MarkdownBlock,
-  options: MarkdownOptions
+  options: MarkdownOptions,
 ): string {
-  switch (block?._type) {
-    case "hero":
+  switch (block._type || "") {
+    case "hero": {
       return heroToMarkdown(block, options);
-    case "heroSplit":
+    }
+
+    case "heroSplit": {
       return heroSplitToMarkdown(block, options);
-    case "cta":
+    }
+
+    case "cta": {
       return ctaToMarkdown(block, options);
-    case "richTextBlock":
+    }
+
+    case "richTextBlock": {
       return richTextBlockToMarkdown(block, options);
-    case "featureCardsIcon":
+    }
+
+    case "featureCardsIcon": {
       return featureCardsIconToMarkdown(block, options);
-    case "logoCloud":
+    }
+
+    case "logoCloud": {
       return logoCloudToMarkdown(block, options);
-    case "socialGrid":
+    }
+
+    case "socialGrid": {
       return socialGridToMarkdown(block, options);
-    case "showcaseGrid":
+    }
+
+    case "showcaseGrid": {
       return showcaseGridToMarkdown(block, options);
-    case "faqAccordion":
+    }
+
+    case "faqAccordion": {
       return faqAccordionToMarkdown(block, options);
-    case "subscribeNewsletter":
+    }
+
+    case "subscribeNewsletter": {
       return subscribeNewsletterToMarkdown(block, options);
-    case "videoFeature":
+    }
+
+    case "videoFeature": {
       return videoFeatureToMarkdown(block, options);
-    default:
+    }
+
+    default: {
       return "";
+    }
   }
 }
 
 export function pageBuilderToMarkdown(
   blocks: MarkdownBlock[] | null | undefined,
-  options: MarkdownOptions = {}
+  options: MarkdownOptions = {},
 ): string {
   if (!Array.isArray(blocks)) {
     return "";

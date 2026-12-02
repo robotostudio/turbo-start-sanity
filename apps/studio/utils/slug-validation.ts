@@ -2,15 +2,15 @@
  * Slug validation — single source of truth for all URL path validation.
  */
 
-import { getPublishedId, type ValidationContext } from "sanity";
-import slugify from "slugify";
+import { getPublishedId } from "sanity";
+import type { ValidationContext } from "sanity";
 
 import { API_VERSION } from "@/utils/constant";
 
-type SlugValidationResult = {
+interface SlugValidationResult {
   errors: string[];
   warnings: string[];
-};
+}
 
 export interface SlugValidationOptions {
   /** Human-readable doc type name for error messages */
@@ -26,11 +26,13 @@ export interface SlugValidationOptions {
   /** Forbidden URL patterns */
   forbiddenPatterns?: RegExp[];
   /** Custom validators returning error strings */
-  customValidators?: Array<(slug: string) => string[]>;
+  customValidators?: ((slug: string) => string[])[];
 }
 
-const SEGMENT_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+const SEGMENT_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/u;
+
 const MIN_LEN = 3;
+
 const MAX_LEN = 60;
 
 const SLUG_ERROR_MESSAGES = {
@@ -51,52 +53,54 @@ const SLUG_WARNING_MESSAGES = {
   TOO_LONG: `Slug can't be longer than ${MAX_LEN} characters.`,
 } as const;
 
-const CONFIGS: Record<string, SlugValidationOptions> = {
-  blog: {
-    documentType: "Blog post",
-    requiredPrefix: "/blog/",
-    requireSlash: true,
-    segmentCount: 2,
-    sanityDocumentType: "blog",
-  },
-  blogIndex: {
-    documentType: "Blog index",
-    requireSlash: true,
-    sanityDocumentType: "blogIndex",
-    customValidators: [
-      (s) => (s !== "/blog" ? ["Blog index must be exactly '/blog'"] : []),
-    ],
-  },
-  homePage: {
-    documentType: "Home page",
-    requireSlash: true,
-    sanityDocumentType: "homePage",
-    customValidators: [
-      (s) => (s !== "/" ? ["Home page must be exactly '/'"] : []),
-    ],
-  },
-  page: {
-    documentType: "Page",
-    requireSlash: true,
-    sanityDocumentType: "page",
-    customValidators: [
-      (slug) => {
-        const reserved = [
-          ["/blog", "blog content"],
-          ["/author", "authors"],
-          ["/admin", "admin"],
-          ["/api", "API routes"],
-        ] as const;
-        return reserved
-          .filter(([prefix]) => slug.startsWith(prefix))
-          .map(
-            ([prefix, label]) =>
-              `Pages cannot use "${prefix}" prefix - reserved for ${label}`
+const CONFIGS = new Map(
+  Object.entries<SlugValidationOptions>({
+    blog: {
+      documentType: "Blog post",
+      requiredPrefix: "/blog/",
+      requireSlash: true,
+      segmentCount: 2,
+      sanityDocumentType: "blog",
+    },
+    blogIndex: {
+      documentType: "Blog index",
+      requireSlash: true,
+      sanityDocumentType: "blogIndex",
+      customValidators: [
+        (s) => (s === "/blog" ? [] : ["Blog index must be exactly '/blog'"]),
+      ],
+    },
+    homePage: {
+      documentType: "Home page",
+      requireSlash: true,
+      sanityDocumentType: "homePage",
+      customValidators: [
+        (s) => (s === "/" ? [] : ["Home page must be exactly '/'"]),
+      ],
+    },
+    page: {
+      documentType: "Page",
+      requireSlash: true,
+      sanityDocumentType: "page",
+      customValidators: [
+        (slug) => {
+          const reserved = [
+            ["/blog", "blog content"],
+            ["/author", "authors"],
+            ["/admin", "admin"],
+            ["/api", "API routes"],
+          ] as const;
+
+          return reserved.flatMap(([prefix, label]) =>
+            slug.startsWith(prefix)
+              ? [`Pages cannot use "${prefix}" prefix - reserved for ${label}`]
+              : [],
           );
-      },
-    ],
-  },
-};
+        },
+      ],
+    },
+  }),
+);
 
 /** Validate a single path segment (no slashes). */
 function validateSegment(seg: string): SlugValidationResult {
@@ -106,15 +110,19 @@ function validateSegment(seg: string): SlugValidationResult {
   if (seg.includes(" ")) {
     errors.push(SLUG_ERROR_MESSAGES.NO_SPACES);
   }
+
   if (seg.includes("_")) {
     errors.push(SLUG_ERROR_MESSAGES.NO_UNDERSCORES);
   }
+
   if (seg.startsWith("-") || seg.endsWith("-")) {
     errors.push(SLUG_ERROR_MESSAGES.INVALID_START_END);
   }
+
   if (seg.includes("--")) {
     errors.push(SLUG_ERROR_MESSAGES.CONSECUTIVE_HYPHENS);
   }
+
   if (!SEGMENT_RE.test(seg) && errors.length === 0) {
     errors.push(SLUG_ERROR_MESSAGES.INVALID_CHARACTERS);
   }
@@ -122,6 +130,7 @@ function validateSegment(seg: string): SlugValidationResult {
   if (seg.length < MIN_LEN) {
     warnings.push(SLUG_WARNING_MESSAGES.TOO_SHORT);
   }
+
   if (seg.length > MAX_LEN) {
     warnings.push(SLUG_WARNING_MESSAGES.TOO_LONG);
   }
@@ -133,26 +142,28 @@ function validateSegment(seg: string): SlugValidationResult {
 function validatePathStructure(
   slug: string,
   segments: string[],
-  options: SlugValidationOptions
+  options: SlugValidationOptions,
 ): string[] {
   const errors: string[] = [];
 
-  if (options.requireSlash && !slug.startsWith("/")) {
+  if (options.requireSlash === true && !slug.startsWith("/")) {
     errors.push(SLUG_ERROR_MESSAGES.MISSING_LEADING_SLASH);
   }
+
   if (slug.length > 1 && slug.endsWith("/")) {
     errors.push(SLUG_ERROR_MESSAGES.TRAILING_SLASH);
   }
+
   if (slug.includes("//")) {
     errors.push(SLUG_ERROR_MESSAGES.MULTIPLE_SLASHES);
   }
 
   if (
-    options.segmentCount !== undefined &&
+    (options.segmentCount ?? 0) > 0 &&
     segments.length !== options.segmentCount
   ) {
     errors.push(
-      `${options.documentType ?? "Document"} URLs must have ${options.segmentCount} segments`
+      `${options.documentType || "Document"} URLs must have ${options.segmentCount} segments`,
     );
   }
 
@@ -162,14 +173,14 @@ function validatePathStructure(
 /** Validate doc-type-specific rules (prefix, patterns, custom). */
 function validateDocTypeRules(
   slug: string,
-  options: SlugValidationOptions
+  options: SlugValidationOptions,
 ): string[] {
   const errors: string[] = [];
-  const label = options.documentType ?? "this document type";
+  const label = options.documentType || "this document type";
 
   if (options.requiredPrefix && !slug.startsWith(options.requiredPrefix)) {
     errors.push(
-      `${options.documentType ?? "Document"} URLs must start with "${options.requiredPrefix}"`
+      `${options.documentType || "Document"} URLs must start with "${options.requiredPrefix}"`,
     );
   }
 
@@ -188,17 +199,19 @@ function validateDocTypeRules(
 
 function validateSlug(
   slug: string | undefined | null,
-  options: SlugValidationOptions = {}
+  options: SlugValidationOptions = {},
 ): SlugValidationResult {
   if (!slug?.trim()) {
     return { errors: [SLUG_ERROR_MESSAGES.REQUIRED], warnings: [] };
   }
 
   const segments = slug.split("/").filter(Boolean);
+
   const errors: string[] = [
     ...validatePathStructure(slug, segments, options),
     ...validateDocTypeRules(slug, options),
   ];
+
   const warnings: string[] = [];
 
   for (const seg of segments) {
@@ -211,8 +224,10 @@ function validateSlug(
 }
 
 export function getDocumentTypeConfig(docType: string): SlugValidationOptions {
-  return CONFIGS[docType]
-    ? { ...CONFIGS[docType] }
+  const config = CONFIGS.get(docType);
+
+  return config
+    ? { ...config }
     : {
         documentType: "Document",
         requireSlash: true,
@@ -221,10 +236,11 @@ export function getDocumentTypeConfig(docType: string): SlugValidationOptions {
 }
 
 export function createSlugErrorValidator(
-  options: SlugValidationOptions
+  options: SlugValidationOptions,
 ): (slug: { current?: string } | undefined) => string | true {
   return (slug) => {
     const { errors } = validateSlug(slug?.current, options);
+
     return errors.length > 0 ? errors.join("; ") : true;
   };
 }
@@ -237,20 +253,24 @@ export function createSlugErrorValidator(
  */
 export function createSlugUniqueValidator(): (
   slug: { current?: string } | undefined,
-  context: ValidationContext
+  context: ValidationContext,
 ) => Promise<string | true> {
   return async (slug, context) => {
     const current = slug?.current;
-    if (!(current && context.getClient)) {
+
+    if (!current) {
       return true;
     }
-    const id = getPublishedId(context.document?._id ?? "");
+
+    const id = getPublishedId(context.document?._id || "");
+
     const taken = await context
       .getClient({ apiVersion: API_VERSION })
       .fetch<number>(
         `count(*[!(_id in [$draft, $published]) && !sanity::versionOf($published) && slug.current == $slug])`,
-        { draft: `drafts.${id}`, published: id, slug: current }
+        { draft: `drafts.${id}`, published: id, slug: current },
       );
+
     return taken > 0
       ? `“${current}” is already used by another document. URLs must be unique.`
       : true;
@@ -258,55 +278,11 @@ export function createSlugUniqueValidator(): (
 }
 
 export function createSlugWarningValidator(
-  options: SlugValidationOptions
+  options: SlugValidationOptions,
 ): (slug: { current?: string } | undefined) => string | true {
   return (slug) => {
     const { warnings } = validateSlug(slug?.current, options);
+
     return warnings.length > 0 ? warnings.join("; ") : true;
   };
-}
-
-function cleanSlug(slug: string): string {
-  if (!slug) return "";
-  return slugify(slug, { lower: true, strict: true });
-}
-
-/** Generate a slug from a document title using doc type conventions. */
-export function generateSlugFromTitle(
-  title: string,
-  documentType: string,
-  currentSlug?: string
-): string {
-  if (!title?.trim()) return "";
-
-  const clean = cleanSlug(title);
-  if (!clean) return "";
-
-  switch (documentType) {
-    case "homePage":
-      return "/";
-    case "blogIndex":
-      return "/blog";
-    case "author":
-      return `/author/${clean}`;
-    case "blog":
-      return `/blog/${clean}`;
-    case "page": {
-      if (currentSlug?.includes("/")) {
-        const segments = currentSlug.split("/").filter(Boolean);
-        if (segments.length > 1)
-          return `/${segments.slice(0, -1).join("/")}/${clean}`;
-      }
-      return `/${clean}`;
-    }
-    default: {
-      const config = getDocumentTypeConfig(documentType);
-      if (config.requiredPrefix) {
-        return config.requiredPrefix.endsWith("/")
-          ? `${config.requiredPrefix}${clean}`
-          : `${config.requiredPrefix}/${clean}`;
-      }
-      return `/${clean}`;
-    }
-  }
 }

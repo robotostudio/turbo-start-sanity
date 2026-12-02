@@ -4,49 +4,49 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project Overview
 
-Turbo Start Sanity — a pnpm monorepo (Turborepo) with a Next.js 16 frontend and a Sanity Studio v6 CMS. Uses Biome/Ultracite for linting/formatting.
+Turbo Start Sanity — a Bun monorepo (Turborepo) with a Next.js 16 frontend and a Sanity Studio v6 CMS. Uses oxlint and oxfmt, configured by `@robotostudio/oxc-config`, for linting and formatting.
 
 ## Commands
 
 ```bash
 # Development (both apps)
-pnpm dev
+bun run dev
 
 # Individual apps
-pnpm dev:web          # Next.js on localhost:3000 (Turbopack)
-pnpm dev:studio       # Sanity Studio on localhost:3333
+bun run dev:web       # Next.js on localhost:3000 (Turbopack)
+bun run dev:studio    # Sanity Studio on localhost:3333
 
 # Build
-pnpm build            # All packages
-pnpm build:web        # Next.js only
-pnpm build:studio     # Studio only
+bun run build         # All packages
+bun run build:web     # Next.js only
+bun run build:studio  # Studio only
 
-# Lint & Format (Biome/Ultracite, NOT ESLint/Prettier)
-pnpm lint             # Lint all
-pnpm format           # Format all (auto-fix)
-pnpm format:check     # Check formatting without fixing
-pnpm check-types      # TypeScript type checking
+# Lint & Format (oxlint + oxfmt, NOT ESLint/Prettier/Biome)
+bun run lint          # Lint all
+bun run format        # Format all (auto-fix)
+bun run format:check  # Check formatting without fixing
+bun run check-types   # TypeScript type checking
 
-# Per-package lint/format
-cd apps/web && pnpm lint
-cd apps/studio && pnpm format
+# One package: pass its path
+bunx oxlint apps/web
+bunx oxfmt apps/studio
 
 # Sanity type generation (run after schema changes — both, in this order)
-pnpm --filter studio extract   # Refresh the committed apps/studio/schema.json
-pnpm type                      # Generate types from schema.json (root via turbo, or apps/studio)
+bun run --filter studio extract  # Refresh the committed apps/studio/schema.json
+bun run type                     # Generate types from schema.json (root via turbo, or apps/studio)
 
 # Tests
-pnpm test             # Vitest unit tests (@workspace/sanity-blocks, @workspace/sanity, @workspace/env, apps/web, apps/studio)
-pnpm test:e2e         # Playwright smoke tests (apps/web, needs a running/deployed site)
-pnpm --filter web test:e2e:presentation  # Studio → website loop (Presentation drafts, publish, live update, no leaks); starts Studio on 3333 + `next build && next start` on 3000
+bun run test          # Vitest unit tests (@workspace/sanity-blocks, @workspace/sanity, @workspace/env, apps/web, apps/studio)
+bun run test:e2e      # Playwright smoke tests (apps/web, needs a running/deployed site)
+bun run --filter web test:e2e:presentation # Studio → website loop (Presentation drafts, publish, live update, no leaks); starts Studio on 3333 + `next build && next start` on 3000
 ```
 
-Note: `pnpm test` at the root is `turbo run test`, which reaches the five
+Note: `bun run test` at the root is `turbo run test`, which reaches the five
 packages with a `test` script: `@workspace/sanity-blocks`, `@workspace/sanity`,
 `@workspace/env`, `apps/web` and `apps/studio`. Run a single suite with
-`pnpm --filter @workspace/sanity-blocks test`,
-`pnpm --filter @workspace/sanity test`, `pnpm --filter @workspace/env test`,
-`pnpm --filter web test` or `pnpm --filter studio test`. CI runs sanity-blocks
+`bun run --filter @workspace/sanity-blocks test`,
+`bun run --filter @workspace/sanity test`, `bun run --filter @workspace/env test`,
+`bun run --filter web test` or `bun run --filter studio test`. CI runs sanity-blocks
 as `test:coverage`, which also fails under the 55% lines floor.
 
 ## Monorepo Structure
@@ -70,7 +70,7 @@ packages/
 ### Data Flow: Sanity → Next.js
 
 1. **Schema** block types defined in `packages/sanity-blocks/src/` and re-exported via `@workspace/sanity-blocks`. Studio registers them via `apps/studio/schemaTypes/index.ts`
-2. **Type generation**: `pnpm --filter studio extract` refreshes the committed `apps/studio/schema.json`, then `pnpm type` (repo root via turbo, or in `apps/studio`) generates TS types at `packages/sanity/src/sanity.types.ts`. `pnpm type` alone reads the old `schema.json`, so a new block silently never reaches the generated types
+2. **Type generation**: `bun run --filter studio extract` refreshes the committed `apps/studio/schema.json`, then `bun run type` (repo root via turbo, or in `apps/studio`) generates TS types at `packages/sanity/src/sanity.types.ts`. `bun run type` alone reads the old `schema.json`, so a new block silently never reaches the generated types
 3. **GROQ queries** live in `packages/sanity/src/query.ts` using `defineQuery` from `next-sanity`, with reusable fragments
 4. **Data fetching** uses `sanityFetch` from `packages/sanity/src/live.ts` (wraps `defineLive` for automatic revalidation)
 5. **Client** configured in `packages/sanity/src/client.ts` with stega for visual editing
@@ -89,11 +89,11 @@ To add a new page builder block:
 1. Create `packages/sanity-blocks/src/<new-block>/` with `<new-block>.schema.ts` and `<new-block>.groq.ts`
 2. Export the schema from `packages/sanity-blocks/src/sanity-blocks.ts` and add it to the `blockSchemas` array — Studio then picks it up automatically through `apps/studio/schemaTypes/index.ts` and `definitions/pagebuilder.ts`
 3. Import the block's GROQ projection in `packages/sanity/src/query.ts` and include it in `pageBuilderFragment`
-4. Run `pnpm --filter studio extract` then `pnpm type` to regenerate Sanity types — both, in that order
+4. Run `bun run --filter studio extract` then `bun run type` to regenerate Sanity types — both, in that order
 5. Create the styled component as `packages/sanity-blocks/src/<new-block>/index.tsx`
 6. Register in `renderBlockComponent` in `apps/web/src/components/pagebuilder.tsx` (imported from `@workspace/sanity-blocks/<new-block>/index`)
 7. Add `packages/sanity-blocks/src/<new-block>/markdown.ts` exporting a `<newBlock>ToMarkdown` serializer, then wire it into the `blockToMarkdown` switch in `packages/sanity-blocks/src/internal/page-builder-to-markdown.ts` (a thin dispatcher — the serializers themselves live with their blocks) so the block degrades to semantic Markdown. Reuse `headingToMarkdown` from `internal/markdown.ts` and `portableTextToMarkdown` from `internal/portable-text-to-markdown.ts`, and add a test asserting no JSX leaks. Without this, the new block renders blank in `.md` output
-8. Add `packages/sanity-blocks/src/<new-block>/thumbnail.png` so the block has a preview in the Studio insert menu, then run `pnpm --filter studio sync-thumbnails`
+8. Add `packages/sanity-blocks/src/<new-block>/thumbnail.png` so the block has a preview in the Studio insert menu, then run `bun run --filter studio sync-thumbnails`
 
 ### Markdown content negotiation
 
@@ -101,11 +101,11 @@ Any page is also served as Markdown for LLMs/agents: append `.md` to the URL (`/
 
 ### Video (Mux)
 
-Video is hosted on Mux, not stored as a Sanity file asset. `sanity-plugin-mux-input` (registered in `apps/studio/sanity.config.ts`) adds the `mux.video` field type; use the `muxVideoField()` helper from `packages/sanity-blocks/src/internal/schema-fields.ts` (it takes optional `validation` and `hidden`) and the `muxVideoFields` GROQ fragment, which resolves the referenced `mux.videoAsset` down to `{ playbackId, aspectRatio, status, thumbTime, title, policy }`. One upload covers every device — Mux serves an adaptive HLS ladder — so schemas carry a single video field, not a per-format set. The hero is the exception, and keeps both; see the end of this section.
+Video is hosted on Mux, not stored as a Sanity file asset. `sanity-plugin-mux-input` (registered in `apps/studio/plugins/studio-plugins.ts`) adds the `mux.video` field type; use the `muxVideoField()` helper from `packages/sanity-blocks/src/internal/schema-fields.ts` (it takes optional `validation` and `hidden`) and the `muxVideoFields` GROQ fragment, which resolves the referenced `mux.videoAsset` down to `{ playbackId, aspectRatio, status, thumbTime, title, policy }`. One upload covers every device — Mux serves an adaptive HLS ladder — so schemas carry a single video field, not a per-format set. The hero is the exception, and keeps both; see the end of this section.
 
 Helpers live in `packages/sanity-blocks/src/internal/mux.ts` and every value that reaches a URL or a CSS declaration is stega-cleaned there, because Visual Editing encodes invisible characters into strings. `muxPlaybackId` is the only way to read a playback ID, and it withholds one when Mux reports `errored` or when the playback policy is anything but `public` (signed playback needs JWTs this starter does not mint). It deliberately does **not** gate on `status === "ready"`: that field is patched by a poll running in the editor's browser tab, so it stalls at `preparing` whenever the tab closes mid-encode, and gating on it would hide a playable video indefinitely.
 
-Upload settings are left on the plugin defaults (`video_quality: "plus"`, 1080p ceiling, public playback); every upload is billed, so each project should pick its own tier in `sanity.config.ts`. Mux API credentials are **not** env vars: an editor pastes the token ID and secret into the plugin's setup screen the first time they upload, and the Studio stores them in the dataset as `secrets.mux`. That is a trade, not just a convenience — on a public dataset the secret key is readable by anyone who can query it, so scope the token to the minimum the plugin actually needs — Mux Video read/write **and Mux Data read**, per its own README — and keep the dataset private if that matters.
+Upload settings are left on the plugin defaults (`video_quality: "plus"`, 1080p ceiling, public playback); every upload is billed, so each project should pick its own tier in the `muxInput()` call in `apps/studio/plugins/studio-plugins.ts`. Mux API credentials are **not** env vars: an editor pastes the token ID and secret into the plugin's setup screen the first time they upload, and the Studio stores them in the dataset as `secrets.mux`. That is a trade, not just a convenience — on a public dataset the secret key is readable by anyone who can query it, so scope the token to the minimum the plugin actually needs — Mux Video read/write **and Mux Data read**, per its own README — and keep the dataset private if that matters.
 
 Two render paths, deliberately different:
 
@@ -157,7 +157,7 @@ Canonical source of truth is `apps/web/.env.example` and `apps/studio/.env.examp
 - **`invalidate-tags`** — on sync-tag invalidation in this dataset, POSTs the tags to the web app's `/api/revalidate-sync-tags` with `SANITY_REVALIDATE_SECRET` as a Bearer token. It throws rather than acks on a missing env or a failed POST, so Sanity retries
 - **`auto-redirect`** — on publishing a `page` or `blog` whose slug changed, writes a `redirect` from the old slug to the new one and repoints active redirects that ended at the old slug, so every redirect resolves in one hop. The web app reads redirects in `next.config.ts` `redirects()`, so they apply at the next web build, not on publish
 
-Functions are bundled on their own: import nothing from Studio UI modules (`@/utils/*`, `@sanity/icons`, `sanity`). Use `@workspace/env/constants` for the API version. Their unit tests (`functions/*/index.test.ts`, `sanity.blueprint.test.ts`) run with `pnpm --filter studio test`
+Functions are bundled on their own: import nothing from Studio UI modules (`@/utils/*`, `@sanity/icons`, `sanity`). Use `@workspace/env/constants` for the API version. Their unit tests (`functions/*/index.test.ts`, `sanity.blueprint.test.ts`) run with `bun run --filter studio test`
 
 Web env vars are Zod-validated at startup via `@workspace/env` (`@workspace/env/client` and `@workspace/env/server`).
 
@@ -167,7 +167,7 @@ All frontend types derive from generated Sanity types. `apps/web/src/types.ts` e
 
 ### Visual Editing & Live Preview
 
-- Sanity Presentation Tool configured in `sanity.config.ts` with `presentationTool`
+- Sanity Presentation Tool configured in `apps/studio/plugins/presentation-tool.ts` with `presentationTool`
 - Next.js renders `VisualEditingLayer` (`VisualEditing` from `next-sanity/visual-editing` plus this app's overlay components) in layout (draft mode only)
 - `createDataAttribute` used throughout page builder for click-to-edit in Presentation
 - `SanityLive` component enables automatic content revalidation
@@ -177,7 +177,7 @@ All frontend types derive from generated Sanity types. `apps/web/src/types.ts` e
 `apps/web/src/components/overlay-components.tsx` is the resolver handed to
 `<VisualEditing components={...} />` through `visual-editing-layer.tsx` (its own
 client component, because a function cannot cross the server/client boundary).
-It returns `InlineText` when `isInlineEditable` in `inline-text.tsx` allows it:
+It returns `InlineText` when `isInlineEditable` in `inline-text-gate.ts` allows it:
 the element holds a single text node, sits outside any link, button, summary
 or label (the click capture would swallow their handlers), and either
 
@@ -194,7 +194,8 @@ cancel, empty or a locally rejected patch (the Studio's own write is
 fire-and-forget, so a server rejection is not reported back), end without
 saving if React restructures the
 text mid-edit, clean up if the element is removed) live as comments in
-`inline-text.tsx`. No real click on an editable element reaches the overlay: a
+`inline-text.tsx` and its two helpers, `inline-text-session.ts` (the edit's
+state) and `inline-text-input.ts` (the typing handlers). No real click on an editable element reaches the overlay: a
 click opening the field makes the Studio focus its input, which ends an edit
 mid-word. A single click is replayed after the double-click window, and Enter
 opens the field with the saved value. Saving is last-write-wins, as in the
@@ -231,15 +232,19 @@ mode, and the `data-inline-edit` attribute is inert outside Presentation.
 - Use `SanityButtons` resolver for button arrays
 - Shared UI components in `@workspace/ui` (Base UI + CVA pattern; only `Slot` is Radix)
 
-### Formatting (Biome)
+### Lint and format (oxlint + oxfmt)
 
-- Double quotes, semicolons, trailing commas (ES5), 2-space indent, 80 char line width
-- Import ordering: node/packages → blank line → aliases/paths
-- `noConsole: warn`, `noExplicitAny: warn`
+- `oxlint.config.ts` and `oxfmt.config.ts` at the root extend `@robotostudio/oxc-config`. Every rule is an error. A
+  repo override in `oxlint.config.ts` carries its reason beside it
+- oxfmt: double quotes, semicolons, trailing commas, 2-space indent, 80 char line width, sorted imports,
+  `package.json` keys and Tailwind classes
+- Lint is type-aware (`oxlint-tsgolint`). A hit that cannot be fixed safely gets
+  `// oxlint-disable-next-line <rule> -- <reason>` on the line before
 - Use `@workspace/logger` Logger class instead of raw `console.*`
 
 ### Node/Runtime
 
 - Node >= 24 required (`engines.node` in the root `package.json`); `.nvmrc` pins the exact version CI runs (`nvm use` or `fnm use` reads it)
-- pnpm 11.24.0, pinned via `packageManager` — enable with `corepack enable`
-- Turborepo handles task orchestration — `transit` task runs before lint/format/check-types
+- Bun 1.4.3 or later (`packageManager` in the root `package.json`). Install settings live in `bunfig.toml`
+- Turborepo handles task orchestration — `transit` task runs before check-types. Lint and format run once from
+  the root, not per package

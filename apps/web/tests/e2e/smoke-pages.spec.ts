@@ -49,14 +49,17 @@ test.describe("Smoke: dynamic slug pages", { tag: "@smoke" }, () => {
       }
 
       const title = await page.title();
-      if (/404|not found/i.test(title)) {
+
+      if (/404|not found/iu.test(title)) {
         failures.push({ slug, reason: "page shows 404" });
         continue;
       }
 
       const hasContent = await page.evaluate(
-        () => document.body.innerText.trim().length > 0
+        // oxlint-disable-next-line unicorn/prefer-dom-node-text-content -- innerText counts rendered text only; textContent also counts the inline <script> bodies Next.js puts in <body>, so this check would always pass.
+        () => document.body.innerText.trim().length > 0,
       );
+
       if (!hasContent) {
         failures.push({ slug, reason: "page has no visible content" });
       }

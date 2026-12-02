@@ -5,8 +5,8 @@ import { env } from "@workspace/env/client";
 import { CTABlock } from "@workspace/sanity-blocks/cta/index";
 import { FaqAccordion } from "@workspace/sanity-blocks/faq-accordion/index";
 import { FeatureCardsWithIcon } from "@workspace/sanity-blocks/feature-cards-icon/index";
-import { HeroBlock } from "@workspace/sanity-blocks/hero/index";
 import { HeroSplit } from "@workspace/sanity-blocks/hero-split/index";
+import { HeroBlock } from "@workspace/sanity-blocks/hero/index";
 import { LogoCloud } from "@workspace/sanity-blocks/logo-cloud/index";
 import { RichTextBlock } from "@workspace/sanity-blocks/rich-text-block/index";
 import { ShowcaseGrid } from "@workspace/sanity-blocks/showcase-grid/index";
@@ -15,20 +15,21 @@ import { SubscribeNewsletter } from "@workspace/sanity-blocks/subscribe-newslett
 import { VideoFeature } from "@workspace/sanity-blocks/video-feature/index";
 import { cn } from "@workspace/tailwind-config/utils";
 import { createDataAttribute } from "next-sanity";
+import type { JSX } from "react";
 
-import type { PageBuilderBlock, PagebuilderType } from "@/types";
+import type { PageBuilderBlock } from "@/types";
 
-export type PageBuilderProps = {
+export interface PageBuilderProps {
   readonly pageBuilder?: PageBuilderBlock[];
   readonly id: string;
   readonly type: string;
-};
+}
 
-type SanityDataAttributeConfig = {
+interface SanityDataAttributeConfig {
   readonly id: string;
   readonly type: string;
   readonly path: string;
-};
+}
 
 /**
  * Renders the component for a single block, asserting the query result
@@ -38,52 +39,56 @@ type SanityDataAttributeConfig = {
 function renderBlockComponent(
   block: PageBuilderBlock,
   isFirst: boolean,
-  dataSanity?: string
+  dataSanity?: string,
 ) {
-  switch (block?._type) {
-    case "cta":
-      return <CTABlock {...(block as PagebuilderType<"cta">)} />;
-    case "faqAccordion":
-      return <FaqAccordion {...(block as PagebuilderType<"faqAccordion">)} />;
-    case "hero":
-      return (
-        <HeroBlock
-          {...(block as PagebuilderType<"hero">)}
-          dataSanity={dataSanity}
-          isFirst={isFirst}
-        />
-      );
-    case "heroSplit":
-      return (
-        <HeroSplit
-          {...(block as PagebuilderType<"heroSplit">)}
-          isFirst={isFirst}
-        />
-      );
-    case "featureCardsIcon":
-      return (
-        <FeatureCardsWithIcon
-          {...(block as PagebuilderType<"featureCardsIcon">)}
-        />
-      );
-    case "subscribeNewsletter":
-      return (
-        <SubscribeNewsletter
-          {...(block as PagebuilderType<"subscribeNewsletter">)}
-        />
-      );
-    case "logoCloud":
-      return <LogoCloud {...(block as PagebuilderType<"logoCloud">)} />;
-    case "socialGrid":
-      return <SocialGrid {...(block as PagebuilderType<"socialGrid">)} />;
-    case "showcaseGrid":
-      return <ShowcaseGrid {...(block as PagebuilderType<"showcaseGrid">)} />;
-    case "richTextBlock":
-      return <RichTextBlock {...(block as PagebuilderType<"richTextBlock">)} />;
-    case "videoFeature":
-      return <VideoFeature {...(block as PagebuilderType<"videoFeature">)} />;
-    default:
+  switch (block._type) {
+    case "cta": {
+      return <CTABlock {...block} />;
+    }
+
+    case "faqAccordion": {
+      return <FaqAccordion {...block} />;
+    }
+
+    case "hero": {
+      return <HeroBlock {...block} dataSanity={dataSanity} isFirst={isFirst} />;
+    }
+
+    case "heroSplit": {
+      return <HeroSplit {...block} isFirst={isFirst} />;
+    }
+
+    case "featureCardsIcon": {
+      return <FeatureCardsWithIcon {...block} />;
+    }
+
+    case "subscribeNewsletter": {
+      return <SubscribeNewsletter {...block} />;
+    }
+
+    case "logoCloud": {
+      return <LogoCloud {...block} />;
+    }
+
+    case "socialGrid": {
+      return <SocialGrid {...block} />;
+    }
+
+    case "showcaseGrid": {
+      return <ShowcaseGrid {...block} />;
+    }
+
+    case "richTextBlock": {
+      return <RichTextBlock {...block} />;
+    }
+
+    case "videoFeature": {
+      return <VideoFeature {...block} />;
+    }
+
+    default: {
       return null;
+    }
   }
 }
 
@@ -108,7 +113,7 @@ function UnknownBlockError({
   return (
     <div
       aria-label={`Unknown block type: ${blockType}`}
-      className="flex items-center justify-center rounded-lg border-2 border-muted-foreground/20 border-dashed bg-muted p-8 text-center text-muted-foreground"
+      className="flex items-center justify-center rounded-lg border-2 border-dashed border-muted-foreground/20 bg-muted p-8 text-center text-muted-foreground"
       key={`${blockType}-${blockKey}`}
       role="alert"
     >
@@ -122,40 +127,52 @@ function UnknownBlockError({
   );
 }
 
+/**
+ * The raw document off the mutation stream, typed only as far as the reorder
+ * reads it. Nothing validates it: a document may arrive empty, and an
+ * item may lack its `_key` mid-edit, so the guards below stay.
+ */
+interface RawPageBuilderDocument {
+  readonly pageBuilder?: ({ readonly _key?: string } | null)[] | null;
+}
+
+/** Stable, so a page with no blocks hands `useOptimistic` the same array. */
+const NO_BLOCKS: PageBuilderBlock[] = [];
+
 function useOptimisticPageBuilder(
   initialBlocks: PageBuilderBlock[],
-  documentId: string
+  documentId: string,
 ) {
-  // biome-ignore lint/suspicious/noExplicitAny: <any is used to allow for dynamic component rendering>
-  return useOptimistic<PageBuilderBlock[], any>(
-    initialBlocks,
-    (currentBlocks, action) => {
-      // `action` is untyped and comes off the mutation stream, so a truthy
-      // non-array `pageBuilder` would throw out of `for...of` mid-render.
-      if (
-        action.id !== documentId ||
-        !Array.isArray(action.document?.pageBuilder)
-      ) {
-        return currentBlocks;
-      }
+  return useOptimistic<
+    PageBuilderBlock[],
+    RawPageBuilderDocument | null | undefined
+  >(initialBlocks, (currentBlocks, action) => {
+    // `action` comes off the mutation stream unvalidated, so a truthy
+    // non-array `pageBuilder` would throw out of `for...of` mid-render.
+    const rawBlocks = action.document?.pageBuilder;
 
-      // The action carries the raw document, not the GROQ projection the page
-      // rendered from, so only its `_key` order is usable — take that and keep
-      // the resolved blocks. Keys with no resolved block (a just-inserted one)
-      // are dropped until revalidation projects them.
-      const resolved = new Map(
-        currentBlocks.map((block) => [block._key, block])
-      );
-      const reordered: PageBuilderBlock[] = [];
-      for (const raw of action.document.pageBuilder) {
-        const block = raw?._key ? resolved.get(raw._key) : undefined;
-        if (block) {
-          reordered.push(block);
-        }
-      }
-      return reordered;
+    if (action.id !== documentId || !Array.isArray(rawBlocks)) {
+      return currentBlocks;
     }
-  );
+
+    // The action carries the raw document, not the GROQ projection the page
+    // rendered from, so only its `_key` order is usable — take that and keep
+    // the resolved blocks. Keys with no resolved block (a just-inserted one)
+    // are dropped until revalidation projects them.
+    const resolved = new Map(currentBlocks.map((block) => [block._key, block]));
+
+    const reordered: PageBuilderBlock[] = [];
+
+    for (const raw of rawBlocks) {
+      const block = raw?._key ? resolved.get(raw._key) : undefined;
+
+      if (block) {
+        reordered.push(block);
+      }
+    }
+
+    return reordered;
+  });
 }
 
 function useBlockRenderer(id: string, type: string) {
@@ -171,22 +188,21 @@ function useBlockRenderer(id: string, type: string) {
     // against this grid, and a box-less element measures 0x0 in the visual
     // editing overlay — unselectable, undraggable. Hand the attribute to the
     // hero instead, which puts it on the banner box.
-    const isLeadingHero = index === 0 && block?._type === "hero";
-    const dataSanity = block && createBlockDataAttribute(block._key);
-    const content =
-      block &&
-      renderBlockComponent(
-        block,
-        index === 0,
-        isLeadingHero ? dataSanity : undefined
-      );
+    const isLeadingHero = index === 0 && block._type === "hero";
+    const dataSanity = createBlockDataAttribute(block._key);
+
+    const content = renderBlockComponent(
+      block,
+      index === 0,
+      isLeadingHero ? dataSanity : undefined,
+    );
 
     if (!content) {
       return (
         <UnknownBlockError
-          blockKey={block?._key ?? ""}
-          blockType={block?._type ?? "unknown"}
-          key={`${block?._type}-${block?._key}`}
+          blockKey={block._key}
+          blockType={block._type}
+          key={`${block._type}-${block._key}`}
         />
       );
     }
@@ -195,7 +211,7 @@ function useBlockRenderer(id: string, type: string) {
       <div
         className={cn(
           "min-w-0",
-          isLeadingHero ? "contents" : "relative z-10 bg-background"
+          isLeadingHero ? "contents" : "relative z-10 bg-background",
         )}
         data-sanity={isLeadingHero ? undefined : dataSanity}
         key={`${block._type}-${block._key}`}
@@ -209,10 +225,10 @@ function useBlockRenderer(id: string, type: string) {
 }
 
 export function PageBuilder({
-  pageBuilder: initialBlocks = [],
+  pageBuilder: initialBlocks = NO_BLOCKS,
   id,
   type,
-}: PageBuilderProps) {
+}: PageBuilderProps): JSX.Element | null {
   const blocks = useOptimisticPageBuilder(initialBlocks, id);
   const { renderBlock } = useBlockRenderer(id, type);
 
@@ -222,7 +238,7 @@ export function PageBuilder({
     path: "pageBuilder",
   });
 
-  if (!blocks.length) {
+  if (blocks.length === 0) {
     return null;
   }
 

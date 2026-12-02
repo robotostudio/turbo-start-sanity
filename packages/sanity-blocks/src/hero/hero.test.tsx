@@ -1,12 +1,13 @@
 import { HeroBlock } from "@workspace/sanity-blocks/hero/index";
 import { renderToStaticMarkup } from "react-dom/server";
+import { expect, test } from "vitest";
 
 import { READY_MUX } from "../internal/testing/fixtures";
 
 // The flag arms plain-string typing, honoured only where the element's one
 // child is that text. Portable Text is armed by span path, so the intro stays
 // unflagged: a whole paragraph is not one string.
-test("HeroBlock flags its heading and badge, and nothing else, for inline edits", () => {
+test("the HeroBlock flags its heading and badge, and nothing else, for inline edits", () => {
   const html = renderToStaticMarkup(
     <HeroBlock
       badge="New"
@@ -18,15 +19,15 @@ test("HeroBlock flags its heading and badge, and nothing else, for inline edits"
         },
       ]}
       title="Type here"
-    />
+    />,
   );
 
-  expect(html).toMatch(/<h1[^>]*data-inline-edit[^>]*>Type here<\/h1>/);
-  expect(html).toMatch(/<span[^>]*data-inline-edit[^>]*>New<\/span>/);
-  expect(html.match(/data-inline-edit/g)).toHaveLength(2);
+  expect(html).toMatch(/<h1[^>]*data-inline-edit[^>]*>Type here<\/h1>/u);
+  expect(html).toMatch(/<span[^>]*data-inline-edit[^>]*>New<\/span>/u);
+  expect(html.match(/data-inline-edit/gu)).toHaveLength(2);
 });
 
-test("HeroBlock renders the title and button content", () => {
+test("the HeroBlock renders the title and button content", () => {
   const html = renderToStaticMarkup(
     <HeroBlock
       badge="New"
@@ -47,18 +48,18 @@ test("HeroBlock renders the title and button content", () => {
           text: "Start now",
         },
       ]}
-    />
+    />,
   );
 
-  expect(html).toMatch(/Ship shared Sanity blocks/);
-  expect(html).toMatch(/Start now/);
-  expect(html).toMatch(/New/);
+  expect(html).toMatch(/Ship shared Sanity blocks/u);
+  expect(html).toMatch(/Start now/u);
+  expect(html).toMatch(/New/u);
 });
 
-test("HeroBlock renders without image when not provided", () => {
+test("the HeroBlock renders without image when not provided", () => {
   const html = renderToStaticMarkup(<HeroBlock title="No image test" />);
 
-  expect(html).toMatch(/No image test/);
+  expect(html).toMatch(/No image test/u);
 });
 
 // The leading hero's page-builder wrapper is `display: contents`, which
@@ -67,31 +68,33 @@ test("HeroBlock renders without image when not provided", () => {
 // rather than the block makes that half refuse to drag.
 test("leading HeroBlock puts the visual editing attribute on both boxes", () => {
   const html = renderToStaticMarkup(
-    <HeroBlock dataSanity="drag-me" isFirst title="Pinned" />
+    <HeroBlock dataSanity="drag-me" isFirst title="Pinned" />,
   );
 
-  expect(html.match(/data-sanity="drag-me"/g)).toHaveLength(2);
+  expect(html.match(/data-sanity="drag-me"/gu)).toHaveLength(2);
   // Anchored on the banner box's id, not its classes — it pins only from `lg`
   // up, so matching a bare `sticky` misses it.
-  expect(html).toMatch(/<div[^>]*data-sanity="drag-me"[^>]*id="hero"/);
+  expect(html).toMatch(/<div[^>]*data-sanity="drag-me"[^>]*id="hero"/u);
 });
 
-test("HeroBlock falls back to the Mux still when no picture is set", () => {
+test("the HeroBlock falls back to the Mux still when no picture is set", () => {
   const html = renderToStaticMarkup(
-    <HeroBlock isFirst title="H" video={{ light: { mux: READY_MUX } }} />
+    <HeroBlock isFirst title="H" video={{ light: { mux: READY_MUX } }} />,
   );
+
   expect(html).toContain("https://image.mux.com/abc123/thumbnail.webp");
 });
 
-test("HeroBlock renders one still per theme only when they differ", () => {
+test("the HeroBlock renders one still per theme only when they differ", () => {
   const shared = renderToStaticMarkup(
     <HeroBlock
       isFirst
       title="H"
       video={{ light: { mux: READY_MUX }, dark: { mux: READY_MUX } }}
-    />
+    />,
   );
-  expect(shared.match(/dark:hidden/g)).toBeNull();
+
+  expect(shared.match(/dark:hidden/gu)).toBeNull();
 
   const split = renderToStaticMarkup(
     <HeroBlock
@@ -101,8 +104,9 @@ test("HeroBlock renders one still per theme only when they differ", () => {
         light: { mux: READY_MUX },
         dark: { mux: { ...READY_MUX, playbackId: "def456" } },
       }}
-    />
+    />,
   );
+
   expect(split).toContain("dark:hidden");
   expect(split).toContain("def456");
 });
@@ -124,7 +128,7 @@ test("a sanity-delivered hero does not borrow the Mux still", () => {
           webm: "https://cdn.sanity.io/files/p/d/hero.webm",
         },
       }}
-    />
+    />,
   );
 
   expect(html).not.toContain("image.mux.com");
@@ -136,7 +140,7 @@ test("a mux-delivered hero still falls back to the Mux still", () => {
       isFirst
       title="H"
       video={{ light: { mediaType: "mux", mux: READY_MUX } }}
-    />
+    />,
   );
 
   expect(html).toContain("https://image.mux.com/abc123/thumbnail.webp");
@@ -150,12 +154,14 @@ test("a hero with no mediaType keeps rendering from what it carries", () => {
       isFirst
       title="H"
       video={{ light: { webm: "https://cdn.sanity.io/files/p/d/hero.webm" } }}
-    />
+    />,
   );
+
   expect(files).not.toContain("image.mux.com");
 
   const mux = renderToStaticMarkup(
-    <HeroBlock isFirst title="H" video={{ light: { mux: READY_MUX } }} />
+    <HeroBlock isFirst title="H" video={{ light: { mux: READY_MUX } }} />,
   );
+
   expect(mux).toContain("image.mux.com");
 });

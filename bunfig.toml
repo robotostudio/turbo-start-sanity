@@ -1,0 +1,7 @@
+[install]
+# Isolated, like pnpm's layout. With the hoisted linker, oxlint cannot load
+# @robotostudio/oxc-config 0.1.0's sonarjs plugin under TypeScript 7.
+linker = "isolated"
+# Install only versions published at least a day ago, in seconds (bun 1.4.3
+# reads no units).
+minimumReleaseAge = 86400

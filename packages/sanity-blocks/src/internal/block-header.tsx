@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import type { ReactNode, JSX } from "react";
 
 import { BlockEyebrow } from "./block-eyebrow";
 
@@ -16,7 +16,7 @@ export function BlockHeader({
   eyebrow?: string | null;
   title?: string | null;
   children?: ReactNode;
-}>) {
+}>): JSX.Element {
   return (
     <div className="flex flex-col items-start gap-6">
       <BlockEyebrow eyebrow={eyebrow} />

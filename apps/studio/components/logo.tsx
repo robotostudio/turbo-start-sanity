@@ -1,4 +1,6 @@
-export function Logo() {
+import type { JSX } from "react";
+
+export function Logo(): JSX.Element {
   return (
     <svg
       fill="currentColor"

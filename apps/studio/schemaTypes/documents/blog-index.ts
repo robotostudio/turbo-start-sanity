@@ -34,7 +34,7 @@ export const blogIndex = defineType({
     }),
     pageBuilderField,
     ...seoFields.filter(
-      (field) => !["seoNoIndex", "seoHideFromLists"].includes(field.name)
+      (field) => !["seoNoIndex", "seoHideFromLists"].includes(field.name),
     ),
     ...ogFields,
   ],
@@ -44,7 +44,15 @@ export const blogIndex = defineType({
       description: "description",
       slug: "slug.current",
     },
-    prepare: ({ title, description, slug }) => ({
+    prepare: ({
+      title,
+      description,
+      slug,
+    }: {
+      title?: string;
+      description?: string;
+      slug?: string;
+    }) => ({
       title: title || "Untitled Blog Index",
       subtitle: description || slug || "Blog Index",
     }),

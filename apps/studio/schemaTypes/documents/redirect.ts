@@ -4,12 +4,12 @@ import { defineField, defineType, getDraftId, getPublishedId } from "sanity";
 
 import { API_VERSION } from "@/utils/constant";
 
-type Redirect = {
+interface Redirect {
   source: SlugValue;
   destination: SlugValue;
   permanent: boolean;
   status: string;
-};
+}
 
 async function validateRedirectLoop(
   client: SanityClient,
@@ -19,15 +19,17 @@ async function validateRedirectLoop(
   }: {
     _id: string;
     slug: string;
-  }
+  },
 ) {
   const id = getPublishedId(_id);
   const draftId = getDraftId(_id);
-  const existingRedirect = await client.fetch(
+
+  const existingRedirect = await client.fetch<Redirect[]>(
     `*[_type == "redirect" && !(_id in $ids) && (source.current == $slug ||  destination.current == $slug)]`,
-    { slug, ids: [id, draftId] }
+    { slug, ids: [id, draftId] },
   );
-  return existingRedirect.length !== 0;
+
+  return existingRedirect.length > 0;
 }
 
 export const redirect = defineType({
@@ -61,25 +63,35 @@ export const redirect = defineType({
         rule.required(),
         rule.custom<SlugValue>(async (value, { document, getClient }) => {
           const source = value?.current;
+
           if (!(value && source)) {
             return "Can't be blank";
           }
+
           if (!source.startsWith("/")) {
             return "The path must start with a /";
           }
 
-          const destination = (document?.destination as SlugValue)?.current;
+          // SAFETY: a redirect's `destination` field is a slug.
+          // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- a redirect's `destination` field is a slug
+          const destination = (document?.destination as SlugValue | undefined)
+            ?.current;
+
           if (source === destination) {
             return "Source and destination cannot be the same URL";
           }
+
           const client = getClient({ apiVersion: API_VERSION });
+
           const existingRedirect = await validateRedirectLoop(client, {
-            _id: document?._id ?? "",
+            _id: document?._id || "",
             slug: source,
           });
+
           if (existingRedirect) {
             return "This would create a redirect loop - a redirect already exists from the source";
           }
+
           return true;
         }),
       ],
@@ -95,24 +107,34 @@ export const redirect = defineType({
         rule.required(),
         rule.custom<SlugValue>(async (value, { getClient, document }) => {
           const destination = value?.current;
+
           if (!(value && destination)) {
             return "Can't be blank";
           }
+
           if (!destination.startsWith("/")) {
             return "The path must start with a /";
           }
-          const source = (document as unknown as Redirect)?.source?.current;
+
+          // SAFETY: a redirect's `source` field is a slug.
+          // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- a redirect's `source` field is a slug
+          const source = (document?.source as SlugValue | undefined)?.current;
+
           if (destination === source) {
             return "Source and destination cannot be the same URL";
           }
+
           const client = getClient({ apiVersion: API_VERSION });
+
           const existingRedirect = await validateRedirectLoop(client, {
-            _id: document?._id ?? "",
+            _id: document?._id || "",
             slug: destination,
           });
+
           if (existingRedirect) {
             return "This would create a redirect loop - a redirect already exists from the destination";
           }
+
           return true;
         }),
       ],
@@ -139,8 +161,18 @@ export const redirect = defineType({
       permanent: "permanent",
       status: "status",
     },
-    prepare: ({ title, subtitle, permanent, status }) => ({
-      title: `${title ?? "Untitled"} to ${subtitle ?? "Untitled"}`,
+    prepare: ({
+      title,
+      subtitle,
+      permanent,
+      status,
+    }: {
+      title?: string;
+      subtitle?: string;
+      permanent?: string;
+      status?: string;
+    }) => ({
+      title: `${title || "Untitled"} to ${subtitle || "Untitled"}`,
       subtitle: `${permanent ? "Permanent" : "Temporary"}, ${status}`,
       media: TrendingUpDown,
     }),

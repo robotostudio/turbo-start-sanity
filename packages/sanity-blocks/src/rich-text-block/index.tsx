@@ -1,6 +1,7 @@
 import { BlockEyebrow } from "@workspace/sanity-blocks/internal/block-eyebrow";
 import type { RichTextValue } from "@workspace/sanity-blocks/internal/rich-text";
 import { RichText } from "@workspace/sanity-blocks/internal/rich-text";
+import type { JSX } from "react";
 
 export interface RichTextBlockProps {
   eyebrow?: string | null;
@@ -12,7 +13,7 @@ export function RichTextBlock({
   richText,
   title,
   eyebrow,
-}: Readonly<RichTextBlockProps>) {
+}: Readonly<RichTextBlockProps>): JSX.Element {
   return (
     <section className="block-section">
       <div className="container">

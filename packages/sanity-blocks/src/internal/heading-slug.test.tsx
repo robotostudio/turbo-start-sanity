@@ -1,4 +1,5 @@
 import { renderToStaticMarkup } from "react-dom/server";
+import { expect, test } from "vitest";
 
 import { headingTextToSlug } from "./heading-slug";
 import { RichText } from "./rich-text";
@@ -16,20 +17,24 @@ type Heading = ReturnType<typeof heading>;
 
 function renderedIds(blocks: Heading[]): string[] {
   const html = renderToStaticMarkup(<RichText richText={blocks} />);
-  return [...html.matchAll(/<h\d[^>]* id="([^"]*)"/g)].map(
-    (match) => match[1] ?? ""
+
+  return [...html.matchAll(/<h\d[^>]* id="([^"]*)"/gu)].map(
+    (match) => match[1] || "",
   );
 }
 
 function tocSlugs(blocks: Heading[]): string[] {
   const slugs: string[] = [];
+
   const walk = (items: ReturnType<typeof getTableOfContents>) => {
     for (const item of items) {
       slugs.push(item.slug);
       walk(item.children);
     }
   };
+
   walk(getTableOfContents(blocks));
+
   return slugs;
 }
 
@@ -61,8 +66,8 @@ test("turns any space character into a dash, and still drops line breaks and tab
 test("falls back to a slug when the text has no letters or digits", () => {
   const blocks = [heading("a", "🚀"), heading("b", "❤️")];
 
-  expect(renderedIds(blocks)).toEqual(["heading", "heading-1"]);
-  expect(tocSlugs(blocks)).toEqual(["heading", "heading-1"]);
+  expect(renderedIds(blocks)).toStrictEqual(["heading", "heading-1"]);
+  expect(tocSlugs(blocks)).toStrictEqual(["heading", "heading-1"]);
 });
 
 test("gives identical headings unique ids that the TOC links to", () => {
@@ -74,10 +79,11 @@ test("gives identical headings unique ids that the TOC links to", () => {
     heading("e", "你好"),
     heading("f", "你好"),
   ];
+
   const ids = ["setup", "setup-2", "setup-1", "setup-3", "你好", "你好-1"];
 
-  expect(renderedIds(blocks)).toEqual(ids);
-  expect(tocSlugs(blocks)).toEqual(ids);
+  expect(renderedIds(blocks)).toStrictEqual(ids);
+  expect(tocSlugs(blocks)).toStrictEqual(ids);
 });
 
 test("counts headings the TOC skips so both paths dedupe alike", () => {
@@ -88,11 +94,11 @@ test("counts headings the TOC skips so both paths dedupe alike", () => {
     heading("d", "Heading"),
   ];
 
-  expect(renderedIds(blocks)).toEqual([
+  expect(renderedIds(blocks)).toStrictEqual([
     "intro",
     "heading-1",
     "intro-1",
     "heading",
   ]);
-  expect(tocSlugs(blocks)).toEqual(["intro-1", "heading"]);
+  expect(tocSlugs(blocks)).toStrictEqual(["intro-1", "heading"]);
 });

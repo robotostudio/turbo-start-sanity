@@ -1,12 +1,15 @@
 import { TriangleAlert } from "lucide-react";
-import { DynamicIcon, type dynamicIconImports } from "lucide-react/dynamic";
+import { DynamicIcon } from "lucide-react/dynamic";
+import type { IconName } from "lucide-react/dynamic";
+import type { JSX } from "react";
 
-export const lucideIconPreview = (icon: keyof typeof dynamicIconImports) => {
-  return (
+export const lucideIconPreview = (icon?: IconName): JSX.Element =>
+  icon ? (
     <DynamicIcon
       name={icon}
       fallback={() => <TriangleAlert size={24} />}
       size={24}
     />
+  ) : (
+    <TriangleAlert size={24} />
   );
-};

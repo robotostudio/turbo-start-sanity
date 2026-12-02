@@ -1,6 +1,7 @@
 "use client";
 
 import { VisualEditing } from "next-sanity/visual-editing";
+import type { JSX } from "react";
 
 import { overlayComponents } from "@/components/overlay-components";
 
@@ -12,7 +13,7 @@ import { overlayComponents } from "@/components/overlay-components";
  */
 export function VisualEditingLayer({
   inlineEditing,
-}: Readonly<{ inlineEditing: boolean }>) {
+}: Readonly<{ inlineEditing: boolean }>): JSX.Element {
   return (
     <VisualEditing components={inlineEditing ? overlayComponents : undefined} />
   );

@@ -1,5 +1,5 @@
 import type { QueryBlogIndexPageResult } from "@workspace/sanity/types";
-import type { ReactNode } from "react";
+import type { ReactNode, JSX } from "react";
 
 import { BlogHeader, FeaturedBlogCard } from "@/components/blog-card";
 import { BlogCategoryFilter } from "@/components/blog-category-filter";
@@ -10,7 +10,7 @@ import { Breadcrumbs } from "@/components/breadcrumbs";
 import type { Blog } from "@/types";
 import type { PaginationMetadata } from "@/utils";
 
-type BlogPageContentProps = {
+interface BlogPageContentProps {
   indexPageData: NonNullable<QueryBlogIndexPageResult>;
   blogs: Blog[];
   // Already excluded from `blogs` by the query, so the two never overlap.
@@ -20,7 +20,30 @@ type BlogPageContentProps = {
   searchQuery: string;
   searchResults: Blog[];
   children?: ReactNode;
-};
+}
+
+/** The grid of posts, with pagination when there is more than one page. */
+function PagedBlogList({
+  activeCategory,
+  blogs,
+  paginationMetadata,
+}: Readonly<
+  Pick<BlogPageContentProps, "activeCategory" | "blogs" | "paginationMetadata">
+>) {
+  return (
+    <>
+      <BlogList blogs={blogs} />
+      {paginationMetadata.totalPages > 1 && (
+        <BlogPagination
+          category={activeCategory}
+          className="mt-12"
+          currentPage={paginationMetadata.currentPage}
+          totalPages={paginationMetadata.totalPages}
+        />
+      )}
+    </>
+  );
+}
 
 export function BlogPageContent({
   indexPageData,
@@ -31,11 +54,10 @@ export function BlogPageContent({
   searchQuery,
   searchResults,
   children,
-}: BlogPageContentProps) {
+}: BlogPageContentProps): JSX.Element {
   const { title, description } = indexPageData;
 
-  const showFeatured =
-    paginationMetadata.currentPage === 1 && activeCategory === "";
+  const showFeatured = paginationMetadata.currentPage === 1 && !activeCategory;
 
   return (
     <main className="bg-background">
@@ -62,17 +84,11 @@ export function BlogPageContent({
           showFeatured={showFeatured}
           searchResults={searchResults}
           list={
-            <>
-              <BlogList blogs={blogs} />
-              {paginationMetadata.totalPages > 1 && (
-                <BlogPagination
-                  category={activeCategory}
-                  className="mt-12"
-                  currentPage={paginationMetadata.currentPage}
-                  totalPages={paginationMetadata.totalPages}
-                />
-              )}
-            </>
+            <PagedBlogList
+              activeCategory={activeCategory}
+              blogs={blogs}
+              paginationMetadata={paginationMetadata}
+            />
           }
         />
       </div>

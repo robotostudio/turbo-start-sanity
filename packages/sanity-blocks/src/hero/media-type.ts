@@ -1,7 +1,9 @@
 import { stegaClean } from "next-sanity";
 
-import { type MuxVideoData, muxPlaybackId } from "../internal/mux";
-import { type HeroMediaType, pickMediaType } from "./pick-media-type";
+import { muxPlaybackId } from "../internal/mux";
+import type { MuxVideoData } from "../internal/mux";
+import { pickMediaType } from "./pick-media-type";
+import type { HeroMediaType } from "./pick-media-type";
 
 export type { HeroMediaType } from "./pick-media-type";
 
@@ -28,11 +30,11 @@ export interface HeroMediaSelection {
  * not pay for hls.js to get it.
  */
 export function mediaTypeOf(
-  variant?: HeroMediaSelection | null
+  variant?: HeroMediaSelection | null,
 ): HeroMediaType {
   return pickMediaType(
     stegaClean(variant?.mediaType),
-    Boolean(muxPlaybackId(variant?.mux))
+    Boolean(muxPlaybackId(variant?.mux)),
   );
 }
 

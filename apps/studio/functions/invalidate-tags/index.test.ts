@@ -1,26 +1,37 @@
+import type { SyncTagInvalidateCallback } from "@sanity/functions";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 const SECRET = "test-secret";
+
 const SITE_URL = "https://example.com";
 
 // The handler reads its env at module load, so each test imports it fresh.
 async function loadHandler(env: Record<string, string>) {
   vi.resetModules();
+
   for (const [key, value] of Object.entries(env)) {
     vi.stubEnv(key, value);
   }
+
   const { handler } = await import("./index");
+
   return handler;
 }
 
-function invoke(
+async function invoke(
   handler: Awaited<ReturnType<typeof loadHandler>>,
-  done = vi.fn(() => Promise.resolve(new Response(null, { status: 200 })))
+  done: SyncTagInvalidateCallback = vi
+    .fn<SyncTagInvalidateCallback>()
+    .mockResolvedValue(new Response(null, { status: 200 })),
 ) {
-  return handler({
+  // SAFETY: the handler reads only event.data and done, never the context.
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the handler reads only event.data and done, never the context
+  const envelope = {
     event: { data: { syncTags: ["s1:abc", "s1:def"] } },
     done,
-  } as unknown as Parameters<typeof handler>[0]);
+  } as Parameters<typeof handler>[0];
+
+  await handler(envelope);
 }
 
 describe("invalidate-tags", () => {
@@ -48,13 +59,16 @@ describe("invalidate-tags", () => {
   });
 
   it("posts the tags with the secret as a bearer token, then acks", async () => {
-    const fetchMock = vi.fn(() =>
-      Promise.resolve(new Response(null, { status: 200 }))
-    );
+    const fetchMock = vi
+      .fn<typeof fetch>()
+      .mockResolvedValue(new Response(null, { status: 200 }));
+
     vi.stubGlobal("fetch", fetchMock);
-    const done = vi.fn(() =>
-      Promise.resolve(new Response(null, { status: 200 }))
-    );
+
+    const done = vi
+      .fn<SyncTagInvalidateCallback>()
+      .mockResolvedValue(new Response(null, { status: 200 }));
+
     const handler = await loadHandler({
       NEXT_PUBLIC_SITE_URL: SITE_URL,
       SANITY_REVALIDATE_SECRET: SECRET,
@@ -66,11 +80,12 @@ describe("invalidate-tags", () => {
       `${SITE_URL}/api/revalidate-sync-tags`,
       expect.objectContaining({
         method: "POST",
-        headers: expect.objectContaining({
+        headers: {
+          "Content-Type": "application/json",
           Authorization: `Bearer ${SECRET}`,
-        }),
+        },
         body: JSON.stringify({ syncTags: ["s1:abc", "s1:def"] }),
-      })
+      }),
     );
     expect(done).toHaveBeenCalledWith(["s1:abc", "s1:def"]);
   });
@@ -78,9 +93,12 @@ describe("invalidate-tags", () => {
   it("throws without acking when the webhook fails, so Sanity retries", async () => {
     vi.stubGlobal(
       "fetch",
-      vi.fn(() => Promise.resolve(new Response(null, { status: 401 })))
+      vi
+        .fn<typeof fetch>()
+        .mockResolvedValue(new Response(null, { status: 401 })),
     );
-    const done = vi.fn();
+    const done = vi.fn<SyncTagInvalidateCallback>();
+
     const handler = await loadHandler({
       NEXT_PUBLIC_SITE_URL: SITE_URL,
       SANITY_REVALIDATE_SECRET: SECRET,

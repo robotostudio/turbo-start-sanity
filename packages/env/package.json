@@ -1,12 +1,14 @@
 {
   "name": "@workspace/env",
   "version": "0.1.0",
-  "type": "module",
   "private": true,
+  "type": "module",
+  "exports": {
+    "./client": "./src/client.ts",
+    "./constants": "./src/constants.ts",
+    "./server": "./src/server.ts"
+  },
   "scripts": {
-    "lint": "biome lint .",
-    "format": "biome format --write .",
-    "format:check": "biome format .",
     "check-types": "tsc --noEmit",
     "test": "vitest run"
   },
@@ -19,10 +21,5 @@
     "@workspace/typescript-config": "workspace:*",
     "typescript": "catalog:",
     "vitest": "catalog:"
-  },
-  "exports": {
-    "./client": "./src/client.ts",
-    "./constants": "./src/constants.ts",
-    "./server": "./src/server.ts"
   }
 }

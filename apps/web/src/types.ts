@@ -31,22 +31,24 @@ export type Blog = Get<QueryBlogIndexPageResult, "blogs", number>;
 
 export type Maybe<T> = T | null | undefined;
 
-export type NavigationData = {
+export interface NavigationData {
   navbarData: QueryNavbarDataResult;
   settingsData: QueryGlobalSeoSettingsResult;
-};
+}
 
-type NavColumn = Get<QueryNavbarDataResult, "columns", number>;
+export type NavColumn = Get<QueryNavbarDataResult, "columns", number>;
 
-export type ColumnLink =
-  Extract<NavColumn, { type: "column" }>["links"] extends Array<infer T>
-    ? T
-    : never;
+export type ColumnLink = Extract<
+  NavColumn,
+  { type: "column" }
+>["links"] extends (infer T)[]
+  ? T
+  : never;
 
-export type MenuLinkProps = {
+export interface MenuLinkProps {
   name: string;
   href: string;
   description?: string;
   icon?: string | null;
   onClick?: () => void;
-};
+}

@@ -1,11 +1,13 @@
+import type { JSX } from "react";
+
 import { BlogCard } from "@/components/blog-card";
 import type { Blog } from "@/types";
 
-export type BlogListProps = {
+export interface BlogListProps {
   blogs: Blog[];
-};
+}
 
-export function BlogList({ blogs }: Readonly<BlogListProps>) {
+export function BlogList({ blogs }: Readonly<BlogListProps>): JSX.Element {
   if (blogs.length === 0) {
     return (
       <div className="border border-border py-12 text-center">

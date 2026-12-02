@@ -11,7 +11,7 @@ import { defineDocuments } from "sanity/presentation";
 // Slugs are stored with their leading slash and full nested path
 // (`/about/team`), which is exactly the preview pathname — minus the optional
 // trailing slash the route matcher allows through.
-const toSlug = (path: string) => path.replace(/\/+$/, "") || "/";
+const toSlug = (path: string) => path.replace(/\/+$/u, "") || "/";
 
 // A new page opened by id (`/presentation/page/<id>?preview=`) matches no slug,
 // so Sanity clears the id and shows "Missing a main document". Resolvers can't
@@ -23,24 +23,29 @@ const toSlug = (path: string) => path.replace(/\/+$/, "") || "/";
 let openedOn: { id: string; path: string } | undefined | null = null;
 
 const selectedId = () =>
-  /^\/presentation\/(?!intent\/)[^/]+\/([^/]+)/.exec(
-    window.location.pathname
+  /^\/presentation\/(?!intent\/)[^/]+\/([^/]+)/u.exec(
+    globalThis.location.pathname,
   )?.[1];
 
 const resolveMainDocument = (
   path: string,
   filter: string,
-  params?: Record<string, string>
+  params?: Record<string, string>,
 ) => {
   const id = selectedId();
+
+  // oxlint-disable-next-line roboto/no-long-missing-check -- `null` means "not read yet" and `undefined` means "none": two different states
   if (openedOn === null) {
     openedOn = id ? { id, path } : undefined;
   }
-  if (openedOn && openedOn.id === id && openedOn.path === path) {
-    return undefined;
+
+  const onOpenedPage = openedOn?.path === path && openedOn.id === id;
+
+  if (!onOpenedPage) {
+    openedOn = undefined;
   }
-  openedOn = undefined;
-  return { filter, params };
+
+  return onOpenedPage ? undefined : { filter, params };
 };
 
 export const mainDocuments = defineDocuments([

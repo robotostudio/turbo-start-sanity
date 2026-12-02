@@ -1,10 +1,9 @@
+import { resolveAssetId } from "@workspace/sanity-blocks/internal/asset-id";
 import type { ButtonProps } from "@workspace/sanity-blocks/internal/sanity-buttons";
 import { SanityButtons } from "@workspace/sanity-blocks/internal/sanity-buttons";
 import type { SanityImageData } from "@workspace/sanity-blocks/internal/sanity-image";
-import {
-  resolveAssetId,
-  SanityImage,
-} from "@workspace/sanity-blocks/internal/sanity-image";
+import { SanityImage } from "@workspace/sanity-blocks/internal/sanity-image";
+import type { JSX } from "react";
 
 export interface HeroSplitProps {
   buttons?: ButtonProps[] | null;
@@ -17,10 +16,10 @@ export interface HeroSplitProps {
 export function HeroSplit({
   buttons,
   image,
-  isFirst,
+  isFirst = false,
   subtitle,
   title,
-}: Readonly<HeroSplitProps>) {
+}: Readonly<HeroSplitProps>): JSX.Element {
   const Heading = isFirst ? "h1" : "h2";
 
   return (
@@ -29,7 +28,7 @@ export function HeroSplit({
         <div className="grid gap-5">
           {title && (
             <Heading
-              className="max-w-[24ch] text-balance font-normal text-4xl text-foreground tracking-tight md:text-5xl lg:text-6xl"
+              className="max-w-[24ch] text-4xl font-normal tracking-tight text-balance text-foreground md:text-5xl lg:text-6xl"
               data-inline-edit
             >
               {title}
@@ -37,7 +36,7 @@ export function HeroSplit({
           )}
           {subtitle && (
             <p
-              className="body-text max-w-[48ch] text-muted-foreground"
+              className="max-w-[48ch] body-text text-muted-foreground"
               data-inline-edit
             >
               {subtitle}

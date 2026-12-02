@@ -44,7 +44,7 @@ import { pageBuilderToMarkdown } from "@workspace/sanity-blocks/internal/page-bu
 ## Tests
 
 ```sh
-pnpm --filter @workspace/sanity-blocks test
+bun run --filter @workspace/sanity-blocks test
 ```
 
 Vitest stubs `@workspace/env/client`, `lucide-react`, and `next/link`, so the

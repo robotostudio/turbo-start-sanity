@@ -1,12 +1,15 @@
-import { Logger } from "@workspace/logger";
-import "dotenv/config";
 import path from "node:path";
+
+import "dotenv/config";
+import { Logger } from "@workspace/logger";
 import { defineCliConfig } from "sanity/cli";
 
 const logger = new Logger("SanityCLI");
 
-const projectId = process.env.SANITY_STUDIO_PROJECT_ID ?? "";
-const dataset = process.env.SANITY_STUDIO_DATASET ?? "production";
+const projectId = process.env.SANITY_STUDIO_PROJECT_ID || "";
+
+const dataset = process.env.SANITY_STUDIO_DATASET || "production";
+
 // User-application ID used by `sanity deploy`. Generated on the first deploy;
 // set it as SANITY_STUDIO_APP_ID so later deploys target the same app. Replaces
 // the deprecated `studioHost` / *.sanity.studio mechanism.
@@ -15,12 +18,13 @@ const appId = process.env.SANITY_STUDIO_APP_ID || undefined;
 
 if (!projectId) {
   logger.warn(
-    "Missing or invalid SANITY_STUDIO_PROJECT_ID - some features may not work"
+    "Missing or invalid SANITY_STUDIO_PROJECT_ID - some features may not work",
   );
 }
+
 if (!dataset) {
   logger.warn(
-    "Missing or invalid SANITY_STUDIO_DATASET - some features may not work"
+    "Missing or invalid SANITY_STUDIO_DATASET - some features may not work",
   );
 }
 
@@ -48,7 +52,7 @@ export default defineCliConfig({
   vite: {
     resolve: {
       alias: {
-        "@": path.resolve(__dirname, "."),
+        "@": path.resolve(import.meta.dirname, "."),
       },
     },
   },

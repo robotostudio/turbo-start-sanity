@@ -1,7 +1,8 @@
 import { FaqAccordion } from "@workspace/sanity-blocks/faq-accordion/index";
 import { renderToStaticMarkup } from "react-dom/server";
+import { expect, test } from "vitest";
 
-test("FaqAccordion renders questions and optional link", () => {
+test("the FaqAccordion renders questions and optional link", () => {
   const html = renderToStaticMarkup(
     <FaqAccordion
       title="FAQs"
@@ -21,15 +22,15 @@ test("FaqAccordion renders questions and optional link", () => {
           ],
         },
       ]}
-    />
+    />,
   );
 
-  expect(html).toMatch(/FAQs/);
-  expect(html).toMatch(/How do I import schemas\?/);
-  expect(html).toMatch(/All questions/);
+  expect(html).toMatch(/FAQs/u);
+  expect(html).toMatch(/How do I import schemas\?/u);
+  expect(html).toMatch(/All questions/u);
 });
 
-test("FaqAccordion renders subtitle and faq trigger titles", () => {
+test("the FaqAccordion renders subtitle and faq trigger titles", () => {
   const html = renderToStaticMarkup(
     <FaqAccordion
       subtitle="Helpful answers"
@@ -54,15 +55,15 @@ test("FaqAccordion renders subtitle and faq trigger titles", () => {
           ],
         },
       ]}
-    />
+    />,
   );
 
-  expect(html).toMatch(/Helpful answers/);
+  expect(html).toMatch(/Helpful answers/u);
   // Accordion trigger title is always rendered (even when closed)
-  expect(html).toMatch(/Where do the answers render\?/);
+  expect(html).toMatch(/Where do the answers render\?/u);
 });
 
-test("FaqAccordion defaults to the first category", () => {
+test("the FaqAccordion defaults to the first category", () => {
   const html = renderToStaticMarkup(
     <FaqAccordion
       title="FAQs"
@@ -78,29 +79,30 @@ test("FaqAccordion defaults to the first category", () => {
           faqs: [{ _id: "faq-2", title: "Second question" }],
         },
       ]}
-    />
+    />,
   );
 
   // Both category tabs are listed.
-  expect(html).toMatch(/First Category/);
-  expect(html).toMatch(/Second Category/);
+  expect(html).toMatch(/First Category/u);
+  expect(html).toMatch(/Second Category/u);
+
   // Every category is also rendered into the inert measurement layer (it
   // reserves the tallest category's height), so assert the visible list only.
-  const visible = html.split('inert=""')[0];
-  expect(visible).toMatch(/First question/);
-  expect(visible).not.toMatch(/Second question/);
+  const [visible] = html.split('inert=""');
+
+  expect(visible).toMatch(/First question/u);
+  expect(visible).not.toMatch(/Second question/u);
   // The first category tab is marked active, the second inactive.
-  expect(html).toMatch(/aria-pressed="true"/);
-  expect(html).toMatch(/aria-pressed="false"/);
+  expect(html).toMatch(/aria-pressed="true".*aria-pressed="false"/su);
 });
 
-test("FaqAccordion renders with no categories", () => {
+test("the FaqAccordion renders with no categories", () => {
   const html = renderToStaticMarkup(<FaqAccordion title="No items yet" />);
 
-  expect(html).toMatch(/No items yet/);
+  expect(html).toMatch(/No items yet/u);
 });
 
-test("FaqAccordion ends with an ask-your-own-question row", () => {
+test("the FaqAccordion ends with an ask-your-own-question row", () => {
   const html = renderToStaticMarkup(
     <FaqAccordion
       categories={[
@@ -110,10 +112,10 @@ test("FaqAccordion ends with an ask-your-own-question row", () => {
           faqs: [{ _id: "faq-1", title: "How do I import schemas?" }],
         },
       ]}
-    />
+    />,
   );
 
-  expect(html).toMatch(/Can&#x27;t find it\? Type your own question here…/);
-  expect(html).not.toMatch(/aria-label="Ask"/);
-  expect(html).not.toMatch(/>\s*Clear\s*</);
+  expect(html).toMatch(/Can&#x27;t find it\? Type your own question here…/u);
+  expect(html).not.toMatch(/aria-label="Ask"/u);
+  expect(html).not.toMatch(/>\s*Clear\s*</u);
 });

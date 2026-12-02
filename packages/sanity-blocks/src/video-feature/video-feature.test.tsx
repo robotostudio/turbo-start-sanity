@@ -1,4 +1,5 @@
 import { renderToStaticMarkup } from "react-dom/server";
+import { expect, test } from "vitest";
 
 import { VideoFeature } from "./index";
 
@@ -9,7 +10,7 @@ const render = (props: Parameters<typeof VideoFeature>[0]) =>
 
 // Nothing of the player reaches the server: it sits behind a dynamic import
 // that only resolves in the browser, and only once a visitor asks for it.
-test("VideoFeature renders the copy and a poster to press", () => {
+test("the VideoFeature renders the copy and a poster to press", () => {
   const html = render({
     caption: "Recorded live",
     eyebrow: "Watch",
@@ -17,12 +18,12 @@ test("VideoFeature renders the copy and a poster to press", () => {
     video: { asset: READY },
   });
 
-  expect(html).toMatch(/Watch/);
-  expect(html).toMatch(/The tour/);
-  expect(html).toMatch(/Recorded live/);
-  expect(html).toMatch(/aria-label="Play video: The tour"/);
+  expect(html).toMatch(/Watch/u);
+  expect(html).toMatch(/The tour/u);
+  expect(html).toMatch(/Recorded live/u);
+  expect(html).toMatch(/aria-label="Play video: The tour"/u);
   expect(html).toMatch(
-    /https:\/\/image\.mux\.com\/abc123\/thumbnail\.webp\?width=1200/
+    /https:\/\/image\.mux\.com\/abc123\/thumbnail\.webp\?width=1200/u,
   );
 });
 
@@ -51,7 +52,7 @@ test.each([
     },
   ],
 ])(
-  "VideoFeature keeps the copy but drops the video with %s",
+  "the VideoFeature keeps the copy but drops the video with %s",
   (_label, asset) => {
     const html = render({
       caption: "Recorded live",
@@ -60,56 +61,58 @@ test.each([
       video: { asset },
     });
 
-    expect(html).toMatch(/Watch/);
-    expect(html).toMatch(/The tour/);
-    expect(html).toMatch(/Recorded live/);
-    expect(html).not.toMatch(/Play video/);
-    expect(html).not.toMatch(/image\.mux\.com/);
-  }
+    expect(html).toMatch(/Watch/u);
+    expect(html).toMatch(/The tour/u);
+    expect(html).toMatch(/Recorded live/u);
+    expect(html).not.toMatch(/Play video/u);
+    expect(html).not.toMatch(/image\.mux\.com/u);
+  },
 );
 
-test("VideoFeature posters from the editor's chosen frame", () => {
+test("the VideoFeature posters from the editor's chosen frame", () => {
   const html = render({
     title: "The tour",
     video: { asset: { ...READY, thumbTime: 12.5 } },
   });
 
   expect(html).toContain(
-    "https://image.mux.com/abc123/thumbnail.webp?time=12.5&amp;width=1200"
+    "https://image.mux.com/abc123/thumbnail.webp?time=12.5&amp;width=1200",
   );
 });
 
 // An autoplaying clip has nothing to press, so the facade steps aside and the
 // player mounts straight away — client-side only, hence no markup here.
-test("VideoFeature skips the facade when the editor asks for autoplay", () => {
+test("the VideoFeature skips the facade when the editor asks for autoplay", () => {
   const html = render({
     title: "The tour",
     video: { asset: READY, autoPlay: true },
   });
 
-  expect(html).not.toMatch(/Play video/);
-  expect(html).toMatch(/The tour/);
+  expect(html).not.toMatch(/Play video/u);
+  expect(html).toMatch(/The tour/u);
 });
 
-test("VideoFeature reserves the box from Mux's aspect ratio", () => {
+test("the VideoFeature reserves the box from Mux's aspect ratio", () => {
   const html = render({
     title: "The tour",
     video: { asset: { ...READY, aspectRatio: "21:9" } },
   });
 
-  expect(html).toMatch(/aspect-ratio:21\/9/);
+  expect(html).toMatch(/aspect-ratio:21\/9/u);
 });
 
 // Draft mode encodes the Studio edit URL into every string. It has no business
 // reaching Mux Data or a screen reader, though the visible heading keeps it so
 // the block stays click-to-edit.
-test("VideoFeature strips stega from the title it passes on", () => {
-  const zeroWidth = "\u200b\u200c\u200b\u200c";
+test("the VideoFeature strips stega from the title it passes on", () => {
+  const zeroWidth = "\u200B\u200C\u200B\u200C";
+
   const html = render({
     title: `The tour${zeroWidth}`,
     video: { asset: READY },
   });
-  const label = html.match(/aria-label="([^"]*)"/)?.[1] ?? "";
+
+  const label = /aria-label="([^"]*)"/u.exec(html)?.[1];
 
   expect(label).toBe("Play video: The tour");
   expect(html).toContain(zeroWidth);

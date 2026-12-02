@@ -4,7 +4,6 @@ import {
   File,
   FileText,
   House,
-  type LucideIcon,
   MessageCircle,
   PanelBottom,
   PanelTop,
@@ -12,19 +11,20 @@ import {
   TrendingUpDown,
   User,
 } from "lucide-react";
-import type { StructureBuilder } from "sanity/structure";
+import type { LucideIcon } from "lucide-react";
+import type { ListBuilder, StructureBuilder } from "sanity/structure";
 
 import { createSlugBasedStructure } from "@/components/nested-pages-structure";
 import type { SchemaType, SingletonType } from "@/schemaTypes/index";
 import { getTitleCase } from "@/utils/helper";
 
-type Base<T = SchemaType> = {
+interface Base<T = SchemaType> {
   id?: string;
   type: T;
   preview?: boolean;
   title?: string;
   icon?: LucideIcon;
-};
+}
 
 type CreateSingleTon = {
   S: StructureBuilder;
@@ -32,6 +32,7 @@ type CreateSingleTon = {
 
 const createSingleTon = ({ S, type, title, icon }: CreateSingleTon) => {
   const newTitle = title ?? getTitleCase(type);
+
   return S.listItem()
     .title(newTitle)
     .icon(icon ?? File)
@@ -44,21 +45,23 @@ type CreateList = {
 
 const createList = ({ S, type, icon, title, id }: CreateList) => {
   const newTitle = title ?? getTitleCase(type);
+
   return S.documentTypeListItem(type)
     .id(id ?? type)
     .title(newTitle)
     .icon(icon ?? File);
 };
 
-type CreateIndexList = {
+interface CreateIndexList {
   S: StructureBuilder;
   list: Base;
   index: Base<SingletonType>;
-};
+}
 
 const createIndexListWithDatedItems = ({ S, index, list }: CreateIndexList) => {
   const indexTitle = index.title ?? getTitleCase(index.type);
   const listTitle = list.title ?? getTitleCase(list.type);
+
   return S.listItem()
     .title(listTitle)
     .icon(index.icon ?? File)
@@ -73,7 +76,7 @@ const createIndexListWithDatedItems = ({ S, index, list }: CreateIndexList) => {
               S.document()
                 .views([S.view.form()])
                 .schemaType(index.type)
-                .documentId(index.type)
+                .documentId(index.type),
             ),
           S.listItem()
             .title(listTitle)
@@ -81,13 +84,42 @@ const createIndexListWithDatedItems = ({ S, index, list }: CreateIndexList) => {
             .child(
               S.documentTypeList(list.type)
                 .title(listTitle)
-                .defaultOrdering([{ field: "publishedAt", direction: "desc" }])
+                .defaultOrdering([{ field: "publishedAt", direction: "desc" }]),
             ),
-        ])
+        ]),
     );
 };
 
-export const structure = (S: StructureBuilder) =>
+const createSiteConfiguration = (S: StructureBuilder) =>
+  S.listItem()
+    .title("Site Configuration")
+    .icon(Settings2)
+    .child(
+      S.list()
+        .title("Site Configuration")
+        .items([
+          createSingleTon({
+            S,
+            type: "navbar",
+            title: "Navigation",
+            icon: PanelTop,
+          }),
+          createSingleTon({
+            S,
+            type: "footer",
+            title: "Footer",
+            icon: PanelBottom,
+          }),
+          createSingleTon({
+            S,
+            type: "settings",
+            title: "Global Settings",
+            icon: Cog,
+          }),
+        ]),
+    );
+
+export const structure = (S: StructureBuilder): ListBuilder =>
   S.list()
     .title("Content")
     .items([
@@ -113,31 +145,5 @@ export const structure = (S: StructureBuilder) =>
         icon: TrendingUpDown,
       }),
       S.divider(),
-      S.listItem()
-        .title("Site Configuration")
-        .icon(Settings2)
-        .child(
-          S.list()
-            .title("Site Configuration")
-            .items([
-              createSingleTon({
-                S,
-                type: "navbar",
-                title: "Navigation",
-                icon: PanelTop,
-              }),
-              createSingleTon({
-                S,
-                type: "footer",
-                title: "Footer",
-                icon: PanelBottom,
-              }),
-              createSingleTon({
-                S,
-                type: "settings",
-                title: "Global Settings",
-                icon: Cog,
-              }),
-            ])
-        ),
+      createSiteConfiguration(S),
     ]);

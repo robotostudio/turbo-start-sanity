@@ -5,12 +5,10 @@ import {
 } from "@workspace/sanity-blocks/internal/schema-fields";
 import { Star } from "lucide-react";
 import { defineField, defineType } from "sanity";
+import type { FileValue, Reference } from "sanity";
 
-import {
-  HERO_MEDIA_TYPES,
-  type HeroMediaType,
-  pickMediaType,
-} from "./pick-media-type";
+import { HERO_MEDIA_TYPES, pickMediaType } from "./pick-media-type";
+import type { HeroMediaType } from "./pick-media-type";
 
 /** The radio label for each path. A path added to the list needs one here. */
 const MEDIA_TYPE_TITLES: Record<HeroMediaType, string> = {
@@ -19,13 +17,13 @@ const MEDIA_TYPE_TITLES: Record<HeroMediaType, string> = {
   sanity: "Sanity — your own encoded files",
 };
 
-type HeroVariantValue = {
+export interface HeroVariantValue {
   mediaType?: string;
-  mux?: { asset?: unknown } | null;
-  webm?: unknown;
-  hevc?: unknown;
-  mobileWebm?: unknown;
-};
+  mux?: { asset?: Reference } | null;
+  webm?: FileValue;
+  hevc?: FileValue;
+  mobileWebm?: FileValue;
+}
 
 /** Whether a variant carries any hand-encoded file, in any of the three slots. */
 const hasFiles = (variant?: HeroVariantValue) =>
@@ -44,21 +42,11 @@ const selected = (variant?: HeroVariantValue) =>
 /** Hides a field unless one of the listed paths is the one selected. */
 const showFor =
   (...types: readonly string[]) =>
-  (context: { parent?: unknown }) =>
-    !types.includes(selected(context.parent as HeroVariantValue));
+  (context: { parent?: HeroVariantValue }) =>
+    !types.includes(selected(context.parent));
 
-/**
- * One theme's worth of background, delivered one of two ways.
- *
- * Mux takes a single upload and encodes it for every device. The Sanity path
- * is the hand-encoded set it replaced — an AV1 `.webm` for most browsers, an
- * HEVC `.mp4` for Safari, and a smaller `.webm` for phones. Both are kept so
- * the two can be measured against each other on the same page.
- *
- * The picture covers the load, stands alone when there is no video, and falls
- * back to the clip's own opening frame when skipped.
- */
-const videoVariantFields = () => [
+/** The path picker. Blank is valid: it infers from the variant's content. */
+const mediaTypeField = () =>
   defineField({
     name: "mediaType",
     type: "string",
@@ -79,7 +67,21 @@ const videoVariantFields = () => [
     },
     // Not required: blank is a valid value meaning "infer from the content",
     // which every hero authored before this field still carries.
-  }),
+  });
+
+/**
+ * One theme's worth of background, delivered one of two ways.
+ *
+ * Mux takes a single upload and encodes it for every device. The Sanity path
+ * is the hand-encoded set it replaced — an AV1 `.webm` for most browsers, an
+ * HEVC `.mp4` for Safari, and a smaller `.webm` for phones. Both are kept so
+ * the two can be measured against each other on the same page.
+ *
+ * The picture covers the load, stands alone when there is no video, and falls
+ * back to the clip's own opening frame when skipped.
+ */
+const videoVariantFields = () => [
+  mediaTypeField(),
   muxVideoField({
     name: "mux",
     title: "Video",
@@ -125,18 +127,21 @@ const videoVariantFields = () => [
  * path that is not selected. Silent otherwise — a picture with no video at all
  * is a valid background.
  */
-const checkVariant = (value: unknown): true | string => {
-  const variant = value as HeroVariantValue | undefined;
+const checkVariant = (variant?: HeroVariantValue): true | string => {
   if (!variant) {
     return true;
   }
+
   const type = selected(variant);
+
   if (type !== "sanity" && !variant.mux?.asset && hasFiles(variant)) {
     return "Set to Mux, but only uploaded files are here. Upload a Mux video, or switch the source to Sanity.";
   }
+
   if (type === "sanity" && !hasFiles(variant) && variant.mux?.asset) {
     return "Set to Sanity, but only a Mux video is here. Upload the files, or switch the source to Mux.";
   }
+
   return true;
 };
 
@@ -200,7 +205,7 @@ export const heroSchema = defineType({
     select: {
       title: "title",
     },
-    prepare: ({ title }) => ({
+    prepare: ({ title }: { title?: string }) => ({
       title,
       subtitle: "Hero Block",
     }),

@@ -1,10 +1,11 @@
 import type { ShowcaseGridItem } from "@workspace/sanity-blocks/showcase-grid/index";
 import { ShowcaseGrid } from "@workspace/sanity-blocks/showcase-grid/index";
 import { renderToStaticMarkup } from "react-dom/server";
+import { expect, test } from "vitest";
 
 function item(
   key: string,
-  overrides: Partial<ShowcaseGridItem> = {}
+  overrides: Partial<ShowcaseGridItem> = {},
 ): ShowcaseGridItem {
   return {
     _key: key,
@@ -19,8 +20,9 @@ function item(
 function layout(html: string) {
   const order: string[] = [];
   let inCard = false;
+
   for (const [token, name] of html.matchAll(
-    /<article|alt="(.+?) website screenshot"/g
+    /<article|alt="(.+?) website screenshot"/gu,
   )) {
     if (token === "<article") {
       inCard = true;
@@ -29,18 +31,23 @@ function layout(html: string) {
       inCard = false;
     }
   }
+
   return order;
 }
 
-test("ShowcaseGrid promotes the first item to the banner when nothing is flagged featured", () => {
+test("the ShowcaseGrid promotes the first item to the banner when nothing is flagged featured", () => {
   const html = renderToStaticMarkup(
-    <ShowcaseGrid items={[item("a"), item("b"), item("c")]} title="Showcase" />
+    <ShowcaseGrid items={[item("a"), item("b"), item("c")]} title="Showcase" />,
   );
 
-  expect(layout(html)).toEqual(["banner Site a", "card Site b", "card Site c"]);
+  expect(layout(html)).toStrictEqual([
+    "banner Site a",
+    "card Site b",
+    "card Site c",
+  ]);
 });
 
-test("ShowcaseGrid leads with the flagged item and moves later flagged items below the cards", () => {
+test("the ShowcaseGrid leads with the flagged item and moves later flagged items below the cards", () => {
   const html = renderToStaticMarkup(
     <ShowcaseGrid
       items={[
@@ -50,10 +57,10 @@ test("ShowcaseGrid leads with the flagged item and moves later flagged items bel
         item("d", { featured: true }),
       ]}
       title="Showcase"
-    />
+    />,
   );
 
-  expect(layout(html)).toEqual([
+  expect(layout(html)).toStrictEqual([
     "banner Site b",
     "card Site a",
     "card Site c",
@@ -61,32 +68,34 @@ test("ShowcaseGrid leads with the flagged item and moves later flagged items bel
   ]);
 });
 
-test("ShowcaseGrid links a card out when it has a url", () => {
+test("the ShowcaseGrid links a card out when it has a url", () => {
   const html = renderToStaticMarkup(
     <ShowcaseGrid
       items={[item("a", { url: "https://example.com" })]}
       title="Showcase"
-    />
+    />,
   );
 
   expect(html).toContain('href="https://example.com"');
   expect(html).toContain('rel="noopener noreferrer"');
 });
 
-test("ShowcaseGrid drops a javascript: url rather than rendering it", () => {
+test("the ShowcaseGrid drops a javascript: url rather than rendering it", () => {
   const html = renderToStaticMarkup(
     <ShowcaseGrid
+      // oxlint-disable-next-line eslint/no-script-url -- test input: the block must drop a javascript: URL
       items={[item("a", { url: "javascript:alert(1)" })]}
       title="Showcase"
-    />
+    />,
   );
 
+  // oxlint-disable-next-line eslint/no-script-url -- asserts the javascript: scheme never reaches the markup
   expect(html).not.toContain("javascript:");
 });
 
-test("ShowcaseGrid renders a heading-only section when there are no items", () => {
+test("the ShowcaseGrid renders a heading-only section when there are no items", () => {
   const html = renderToStaticMarkup(
-    <ShowcaseGrid items={[]} title="Showcase" />
+    <ShowcaseGrid items={[]} title="Showcase" />,
   );
 
   expect(html).toContain("Showcase");

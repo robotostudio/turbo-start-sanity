@@ -1,6 +1,7 @@
 import { BLOG_CATEGORY_OPTIONS } from "@workspace/sanity-blocks/internal/blog-categories";
 import { FileText } from "lucide-react";
 import { defineArrayMember, defineField, defineType } from "sanity";
+import type { PreviewValue } from "sanity";
 
 import { documentSlugField, imageWithAltField } from "@/schemaTypes/common";
 import { GROUP, GROUPS } from "@/utils/constant";
@@ -53,12 +54,12 @@ export const blog = defineType({
         rule
           .min(140)
           .warning(
-            "The meta description should be at least 140 characters for optimal SEO visibility in search results"
+            "The meta description should be at least 140 characters for optimal SEO visibility in search results",
           ),
         rule
           .max(160)
           .warning(
-            "The meta description should not exceed 160 characters as it will be truncated in search results"
+            "The meta description should not exceed 160 characters as it will be truncated in search results",
           ),
       ],
     }),
@@ -100,7 +101,8 @@ export const blog = defineType({
       title: "Published At",
       description:
         "The date when your blog post will appear to have been published",
-      initialValue: () => new Date().toISOString().split("T")[0],
+      // YYYY-MM-DD from an ISO timestamp.
+      initialValue: () => new Date().toISOString().slice(0, 10),
       group: GROUP.MAIN_CONTENT,
     }),
     defineField({
@@ -112,7 +114,7 @@ export const blog = defineType({
       group: GROUP.MAIN_CONTENT,
       validation: (Rule) =>
         Rule.min(Rule.valueOfField("publishedAt")).error(
-          "The updated date can't be earlier than the published date"
+          "The updated date can't be earlier than the published date",
         ),
     }),
     defineField({
@@ -171,17 +173,27 @@ export const blog = defineType({
       author,
       slug,
       publishDate,
+    }: {
+      title?: string;
+      media?: PreviewValue["media"];
+      isPrivate?: boolean;
+      isHidden?: boolean;
+      author?: string;
+      slug?: string;
+      publishDate?: string;
     }) => {
       let visibility = "🌎 Public";
-      if (isPrivate) {
+
+      if (isPrivate === true) {
         visibility = "🔒 Private";
-      } else if (isHidden) {
+      } else if (isHidden === true) {
         visibility = "🙈 Hidden";
       }
 
       const authorInfo = author ? `✍️ ${author}` : "👻 No author";
+
       const dateInfo = publishDate
-        ? `📅 ${new Date(publishDate).toLocaleDateString()}`
+        ? `📅 ${new Date(publishDate).toLocaleDateString(undefined, { timeZone: "UTC" })}`
         : "⏳ Draft";
 
       return {

@@ -1,5 +1,5 @@
-import { TriangleAlert } from "lucide-react";
-import { createElement, type ReactNode } from "react";
+import { createElement } from "react";
+import type { ReactNode, JSX } from "react";
 
 import { isSafeHref } from "./safe-href";
 
@@ -41,50 +41,58 @@ export interface PortableTextBlock {
 
 export type PortableTextValue = PortableTextBlock[] | null | undefined;
 
-export const getHref = (url?: CustomUrlValue | null) => {
+export const getHref = (url?: CustomUrlValue | null): string | undefined => {
   if (!url) {
     return undefined;
   }
 
   if (url.type === "internal") {
     const slug = url.internal?.slug?.current;
-    return slug ? `/${slug.replace(/^\/+/, "")}` : undefined;
+
+    return slug ? `/${slug.replace(/^\/+/u, "")}` : undefined;
   }
 
   const external = url.external?.trim();
+
   if (!external) {
     return undefined;
   }
+
   return isSafeHref(external) ? external : undefined;
 };
 
-export const portableTextToPlainText = (value?: PortableTextValue) =>
+export const portableTextToPlainText = (value?: PortableTextValue): string =>
   (value ?? [])
     .map((block) => {
       if (block._type === "image") {
-        const captionTrim = (block.caption ?? "").trim();
-        return captionTrim || (block.alt ?? "").trim() || "";
+        const captionTrim = (block.caption || "").trim();
+
+        return captionTrim || (block.alt || "").trim() || "";
       }
 
       return (block.children ?? [])
-        .map((child) => child.text ?? "")
+        .map((child) => child.text || "")
         .join("")
         .trim();
     })
     .filter(Boolean)
     .join(" ");
 
-export const renderPortableText = (value?: PortableTextValue) =>
+export const renderPortableText = (
+  value?: PortableTextValue,
+): (JSX.Element | null)[] =>
   (value ?? []).map((block, index) => {
-    const key = block._key ?? `block-${index}`;
+    const key = block._key || `block-${index}`;
+
     if (block._type === "image") {
-      const captionTrim = (block.caption ?? "").trim();
-      const text = captionTrim || (block.alt ?? "").trim() || null;
+      const captionTrim = (block.caption || "").trim();
+      const text = captionTrim || (block.alt || "").trim() || null;
+
       return text ? <p key={key}>{text}</p> : null;
     }
 
     const text = (block.children ?? [])
-      .map((child) => child.text ?? "")
+      .map((child) => child.text || "")
       .join("")
       .trim();
 
@@ -92,14 +100,16 @@ export const renderPortableText = (value?: PortableTextValue) =>
       return null;
     }
 
-    const style = block.style ?? "normal";
-    const tag = /^h[2-6]$/.test(style) ? style : "p";
+    const style = block.style || "normal";
+    const tag = /^h[2-6]$/u.test(style) ? style : "p";
 
     return createElement(tag, { key }, text);
   });
 
-export const renderButtons = (buttons?: ButtonValue[] | null) => {
-  if (!buttons?.length) {
+export const renderButtons = (
+  buttons?: ButtonValue[] | null,
+): JSX.Element | null => {
+  if (!buttons || buttons.length === 0) {
     return null;
   }
 
@@ -107,22 +117,20 @@ export const renderButtons = (buttons?: ButtonValue[] | null) => {
     <ul>
       {buttons.map((button, index) => {
         const href = getHref(button.url);
-        const raw = button.text?.trim();
-        const text = raw?.length ? raw : href;
+        const text = button.text?.trim() || href;
+        const newTab = button.url?.openInNewTab === true;
 
         if (!text) {
           return null;
         }
 
         return (
-          <li key={button._key ?? `button-${index}`}>
+          <li key={button._key || `button-${index}`}>
             {href ? (
               <a
                 href={href}
-                rel={
-                  button.url?.openInNewTab ? "noopener noreferrer" : undefined
-                }
-                target={button.url?.openInNewTab ? "_blank" : undefined}
+                rel={newTab ? "noopener noreferrer" : undefined}
+                target={newTab ? "_blank" : undefined}
               >
                 {text}
               </a>
@@ -136,19 +144,12 @@ export const renderButtons = (buttons?: ButtonValue[] | null) => {
   );
 };
 
-export const IconBadge = ({ name }: { name?: string | null }) => {
-  if (!name) {
-    return <TriangleAlert size={16} />;
-  }
-
-  return <span>{name}</span>;
-};
-
 export const renderOptionalHeading = (
   content: string | null | undefined,
-  tag: "h2" | "h3" | "p"
+  tag: "h2" | "h3" | "p",
 ): ReactNode => {
   const normalized = content?.trim();
+
   if (!normalized) {
     return null;
   }

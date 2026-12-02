@@ -22,7 +22,7 @@ export const logoCloudSchema = defineType({
     select: {
       logos: "logos",
     },
-    prepare: ({ logos = [] }) => {
+    prepare: ({ logos = [] }: { logos?: { _key: string }[] }) => {
       const logoCount = logos.length;
       const logoLabel = logoCount === 1 ? "logo" : "logos";
 
