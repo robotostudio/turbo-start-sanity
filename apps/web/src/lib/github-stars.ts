@@ -51,9 +51,25 @@ async function fetchGithubStars(repo: string): Promise<number | null> {
   cacheTag("github-stars");
 
   const stars = await requestGithubStars(repo);
+  // oxlint-disable-next-line roboto/no-long-missing-check -- 0 stars is a real count; only null means the request failed
   cacheLife(stars === null ? FAILURE_CACHE_LIFE : SUCCESS_CACHE_LIFE);
 
   return stars;
+}
+
+/** The one field read off GitHub's repo response. */
+interface RepoStars {
+  stargazers_count: number;
+}
+
+/** The parser for GitHub's response body, which arrives untyped. */
+function hasStarCount(body: unknown): body is RepoStars {
+  return (
+    body instanceof Object &&
+    "stargazers_count" in body &&
+    // oxlint-disable-next-line roboto/no-runtime-typeof -- this guard is the parser at the GitHub response boundary
+    typeof body.stargazers_count === "number"
+  );
 }
 
 async function requestGithubStars(repo: string): Promise<number | null> {
@@ -70,17 +86,15 @@ async function requestGithubStars(repo: string): Promise<number | null> {
       return null;
     }
 
-    const { stargazers_count } = (await response.json()) as {
-      stargazers_count?: unknown;
-    };
+    const body: unknown = await response.json();
 
-    if (typeof stargazers_count !== "number") {
+    if (!hasStarCount(body)) {
       logger.warn("response has no stargazers_count", { repo });
 
       return null;
     }
 
-    return stargazers_count;
+    return body.stargazers_count;
   } catch (error) {
     // Network error, timeout or a body that is not JSON.
     const name = error instanceof Error ? error.name : "UnknownError";
@@ -107,6 +121,7 @@ export async function getGithubStars(
 
   const stars = await fetchGithubStars(repo);
 
+  // oxlint-disable-next-line roboto/no-long-missing-check -- 0 stars is a real count; only null means the request failed
   if (stars === null) {
     // A stale count keeps the link in the bar; `null` removes it entirely.
     return remembered?.stars ?? null;

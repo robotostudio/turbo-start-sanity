@@ -30,7 +30,15 @@ const STATUS_ICONS = {
   error: X,
 } as const;
 
-const STATUSES = Object.keys(STATUS_ICONS) as CopyStatus[];
+const STATUSES = [
+  "idle",
+  "loading",
+  "copied",
+  "error",
+] as const satisfies readonly CopyStatus[];
+
+/** A page's Markdown is one small document; past this, the copy fails. */
+const FETCH_TIMEOUT_MS = 10_000;
 
 /** Every page is also served as Markdown at its `.md` path. */
 function markdownPath(pathname: string): string {
@@ -41,7 +49,9 @@ export function CopyMarkdownButton({
   className,
 }: Readonly<{ className?: string }>): JSX.Element {
   const getMarkdown = useCallback(async () => {
-    const response = await fetch(markdownPath(window.location.pathname));
+    const response = await fetch(markdownPath(globalThis.location.pathname), {
+      signal: AbortSignal.timeout(FETCH_TIMEOUT_MS),
+    });
 
     if (!response.ok) {
       throw new Error("Failed to fetch markdown");
@@ -60,7 +70,9 @@ export function CopyMarkdownButton({
         COPY_STATUS_CLASS[status],
         className,
       )}
-      onClick={copy}
+      onClick={() => {
+        void copy();
+      }}
       type="button"
     >
       <span
