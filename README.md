@@ -117,8 +117,8 @@ a required value is missing:
 | `SANITY_STUDIO_API_VERSION` | no | Defaults to today's UTC date if unset |
 | `SANITY_STUDIO_PRESENTATION_URL` | non-dev | The deployed web URL. Only `NODE_ENV=development` gets the `http://localhost:3000` default; anything else (production, `test`, unset) throws when this is missing |
 | `SANITY_STUDIO_APP_ID` | no | Empty until your first `sanity deploy` returns one — see [Deploying](#sanity-studio) |
-| `NEXT_PUBLIC_SITE_URL` | blueprint | Web URL passed to the `invalidate-tags` Sanity Function. Every `sanity blueprints` and `sanity functions` command needs it; `blueprints deploy` also refuses `http` and `localhost`. The Studio UI never reads it |
-| `SANITY_REVALIDATE_SECRET` | no | Not read from `.env` at all: set it on the deployed Function with `sanity functions env add` (see "Deploying the blueprint"). Must match the web app's value |
+| `NEXT_PUBLIC_SITE_URL` | blueprint | Web URL passed to the `invalidate-tags` Sanity Function. Every `sanity blueprints` and `sanity functions` command needs it, as the deployed `https` URL; only `functions test` and `functions dev` accept `localhost`. The Studio UI never reads it |
+| `SANITY_REVALIDATE_SECRET` | no | Never deployed from `.env`: set it on the deployed Function with `sanity functions env add` (see "Deploying the blueprint"). Must match the web app's value |
 
 Notes:
 
@@ -459,9 +459,9 @@ and [a redeploy never removes it](https://www.sanity.io/docs/functions/function-
 Add it only after the first deploy, because the Function has to exist.
 
 Every `sanity blueprints` and `sanity functions` command loads the blueprint,
-so each one stops with an error while `NEXT_PUBLIC_SITE_URL` is blank. Only
-`blueprints deploy` insists on a public `https` URL, so a local run can point
-at your dev server:
+so each one stops with an error while `NEXT_PUBLIC_SITE_URL` is blank, and
+all but `functions test` and `functions dev` also refuse an `http` or
+`localhost` URL. A local run can point at your dev server:
 
 ```sh
 SANITY_REVALIDATE_SECRET=<local value> npx sanity functions test invalidate-tags
