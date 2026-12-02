@@ -54,53 +54,54 @@ const SLUG_WARNING_MESSAGES = {
   TOO_LONG: `Slug can't be longer than ${MAX_LEN} characters.`,
 } as const;
 
-const CONFIGS: Record<string, SlugValidationOptions> = {
-  blog: {
-    documentType: "Blog post",
-    requiredPrefix: "/blog/",
-    requireSlash: true,
-    segmentCount: 2,
-    sanityDocumentType: "blog",
-  },
-  blogIndex: {
-    documentType: "Blog index",
-    requireSlash: true,
-    sanityDocumentType: "blogIndex",
-    customValidators: [
-      (s) => (s === "/blog" ? [] : ["Blog index must be exactly '/blog'"]),
-    ],
-  },
-  homePage: {
-    documentType: "Home page",
-    requireSlash: true,
-    sanityDocumentType: "homePage",
-    customValidators: [
-      (s) => (s === "/" ? [] : ["Home page must be exactly '/'"]),
-    ],
-  },
-  page: {
-    documentType: "Page",
-    requireSlash: true,
-    sanityDocumentType: "page",
-    customValidators: [
-      (slug) => {
-        const reserved = [
-          ["/blog", "blog content"],
-          ["/author", "authors"],
-          ["/admin", "admin"],
-          ["/api", "API routes"],
-        ] as const;
+const CONFIGS = new Map(
+  Object.entries<SlugValidationOptions>({
+    blog: {
+      documentType: "Blog post",
+      requiredPrefix: "/blog/",
+      requireSlash: true,
+      segmentCount: 2,
+      sanityDocumentType: "blog",
+    },
+    blogIndex: {
+      documentType: "Blog index",
+      requireSlash: true,
+      sanityDocumentType: "blogIndex",
+      customValidators: [
+        (s) => (s === "/blog" ? [] : ["Blog index must be exactly '/blog'"]),
+      ],
+    },
+    homePage: {
+      documentType: "Home page",
+      requireSlash: true,
+      sanityDocumentType: "homePage",
+      customValidators: [
+        (s) => (s === "/" ? [] : ["Home page must be exactly '/'"]),
+      ],
+    },
+    page: {
+      documentType: "Page",
+      requireSlash: true,
+      sanityDocumentType: "page",
+      customValidators: [
+        (slug) => {
+          const reserved = [
+            ["/blog", "blog content"],
+            ["/author", "authors"],
+            ["/admin", "admin"],
+            ["/api", "API routes"],
+          ] as const;
 
-        return reserved
-          .filter(([prefix]) => slug.startsWith(prefix))
-          .map(
-            ([prefix, label]) =>
-              `Pages cannot use "${prefix}" prefix - reserved for ${label}`,
+          return reserved.flatMap(([prefix, label]) =>
+            slug.startsWith(prefix)
+              ? [`Pages cannot use "${prefix}" prefix - reserved for ${label}`]
+              : [],
           );
-      },
-    ],
-  },
-};
+        },
+      ],
+    },
+  }),
+);
 
 /** Validate a single path segment (no slashes). */
 function validateSegment(seg: string): SlugValidationResult {
@@ -146,7 +147,7 @@ function validatePathStructure(
 ): string[] {
   const errors: string[] = [];
 
-  if (options.requireSlash && !slug.startsWith("/")) {
+  if (options.requireSlash === true && !slug.startsWith("/")) {
     errors.push(SLUG_ERROR_MESSAGES.MISSING_LEADING_SLASH);
   }
 
@@ -159,7 +160,7 @@ function validatePathStructure(
   }
 
   if (
-    options.segmentCount !== undefined &&
+    (options.segmentCount ?? 0) > 0 &&
     segments.length !== options.segmentCount
   ) {
     errors.push(
@@ -224,8 +225,10 @@ function validateSlug(
 }
 
 export function getDocumentTypeConfig(docType: string): SlugValidationOptions {
-  return CONFIGS[docType]
-    ? { ...CONFIGS[docType] }
+  const config = CONFIGS.get(docType);
+
+  return config
+    ? { ...config }
     : {
         documentType: "Document",
         requireSlash: true,
@@ -256,7 +259,7 @@ export function createSlugUniqueValidator(): (
   return async (slug, context) => {
     const current = slug?.current;
 
-    if (!(current && context.getClient)) {
+    if (!current) {
       return true;
     }
 
@@ -299,7 +302,7 @@ export function generateSlugFromTitle(
   documentType: string,
   currentSlug?: string,
 ): string {
-  if (!title?.trim()) {
+  if (!title.trim()) {
     return "";
   }
 
@@ -327,7 +330,7 @@ export function generateSlugFromTitle(
     }
 
     case "page": {
-      if (currentSlug?.includes("/")) {
+      if (currentSlug?.includes("/") === true) {
         const segments = currentSlug.split("/").filter(Boolean);
 
         if (segments.length > 1) {

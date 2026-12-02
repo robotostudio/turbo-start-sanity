@@ -2,15 +2,33 @@ import { CopyIcon } from "@sanity/icons/Copy";
 import { Box, Button, Card, Flex, Stack, Text, TextInput } from "@sanity/ui";
 import type { ChangeEvent, JSX } from "react";
 import { useCallback, useMemo } from "react";
-import { set, unset, useFormValue } from "sanity";
-import type { ObjectFieldProps, SanityDocument, SlugValue } from "sanity";
+import { set, useFormValue } from "sanity";
+import type { ObjectFieldProps, SlugValue } from "sanity";
 
 import { ValidationMessages } from "@/components/url-slug/validation-messages";
+import { PRESENTATION_ORIGIN_URL } from "@/utils/constant";
 import { generateSlugFromTitle } from "@/utils/slug-validation";
 
-const presentationOriginUrl = process.env.SANITY_STUDIO_PRESENTATION_URL;
-
 const monoStyle = { fontFamily: "monospace" } as const;
+
+async function copyToClipboard(text: string): Promise<void> {
+  try {
+    await navigator.clipboard.writeText(text);
+  } catch {
+    try {
+      const textArea = document.createElement("textarea");
+
+      textArea.value = text;
+      document.body.append(textArea);
+      textArea.select();
+      // oxlint-disable-next-line typescript/no-deprecated -- the only copy left when the async Clipboard API rejects (no focus or no permission)
+      document.execCommand("copy");
+      textArea.remove();
+    } catch {
+      // Silently handle fallback errors
+    }
+  }
+}
 
 export function PathnameFieldComponent(
   props: ObjectFieldProps<SlugValue>,
@@ -22,7 +40,14 @@ export function PathnameFieldComponent(
     validation,
   } = props;
 
-  const document = useFormValue([]) as SanityDocument;
+  // SAFETY: the empty path reads the whole document this field sits in.
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the empty path reads the whole document this field sits in
+  const document = useFormValue([]) as
+    | { _type: string; title?: string }
+    | undefined;
+
+  const documentTitle = document?.title;
+  const documentType = document?._type;
   const currentSlug = value?.current || "";
 
   const errors = useMemo(
@@ -51,17 +76,12 @@ export function PathnameFieldComponent(
     ? currentSlug
     : `/${currentSlug}`;
 
-  const fullUrl = `${presentationOriginUrl || ""}${localizedPathname}`;
+  const fullUrl = `${PRESENTATION_ORIGIN_URL || ""}${localizedPathname}`;
 
   const handleChange = useCallback(
-    (newValue?: string) => {
+    (newValue: string) => {
       try {
-        const patch =
-          typeof newValue === "string"
-            ? set({ current: newValue, _type: "slug" })
-            : unset();
-
-        onChange(patch);
+        onChange(set({ current: newValue, _type: "slug" }));
       } catch {
         // Validation will show user-friendly messages
       }
@@ -78,9 +98,6 @@ export function PathnameFieldComponent(
 
   const handleGenerate = useCallback(() => {
     try {
-      const documentTitle = document?.title as string | undefined;
-      const documentType = document?._type;
-
       if (!(documentTitle?.trim() && documentType)) {
         return;
       }
@@ -97,30 +114,13 @@ export function PathnameFieldComponent(
     } catch {
       // Silently handle errors
     }
-  }, [document?.title, document?._type, currentSlug, handleChange]);
+  }, [documentTitle, documentType, currentSlug, handleChange]);
 
-  const handleCopyUrl = useCallback(async () => {
-    try {
-      await navigator.clipboard.writeText(fullUrl);
-    } catch {
-      try {
-        const textArea = globalThis.document?.createElement("textarea");
-
-        if (textArea && globalThis.document?.body) {
-          textArea.value = fullUrl;
-          globalThis.document.body.append(textArea);
-          textArea.select();
-          globalThis.document.execCommand?.("copy");
-          globalThis.document.body.removeChild(textArea);
-        }
-      } catch {
-        // Silently handle fallback errors
-      }
-    }
+  const handleCopyUrl = useCallback(() => {
+    void copyToClipboard(fullUrl);
   }, [fullUrl]);
 
-  const generateDisabled =
-    !(typeof document?.title === "string" && document.title.trim()) || readOnly;
+  const generateDisabled = !documentTitle?.trim() || readOnly;
 
   return (
     <Stack gap={4}>

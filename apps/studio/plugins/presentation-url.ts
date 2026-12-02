@@ -15,15 +15,7 @@ function getDocumentSlug(
   draft?: SanityDocument<{ slug?: SlugValue }> | null,
   published?: SanityDocument<{ slug?: SlugValue }> | null,
 ) {
-  if (draft?.slug?.current) {
-    return draft.slug.current;
-  }
-
-  if (published?.slug?.current) {
-    return published.slug.current;
-  }
-
-  return;
+  return draft?.slug?.current || published?.slug?.current;
 }
 
 export const presentationUrl = definePlugin(() => ({
@@ -37,7 +29,7 @@ export const presentationUrl = definePlugin(() => ({
           const doc = useEditState(publishedId, documentType);
           const router = useRouter();
           const toast = useToast();
-          const slug = getDocumentSlug(doc?.draft, doc?.published);
+          const slug = getDocumentSlug(doc.draft, doc.published);
 
           const handlePresentationOpen = useCallback(() => {
             if (!slug) {

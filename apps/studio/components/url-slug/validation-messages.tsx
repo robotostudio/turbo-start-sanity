@@ -2,8 +2,8 @@ import { Card, Stack, Text } from "@sanity/ui";
 import type { JSX } from "react";
 
 type ValidationMessagesProps = Readonly<{
-  errors?: string[];
-  warnings?: string[];
+  errors: string[];
+  warnings: string[];
 }>;
 
 const errorTextStyle = {
@@ -15,8 +15,8 @@ const warningTextStyle = {
 } as const;
 
 export function ValidationMessages({
-  errors = [],
-  warnings = [],
+  errors,
+  warnings,
 }: ValidationMessagesProps): JSX.Element | null {
   const uniqueErrors = [...new Set(errors)];
   const uniqueWarnings = [...new Set(warnings)];

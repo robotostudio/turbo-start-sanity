@@ -24,7 +24,7 @@ let openedOn: { id: string; path: string } | undefined | null = null;
 
 const selectedId = () =>
   /^\/presentation\/(?!intent\/)[^/]+\/([^/]+)/u.exec(
-    window.location.pathname,
+    globalThis.location.pathname,
   )?.[1];
 
 const resolveMainDocument = (
@@ -34,17 +34,18 @@ const resolveMainDocument = (
 ) => {
   const id = selectedId();
 
+  // oxlint-disable-next-line roboto/no-long-missing-check -- `null` means "not read yet" and `undefined` means "none": two different states
   if (openedOn === null) {
     openedOn = id ? { id, path } : undefined;
   }
 
-  if (openedOn && openedOn.id === id && openedOn.path === path) {
-    return;
+  const onOpenedPage = openedOn?.path === path && openedOn.id === id;
+
+  if (!onOpenedPage) {
+    openedOn = undefined;
   }
 
-  openedOn = undefined;
-
-  return { filter, params };
+  return onOpenedPage ? undefined : { filter, params };
 };
 
 export const mainDocuments = defineDocuments([

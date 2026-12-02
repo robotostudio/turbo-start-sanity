@@ -75,7 +75,7 @@ export default defineConfig({
 
       if (type === "global") {
         return prev.filter(
-          (template) => !hiddenTemplateIds.has(template?.templateId),
+          (template) => !hiddenTemplateIds.has(template.templateId),
         );
       }
 
@@ -104,10 +104,8 @@ export default defineConfig({
         title: "Nested Page",
         schemaType: "page",
         value: (props: { slug?: string; title?: string }) => ({
-          ...(props.slug
-            ? { slug: { current: props.slug, _type: "slug" } }
-            : {}),
-          ...(props.title ? { title: props.title } : {}),
+          ...(props.slug && { slug: { current: props.slug, _type: "slug" } }),
+          ...(props.title && { title: props.title }),
         }),
         parameters: [
           {

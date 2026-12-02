@@ -74,14 +74,15 @@ const processDocumentIntoStructure = (
   for (const [index, segment] of segments.entries()) {
     path = path ? `${path}/${segment}` : segment;
 
-    const node = (level[segment] ??= {
+    const node = level[segment] || {
       title: getTitleCase(segment),
       path,
       count: 0,
       documents: [],
       children: {},
-    });
+    };
 
+    level[segment] = node;
     node.count += 1;
 
     // The last segment is the document itself, not another folder.
@@ -93,9 +94,7 @@ const processDocumentIntoStructure = (
   }
 };
 
-const buildFolderStructure = (
-  documents: DocumentData[],
-): Record<string, FolderNode> => {
+const buildFolderStructure = (documents: DocumentData[]) => {
   const folderStructure: Record<string, FolderNode> = {};
 
   for (const doc of documents) {
@@ -234,7 +233,7 @@ const processFolderItem = (config: FolderProcessConfig): ListItemBuilder => {
 
   const otherDocs = folder.documents
     .filter((doc) => doc._id !== mainPageDoc?._id)
-    .sort(byDocumentTitle);
+    .toSorted(byDocumentTitle);
 
   // Order: child pages, then sub-folders, then the folder's own page last,
   // separated by dividers only where both sides have content.
@@ -294,7 +293,7 @@ export const createSlugBasedStructure = (
   S: StructureBuilder,
   schemaType: string,
 ): ListItemBuilder => {
-  if (!schemaType || typeof schemaType !== "string") {
+  if (!schemaType) {
     throw new Error("Schema type is required and must be a string");
   }
 
@@ -305,11 +304,10 @@ export const createSlugBasedStructure = (
       try {
         const client = S.context.getClient({ apiVersion: API_VERSION });
 
-        if (!client) {
-          throw new Error("Unable to get Sanity client");
-        }
+        const documents = await client.fetch<DocumentData[]>(DOCUMENTS_QUERY, {
+          schemaType,
+        });
 
-        const documents = await client.fetch(DOCUMENTS_QUERY, { schemaType });
         const uniqueDocuments = deduplicateDocuments(documents);
         const folderStructure = buildFolderStructure(uniqueDocuments);
 
@@ -322,7 +320,7 @@ export const createSlugBasedStructure = (
           const looseDocs: DocumentData[] = [];
 
           // Sort by path segment so folders render alphabetically
-          const sortedEntries = Object.entries(structure).sort(([a], [b]) =>
+          const sortedEntries = Object.entries(structure).toSorted(([a], [b]) =>
             compareAlpha(a, b),
           );
 
@@ -370,7 +368,7 @@ export const createSlugBasedStructure = (
 
         return S.list()
           .title(`${getTitleCase(schemaType)}s`)
-          .items([allDocumentsItem, S.divider(), ...(dynamicItems || [])]);
+          .items([allDocumentsItem, S.divider(), ...dynamicItems]);
       } catch {
         // A failed fetch shouldn't blank the pane — fall back to the flat list.
         return S.list()
