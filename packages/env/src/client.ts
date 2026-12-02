@@ -3,7 +3,7 @@ import { z } from "zod/v4";
 
 // Vercel injects a bare host; a self-hosted value may already carry a scheme.
 function withScheme(url: string) {
-  if (/^https?:\/\//i.test(url)) {
+  if (/^https?:\/\//iu.test(url)) {
     return url;
   }
 

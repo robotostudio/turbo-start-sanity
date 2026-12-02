@@ -29,6 +29,7 @@ describe("client env", () => {
       "NEXT_PUBLIC_VERCEL_URL",
       "NEXT_PUBLIC_VERCEL_PROJECT_PRODUCTION_URL",
     ]) {
+      // oxlint-disable-next-line unicorn/no-useless-undefined -- vi.stubEnv unsets a variable only when given undefined
       vi.stubEnv(name, undefined);
     }
   });
@@ -47,7 +48,7 @@ describe("client env", () => {
 
   it.each(Object.keys(VALID))("fails fast when %s is missing", async (name) => {
     await expect(loadEnv({ ...VALID, [name]: undefined })).rejects.toThrow(
-      /Invalid environment variables/,
+      /Invalid environment variables/u,
     );
   });
 
@@ -60,6 +61,6 @@ describe("client env", () => {
   it("rejects a site URL that is not a URL", async () => {
     await expect(
       loadEnv({ ...VALID, NEXT_PUBLIC_SITE_URL: "example.com" }),
-    ).rejects.toThrow(/Invalid environment variables/);
+    ).rejects.toThrow(/Invalid environment variables/u);
   });
 });
