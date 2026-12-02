@@ -47,12 +47,17 @@ export function headingChildrenToSlug(
  * knows (Cyrillic, Arabic, accented Latin), so an ASCII heading gets the same
  * slug it always had and a CJK one keeps its own characters instead of losing
  * all of them. Variation selectors are marks too, but they only style the
- * emoji before them (the U+FE0F in "❤️"), so they go with the emoji.
+ * emoji before them (the U+FE0F in "❤️"), so they go with the emoji. Any
+ * space character (the full-width U+3000 in CJK text, a no-break space)
+ * becomes a dash; a line break or tab is still dropped, so existing anchors
+ * keep their slug. slugify adds one UTF-16 unit at a time and runs `remove`
+ * after each, so characters outside the BMP (CJK Extension B, math letters)
+ * are lost.
  */
 export function headingTextToSlug(text: string): string {
   return slugify(text.trim(), {
     lower: true,
-    remove: /[^\p{L}\p{Mn}\p{Mc}\p{N} ]|[\uFE00-\uFE0F\u{E0100}-\u{E01EF}]/gu,
+    remove: /[^\p{L}\p{Mn}\p{Mc}\p{N}\p{Zs}]|[\uFE00-\uFE0F]/gu,
   });
 }
 

@@ -48,6 +48,16 @@ test("gives Cyrillic, CJK and Arabic headings a non-empty slug", () => {
   expect(headingTextToSlug("नमस्ते दुनिया")).toBe("नमस्ते-दुनिया");
 });
 
+test("turns any space character into a dash, and still drops line breaks and tabs", () => {
+  // U+3000 is the full-width space Chinese and Japanese text uses.
+  expect(headingTextToSlug("你好\u3000世界")).toBe("你好-世界");
+  // U+00A0 is the no-break space common in pasted copy.
+  expect(headingTextToSlug("a\u00A0b")).toBe("a-b");
+  // A soft line break or tab is still dropped, as before, so anchors hold.
+  expect(headingTextToSlug("Hello\nWorld")).toBe("helloworld");
+  expect(headingTextToSlug("a\tb")).toBe("ab");
+});
+
 test("falls back to a slug when the text has no letters or digits", () => {
   const blocks = [heading("a", "🚀"), heading("b", "❤️")];
 
