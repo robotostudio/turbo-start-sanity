@@ -35,6 +35,25 @@ export interface MuxVideoProps {
   video?: MuxVideoData | null;
 }
 
+/** The poster's play button: pressing it loads the player. */
+function PlayButton({
+  onPlay,
+  videoTitle,
+}: Readonly<{ onPlay: () => void; videoTitle?: string }>) {
+  return (
+    <button
+      aria-label={videoTitle ? `Play video: ${videoTitle}` : "Play video"}
+      className="group absolute inset-0 grid place-items-center"
+      onClick={onPlay}
+      type="button"
+    >
+      <span className="grid size-14 place-items-center rounded-full bg-background/80 text-foreground backdrop-blur transition group-hover:scale-105 group-hover:bg-background">
+        <Play className="size-6 translate-x-px fill-current" />
+      </span>
+    </button>
+  );
+}
+
 /**
  * A Mux clip for content, which waits to be asked for: until then it is a
  * poster and a play button, so neither the player nor the video bytes Mux
@@ -98,16 +117,7 @@ export function MuxVideo({
           thumbnailTime={video?.thumbTime ?? undefined}
         />
       ) : (
-        <button
-          aria-label={videoTitle ? `Play video: ${videoTitle}` : "Play video"}
-          className="group absolute inset-0 grid place-items-center"
-          onClick={() => setPressed(true)}
-          type="button"
-        >
-          <span className="grid size-14 place-items-center rounded-full bg-background/80 text-foreground backdrop-blur transition group-hover:scale-105 group-hover:bg-background">
-            <Play className="size-6 translate-x-px fill-current" />
-          </span>
-        </button>
+        <PlayButton onPlay={() => setPressed(true)} videoTitle={videoTitle} />
       )}
     </div>
   );
