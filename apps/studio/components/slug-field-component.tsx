@@ -1,6 +1,6 @@
 import { CopyIcon } from "@sanity/icons/Copy";
 import { Box, Button, Card, Flex, Stack, Text, TextInput } from "@sanity/ui";
-import type { ChangeEvent } from "react";
+import type { ChangeEvent, JSX } from "react";
 import { useCallback, useMemo } from "react";
 import { set, unset, useFormValue } from "sanity";
 import type { ObjectFieldProps, SanityDocument, SlugValue } from "sanity";
@@ -12,7 +12,9 @@ const presentationOriginUrl = process.env.SANITY_STUDIO_PRESENTATION_URL;
 
 const monoStyle = { fontFamily: "monospace" } as const;
 
-export function PathnameFieldComponent(props: ObjectFieldProps<SlugValue>) {
+export function PathnameFieldComponent(
+  props: ObjectFieldProps<SlugValue>,
+): JSX.Element {
   const {
     inputProps: { onChange, value, readOnly },
     title,

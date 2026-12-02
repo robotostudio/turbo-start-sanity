@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Suspense } from "react";
-import type { ComponentProps } from "react";
+import type { ComponentProps, JSX } from "react";
 
 type NavLinkProps = ComponentProps<typeof Link> & { href: string };
 
@@ -18,7 +18,7 @@ function CurrentNavLink(props: NavLinkProps) {
   );
 }
 
-export function NavLink(props: NavLinkProps) {
+export function NavLink(props: NavLinkProps): JSX.Element {
   return (
     <Suspense fallback={<Link {...props} />}>
       <CurrentNavLink {...props} />

@@ -1,5 +1,6 @@
 import { GithubIcon } from "@workspace/sanity-blocks/internal/icons";
 import { cn } from "@workspace/tailwind-config/utils";
+import type { JSX } from "react";
 
 function formatStars(stars: number): string {
   if (stars < 1000) {
@@ -19,7 +20,7 @@ export function GithubStars({
   className?: string;
   gitHubUrl?: string | null;
   stars?: number | null;
-}>) {
+}>): JSX.Element | null {
   if (!gitHubUrl || stars === null || stars === undefined) {
     return null;
   }

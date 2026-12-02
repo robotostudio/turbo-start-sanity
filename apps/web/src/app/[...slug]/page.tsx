@@ -12,6 +12,7 @@ import { querySlugPageData, querySlugPagePaths } from "@workspace/sanity/query";
 import type { Metadata } from "next";
 import { draftMode } from "next/headers";
 import { notFound } from "next/navigation";
+import type { JSX } from "react";
 import { Suspense } from "react";
 
 import {
@@ -32,7 +33,7 @@ interface SlugParams {
   slug: string[];
 }
 
-export async function generateStaticParams() {
+export async function generateStaticParams(): Promise<SlugParams[]> {
   try {
     const { data: slugs } = await sanityFetchStaticParams({
       query: querySlugPagePaths,
@@ -84,7 +85,7 @@ export async function generateMetadata({
 
 export default async function SlugPage({
   params,
-}: Readonly<{ params: Promise<SlugParams> }>) {
+}: Readonly<{ params: Promise<SlugParams> }>): Promise<JSX.Element> {
   const { isEnabled: isDraftMode } = await draftMode();
 
   if (isDraftMode || DRAFTS_WITHOUT_SESSION) {

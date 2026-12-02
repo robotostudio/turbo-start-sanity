@@ -1,4 +1,5 @@
 "use client";
+import type { JSX } from "react";
 
 import "@workspace/ui/globals.css";
 import { Providers } from "@/components/providers";
@@ -6,7 +7,11 @@ import { fontMono, fontSans } from "@/lib/fonts";
 
 import ErrorPage from "./error";
 
-export default function GlobalError({ retry }: { retry: () => void }) {
+export default function GlobalError({
+  retry,
+}: {
+  retry: () => void;
+}): JSX.Element {
   return (
     <html lang="en" suppressHydrationWarning>
       <body

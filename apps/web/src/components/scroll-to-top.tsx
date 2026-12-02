@@ -1,6 +1,6 @@
 "use client";
-
 import { usePathname, useSearchParams } from "next/navigation";
+import type { JSX } from "react";
 import { Suspense, useEffect, useRef } from "react";
 
 // Some link components (e.g. base-ui NavigationMenuLink) bypass the App
@@ -67,7 +67,7 @@ function ScrollToTopInner() {
   return null;
 }
 
-export function ScrollToTop() {
+export function ScrollToTop(): JSX.Element {
   // `useSearchParams` reads request-time data, so it needs a Suspense boundary.
   return (
     <Suspense fallback={null}>

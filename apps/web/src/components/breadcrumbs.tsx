@@ -1,5 +1,6 @@
 import { cn } from "@workspace/tailwind-config/utils";
 import Link from "next/link";
+import type { JSX } from "react";
 import { Fragment } from "react";
 
 import { CopyMarkdownButton } from "@/components/copy-markdown-button";
@@ -40,7 +41,7 @@ export function ancestorCrumbs(segments: readonly string[]): Crumb[] {
  */
 export function BreadcrumbsJsonLd({
   crumbs,
-}: Readonly<{ crumbs: readonly Crumb[] }>) {
+}: Readonly<{ crumbs: readonly Crumb[] }>): JSX.Element | null {
   const trail = crumbs.filter((crumb) => Boolean(crumb.label));
 
   if (trail.length < 2) {
@@ -72,7 +73,10 @@ const CRUMB_LINK_CLASS =
 export function Breadcrumbs({
   crumbs,
   className,
-}: Readonly<{ crumbs: readonly Crumb[]; className?: string }>) {
+}: Readonly<{
+  crumbs: readonly Crumb[];
+  className?: string;
+}>): JSX.Element | null {
   const trail = crumbs.filter((crumb) => Boolean(crumb.label));
 
   if (trail.length === 0) {

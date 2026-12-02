@@ -322,7 +322,7 @@ const combineItemsWithDividers = (
 export const createSlugBasedStructure = (
   S: StructureBuilder,
   schemaType: string,
-) => {
+): ListItemBuilder => {
   if (!schemaType || typeof schemaType !== "string") {
     throw new Error("Schema type is required and must be a string");
   }

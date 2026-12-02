@@ -4,6 +4,7 @@ import { RichText } from "@workspace/sanity-blocks/internal/rich-text";
 import type { ButtonProps } from "@workspace/sanity-blocks/internal/sanity-buttons";
 import { SanityButtons } from "@workspace/sanity-blocks/internal/sanity-buttons";
 import type { SanityImageData } from "@workspace/sanity-blocks/internal/sanity-image";
+import type { JSX } from "react";
 
 import { LogoLinkCell } from "../internal/logo-link-cell";
 
@@ -47,7 +48,7 @@ export function CTABlock({
   eyebrow,
   buttons,
   usedByTeams,
-}: Readonly<CtaBlockProps>) {
+}: Readonly<CtaBlockProps>): JSX.Element {
   const logos = usedByTeams?.logos?.filter((logo) => logo.image?.id) ?? [];
   const hasLogos = logos.length > 0;
 

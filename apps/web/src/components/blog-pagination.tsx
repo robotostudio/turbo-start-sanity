@@ -1,8 +1,8 @@
 "use client";
-
 import { cn } from "@workspace/tailwind-config/utils";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import type { JSX } from "react";
 import { startTransition, useOptimistic } from "react";
 
 export interface PaginationProps {
@@ -63,7 +63,7 @@ export function BlogPagination({
   basePath = "/blog",
   className,
   category,
-}: BlogPaginationProps) {
+}: BlogPaginationProps): JSX.Element {
   const router = useRouter();
   const [shownPage, setShownPage] = useOptimistic(currentPage);
   const paginationItems = generatePaginationItems(shownPage, totalPages);

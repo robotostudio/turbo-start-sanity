@@ -1,3 +1,5 @@
+import type { JSX } from "react";
+
 import { CopyButton } from "./copy-button";
 
 // Short label shown in the language tile.
@@ -21,7 +23,7 @@ export function CodeBlock({
   code,
   language,
   filename,
-}: Readonly<CodeBlockValue>) {
+}: Readonly<CodeBlockValue>): JSX.Element | null {
   if (!code) {
     return null;
   }

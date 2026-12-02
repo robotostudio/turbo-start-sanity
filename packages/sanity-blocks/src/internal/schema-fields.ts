@@ -1,7 +1,9 @@
 import { Images } from "lucide-react";
 import { defineArrayMember, defineField } from "sanity";
 import type {
+  ArrayOfType,
   ConditionalProperty,
+  FieldDefinition,
   ImageRule,
   ImageValue,
   ObjectRule,
@@ -41,7 +43,7 @@ export const imageWithAltField = ({
   name = "image",
   title = "Image",
   validation,
-}: Props = {}) =>
+}: Props = {}): FieldDefinition =>
   defineField({
     name,
     type: "image",
@@ -75,7 +77,7 @@ export const imageWithAltField = ({
  * A logo-with-optional-link array member, shared by the CTA "used by teams"
  * strip and the Logo Cloud block. Only the member `name` differs.
  */
-export const logoLinkItem = (name: string) =>
+export const logoLinkItem = (name: string): ArrayOfType =>
   defineArrayMember({
     name,
     type: "object",
@@ -131,7 +133,7 @@ export const muxVideoEmbedField = ({
   name?: string;
   title?: string;
   validation?: ValidationBuilder<ObjectRule, Record<string, unknown>>;
-} = {}) =>
+} = {}): FieldDefinition =>
   defineField({
     name,
     type: "object",
@@ -180,7 +182,7 @@ export const muxVideoField = ({
   name?: string;
   title?: string;
   validation?: ValidationBuilder<Rule>;
-} = {}) =>
+} = {}): FieldDefinition =>
   defineField({
     name,
     type: "mux.video",

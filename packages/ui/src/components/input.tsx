@@ -1,7 +1,12 @@
 import { cn } from "@workspace/tailwind-config/utils";
+import type { JSX } from "react";
 import type * as React from "react";
 
-function Input({ className, type, ...props }: React.ComponentProps<"input">) {
+function Input({
+  className,
+  type,
+  ...props
+}: React.ComponentProps<"input">): JSX.Element {
   return (
     <input
       className={cn(

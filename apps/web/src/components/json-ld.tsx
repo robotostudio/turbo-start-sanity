@@ -4,6 +4,7 @@ import type {
   QuerySettingsDataResult,
 } from "@workspace/sanity/types";
 import { stegaClean } from "next-sanity";
+import type { JSX } from "react";
 import type {
   Article,
   ContactPoint,
@@ -28,7 +29,13 @@ function serializeJsonLd<T>(data: T): string {
     .replaceAll("&", String.raw`\u0026`);
 }
 
-export function JsonLdScript<T>({ data, id }: { data: T; id: string }) {
+export function JsonLdScript<T>({
+  data,
+  id,
+}: {
+  data: T;
+  id: string;
+}): JSX.Element {
   return (
     <script
       // Raw injection is required so the JSON-LD reaches crawlers unescaped;
@@ -67,7 +74,7 @@ interface ArticleJsonLdProps {
 export function ArticleJsonLd({
   article: rawArticle,
   settings,
-}: ArticleJsonLdProps) {
+}: ArticleJsonLdProps): JSX.Element | null {
   if (!rawArticle) {
     return null;
   }
@@ -203,7 +210,7 @@ interface CombinedJsonLdProps {
 export async function CombinedJsonLd({
   includeWebsite = false,
   includeOrganization = false,
-}: CombinedJsonLdProps) {
+}: CombinedJsonLdProps): Promise<JSX.Element> {
   const res = await getJsonLdSettings();
 
   const cleanSettings = stegaClean(res);

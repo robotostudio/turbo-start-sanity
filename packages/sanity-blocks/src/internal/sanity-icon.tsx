@@ -2,7 +2,7 @@ import { cn } from "@workspace/tailwind-config/utils";
 import { TriangleAlert } from "lucide-react";
 import { DynamicIcon } from "lucide-react/dynamic";
 import type { IconName } from "lucide-react/dynamic";
-import type { ComponentProps } from "react";
+import type { ComponentProps, JSX } from "react";
 
 type IconProps = Omit<ComponentProps<"svg">, "src"> & {
   icon?: string | null;
@@ -18,7 +18,7 @@ export function SanityIcon({
   className,
   alt,
   ...props
-}: Readonly<IconProps>) {
+}: Readonly<IconProps>): JSX.Element | null {
   if (!icon) {
     return null;
   }

@@ -1,5 +1,4 @@
 "use client";
-
 import { CopyIcon } from "@workspace/sanity-blocks/internal/icons";
 import {
   COPY_STATUS_CLASS,
@@ -13,6 +12,7 @@ import {
 import type { CopyStatus } from "@workspace/sanity-blocks/internal/use-copy";
 import { cn } from "@workspace/tailwind-config/utils";
 import { Check, Loader2, X } from "lucide-react";
+import type { JSX } from "react";
 import { useCallback } from "react";
 
 const LABELS: Record<CopyStatus, string> = {
@@ -38,7 +38,7 @@ function markdownPath(pathname: string): string {
 
 export function CopyMarkdownButton({
   className,
-}: Readonly<{ className?: string }>) {
+}: Readonly<{ className?: string }>): JSX.Element {
   const getMarkdown = useCallback(async () => {
     const response = await fetch(markdownPath(window.location.pathname));
 

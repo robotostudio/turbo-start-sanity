@@ -1,9 +1,11 @@
-import "@workspace/ui/globals.css";
 import { Analytics } from "@vercel/analytics/next";
+
+import "@workspace/ui/globals.css";
 import { getDynamicFetchOptions, SanityLive } from "@workspace/sanity/live";
 import type { DynamicFetchOptions } from "@workspace/sanity/live";
 import type { Metadata } from "next";
 import { draftMode } from "next/headers";
+import type { JSX } from "react";
 import { Suspense } from "react";
 import { preconnect, prefetchDNS } from "react-dom";
 
@@ -30,7 +32,7 @@ export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
-}>) {
+}>): Promise<JSX.Element> {
   preconnect("https://cdn.sanity.io");
   prefetchDNS("https://cdn.sanity.io");
 

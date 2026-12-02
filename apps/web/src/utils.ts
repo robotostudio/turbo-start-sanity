@@ -1,6 +1,6 @@
 import { env } from "@workspace/env/client";
 
-export const getBaseUrl = () => {
+export const getBaseUrl = (): string => {
   // Checked first: the Vercel vars below exist only on Vercel.
   if (env.NEXT_PUBLIC_SITE_URL) {
     return env.NEXT_PUBLIC_SITE_URL.replace(/\/$/u, "");
@@ -17,7 +17,7 @@ export const getBaseUrl = () => {
   return "http://localhost:3000";
 };
 
-export const capitalize = (str: string) =>
+export const capitalize = (str: string): string =>
   str.charAt(0).toUpperCase() + str.slice(1);
 
 /**

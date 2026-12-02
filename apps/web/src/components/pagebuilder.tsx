@@ -1,5 +1,4 @@
 "use client";
-
 import { useOptimistic } from "@sanity/visual-editing/react";
 import { env } from "@workspace/env/client";
 import { CTABlock } from "@workspace/sanity-blocks/cta/index";
@@ -15,6 +14,7 @@ import { SubscribeNewsletter } from "@workspace/sanity-blocks/subscribe-newslett
 import { VideoFeature } from "@workspace/sanity-blocks/video-feature/index";
 import { cn } from "@workspace/tailwind-config/utils";
 import { createDataAttribute } from "next-sanity";
+import type { JSX } from "react";
 
 import type { PageBuilderBlock, PagebuilderType } from "@/types";
 
@@ -221,7 +221,7 @@ export function PageBuilder({
   pageBuilder: initialBlocks = [],
   id,
   type,
-}: PageBuilderProps) {
+}: PageBuilderProps): JSX.Element | null {
   const blocks = useOptimisticPageBuilder(initialBlocks, id);
   const { renderBlock } = useBlockRenderer(id, type);
 

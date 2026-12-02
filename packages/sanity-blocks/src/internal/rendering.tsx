@@ -1,6 +1,6 @@
 import { TriangleAlert } from "lucide-react";
 import { createElement } from "react";
-import type { ReactNode } from "react";
+import type { ReactNode, JSX } from "react";
 
 import { isSafeHref } from "./safe-href";
 
@@ -42,7 +42,7 @@ export interface PortableTextBlock {
 
 export type PortableTextValue = PortableTextBlock[] | null | undefined;
 
-export const getHref = (url?: CustomUrlValue | null) => {
+export const getHref = (url?: CustomUrlValue | null): string | undefined => {
   if (!url) {
     return;
   }
@@ -62,7 +62,7 @@ export const getHref = (url?: CustomUrlValue | null) => {
   return isSafeHref(external) ? external : undefined;
 };
 
-export const portableTextToPlainText = (value?: PortableTextValue) =>
+export const portableTextToPlainText = (value?: PortableTextValue): string =>
   (value ?? [])
     .map((block) => {
       if (block._type === "image") {
@@ -79,7 +79,9 @@ export const portableTextToPlainText = (value?: PortableTextValue) =>
     .filter(Boolean)
     .join(" ");
 
-export const renderPortableText = (value?: PortableTextValue) =>
+export const renderPortableText = (
+  value?: PortableTextValue,
+): (JSX.Element | null)[] =>
   (value ?? []).map((block, index) => {
     const key = block._key || `block-${index}`;
 
@@ -105,7 +107,9 @@ export const renderPortableText = (value?: PortableTextValue) =>
     return createElement(tag, { key }, text);
   });
 
-export const renderButtons = (buttons?: ButtonValue[] | null) => {
+export const renderButtons = (
+  buttons?: ButtonValue[] | null,
+): JSX.Element | null => {
   if (!buttons?.length) {
     return null;
   }
@@ -143,7 +147,7 @@ export const renderButtons = (buttons?: ButtonValue[] | null) => {
   );
 };
 
-export const IconBadge = ({ name }: { name?: string | null }) => {
+export const IconBadge = ({ name }: { name?: string | null }): JSX.Element => {
   if (!name) {
     return <TriangleAlert size={16} />;
   }

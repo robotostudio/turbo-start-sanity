@@ -1,9 +1,9 @@
 "use client";
-
 import { NavigationMenu as NavMenuPrimitive } from "@base-ui/react/navigation-menu";
 import { cn } from "@workspace/tailwind-config/utils";
 import { cva } from "class-variance-authority";
 import { ChevronDown } from "lucide-react";
+import type { JSX } from "react";
 import type * as React from "react";
 
 function NavigationMenu({
@@ -13,7 +13,7 @@ function NavigationMenu({
   ...props
 }: React.ComponentProps<typeof NavMenuPrimitive.Root> & {
   viewport?: boolean;
-}) {
+}): JSX.Element {
   return (
     <NavMenuPrimitive.Root
       className={cn(
@@ -49,7 +49,7 @@ function NavigationMenu({
 function NavigationMenuList({
   className,
   ...props
-}: React.ComponentProps<typeof NavMenuPrimitive.List>) {
+}: React.ComponentProps<typeof NavMenuPrimitive.List>): JSX.Element {
   return (
     <NavMenuPrimitive.List
       className={cn(
@@ -65,7 +65,7 @@ function NavigationMenuList({
 function NavigationMenuItem({
   className,
   ...props
-}: React.ComponentProps<typeof NavMenuPrimitive.Item>) {
+}: React.ComponentProps<typeof NavMenuPrimitive.Item>): JSX.Element {
   return (
     <NavMenuPrimitive.Item
       className={cn("relative flex h-full items-center", className)}
@@ -83,7 +83,7 @@ function NavigationMenuTrigger({
   className,
   children,
   ...props
-}: React.ComponentProps<typeof NavMenuPrimitive.Trigger>) {
+}: React.ComponentProps<typeof NavMenuPrimitive.Trigger>): JSX.Element {
   return (
     <NavMenuPrimitive.Trigger
       className={cn(navigationMenuTriggerStyle(), "group", className)}
@@ -102,7 +102,7 @@ function NavigationMenuTrigger({
 function NavigationMenuContent({
   className,
   ...props
-}: React.ComponentProps<typeof NavMenuPrimitive.Content>) {
+}: React.ComponentProps<typeof NavMenuPrimitive.Content>): JSX.Element {
   return (
     <NavMenuPrimitive.Content
       className={cn(
@@ -118,7 +118,7 @@ function NavigationMenuContent({
 function NavigationMenuLink({
   className,
   ...props
-}: React.ComponentProps<typeof NavMenuPrimitive.Link>) {
+}: React.ComponentProps<typeof NavMenuPrimitive.Link>): JSX.Element {
   return (
     <NavMenuPrimitive.Link
       className={cn("focus-ring flex h-full", className)}

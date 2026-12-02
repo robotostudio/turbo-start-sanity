@@ -20,7 +20,7 @@ import {
 import { cn } from "@workspace/tailwind-config/utils";
 import { Check, ChevronDown } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import type { FC, MouseEvent } from "react";
+import type { FC, MouseEvent, JSX } from "react";
 
 interface TableOfContentProps {
   headings: TocHeading[];
@@ -408,7 +408,7 @@ export function TableOfContent({
   className,
   shareTitle,
   shareUrl,
-}: Readonly<TableOfContentProps>) {
+}: Readonly<TableOfContentProps>): JSX.Element | null {
   const { activeSlug, showClicked } = useActiveHeading(headings);
 
   if (headings.length === 0) {
@@ -453,7 +453,7 @@ export function MobileTableOfContent({
   className,
   shareTitle,
   shareUrl,
-}: Readonly<TableOfContentProps>) {
+}: Readonly<TableOfContentProps>): JSX.Element | null {
   const { activeSlug, showClicked } = useActiveHeading(headings);
 
   const activeText = flattenHeadings(headings).find(

@@ -16,6 +16,7 @@ import { queryBlogPaths, queryBlogSlugPageData } from "@workspace/sanity/query";
 import type { Metadata } from "next";
 import { draftMode } from "next/headers";
 import { notFound } from "next/navigation";
+import type { JSX } from "react";
 
 import { Breadcrumbs } from "@/components/breadcrumbs";
 import {
@@ -34,7 +35,7 @@ interface BlogParams {
   slug: string;
 }
 
-export async function generateStaticParams() {
+export async function generateStaticParams(): Promise<BlogParams[]> {
   try {
     const { data: slugs } = await sanityFetchStaticParams({
       query: queryBlogPaths,
@@ -91,7 +92,7 @@ export default async function BlogSlugPage({
   params,
 }: Readonly<{
   params: Promise<BlogParams>;
-}>) {
+}>): Promise<JSX.Element> {
   const { isEnabled: isDraftMode } = await draftMode();
 
   // Presentation sessions and local dev take the draft-aware path, so draft

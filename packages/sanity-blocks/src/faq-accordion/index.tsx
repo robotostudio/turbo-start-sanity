@@ -12,6 +12,7 @@ import type {
   MouseEvent as ReactMouseEvent,
   ReactNode,
   SubmitEvent,
+  JSX,
 } from "react";
 
 const ASK_ENDPOINT = "/api/ask";
@@ -613,7 +614,7 @@ export function FaqAccordion({
   title,
   subtitle,
   link,
-}: Readonly<FaqAccordionProps>) {
+}: Readonly<FaqAccordionProps>): JSX.Element {
   const [activeIndex, setActiveIndex] = useState(0);
 
   const validCategories = (categories ?? []).filter((category) =>

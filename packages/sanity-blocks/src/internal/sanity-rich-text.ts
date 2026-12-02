@@ -3,7 +3,7 @@ import { ImageIcon } from "@sanity/icons/Image";
 import { LinkIcon } from "@sanity/icons/Link";
 import { ThLargeIcon } from "@sanity/icons/ThLarge";
 import { defineArrayMember, defineField } from "sanity";
-import type { ConditionalProperty } from "sanity";
+import type { ConditionalProperty, FieldDefinition } from "sanity";
 
 // Single source of truth for portable text member names
 const PORTABLE_TEXT_MEMBER_NAMES = {
@@ -61,7 +61,7 @@ const PORTABLE_TEXT_MARKS = {
   decorators: PORTABLE_TEXT_MARK_DECORATORS,
 };
 
-const richTextMembers = [
+export const richTextMembers = [
   defineArrayMember({
     name: PORTABLE_TEXT_MEMBER_NAMES.block,
     type: "block",
@@ -234,7 +234,7 @@ export const definePortableTextField = (
     name?: string;
     title?: string;
   },
-) => {
+): FieldDefinition => {
   if (memberTypes.length === 0) {
     throw new Error(
       "definePortableTextField requires at least one member type",

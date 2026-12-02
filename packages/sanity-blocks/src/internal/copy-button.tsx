@@ -1,7 +1,7 @@
 "use client";
-
 import { cn } from "@workspace/tailwind-config/utils";
 import { Check } from "lucide-react";
+import type { JSX } from "react";
 
 import { CopyIcon } from "./icons";
 import {
@@ -12,7 +12,7 @@ import {
   useCopyToClipboard,
 } from "./use-copy";
 
-export function CopyButton({ code }: Readonly<{ code: string }>) {
+export function CopyButton({ code }: Readonly<{ code: string }>): JSX.Element {
   const { status, copy } = useCopyToClipboard(() => code);
   const copied = status === "copied";
 

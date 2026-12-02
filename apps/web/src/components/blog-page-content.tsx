@@ -1,5 +1,5 @@
 import type { QueryBlogIndexPageResult } from "@workspace/sanity/types";
-import type { ReactNode } from "react";
+import type { ReactNode, JSX } from "react";
 
 import { BlogHeader, FeaturedBlogCard } from "@/components/blog-card";
 import { BlogCategoryFilter } from "@/components/blog-category-filter";
@@ -31,7 +31,7 @@ export function BlogPageContent({
   searchQuery,
   searchResults,
   children,
-}: BlogPageContentProps) {
+}: BlogPageContentProps): JSX.Element {
   const { title, description } = indexPageData;
 
   const showFeatured =

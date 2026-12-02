@@ -139,7 +139,7 @@ async function streamAnswer(
   }
 }
 
-export async function POST(req: NextRequest) {
+export async function POST(req: NextRequest): Promise<Response> {
   const endpoint = env.SANITY_CONTEXT_ENDPOINT;
   const token = env.SANITY_CONTEXT_TOKEN;
 

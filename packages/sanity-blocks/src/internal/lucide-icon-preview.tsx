@@ -1,6 +1,7 @@
 import { TriangleAlert } from "lucide-react";
+import type { JSX } from "react";
 
-export const lucideIconPreview = (icon?: string | null) => {
+export const lucideIconPreview = (icon?: string | null): JSX.Element => {
   if (!icon) {
     return <TriangleAlert size={24} />;
   }

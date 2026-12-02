@@ -6,6 +6,7 @@ import type {
   PortableTextReactComponents,
 } from "next-sanity";
 import Link from "next/link";
+import type { JSX } from "react";
 
 import { CodeBlock } from "./code-block";
 import { getHeadingSlugs, headingSlug } from "./heading-slug";
@@ -203,7 +204,7 @@ export function RichText<T extends RichTextValue>({
 }: Readonly<{
   richText?: T | null;
   className?: string;
-}>) {
+}>): JSX.Element | null {
   if (!richText) {
     return null;
   }

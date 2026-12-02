@@ -5,19 +5,19 @@ export class Logger {
     this.context = context;
   }
 
-  info(message: string, ...args: unknown[]) {
+  info(message: string, ...args: unknown[]): void {
     console.log(`[${this.context}] INFO: ${message}`, ...args);
   }
 
-  error(message: string, ...args: unknown[]) {
+  error(message: string, ...args: unknown[]): void {
     console.error(`[${this.context}] ERROR: ${message}`, ...args);
   }
 
-  warning(message: string, ...args: unknown[]) {
+  warning(message: string, ...args: unknown[]): void {
     console.warn(`[${this.context}] WARN: ${message}`, ...args);
   }
 
-  warn(message: string, ...args: unknown[]) {
+  warn(message: string, ...args: unknown[]): void {
     this.warning(message, ...args);
   }
 }

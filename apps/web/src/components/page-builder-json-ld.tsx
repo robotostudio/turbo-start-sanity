@@ -1,5 +1,6 @@
 import { faqAccordionToJsonLd } from "@workspace/sanity-blocks/faq-accordion/json-ld";
 import { stegaClean } from "next-sanity";
+import type { JSX } from "react";
 
 import { JsonLdScript } from "@/components/json-ld";
 import type { PageBuilderBlock, PagebuilderType } from "@/types";
@@ -12,7 +13,7 @@ export function PageBuilderJsonLd({
   pageBuilder,
 }: Readonly<{
   pageBuilder?: PageBuilderBlock[] | null;
-}>) {
+}>): JSX.Element | null {
   if (!pageBuilder?.length) {
     return null;
   }

@@ -2,7 +2,7 @@
 
 import { cn } from "@workspace/tailwind-config/utils";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import type { ReactNode } from "react";
+import type { ReactNode, JSX } from "react";
 
 // Layout effect in the browser (measure before paint), plain effect on the
 // server to avoid React's SSR "useLayoutEffect does nothing" warning.
@@ -35,7 +35,9 @@ function rafThrottle(run: () => void) {
 
 /** Pinned behind the page content and revealed as it scrolls up, or in-flow
  * when too tall. Publishes `--footer-height` so content reserves space. */
-export function StickyFooter({ children }: Readonly<{ children: ReactNode }>) {
+export function StickyFooter({
+  children,
+}: Readonly<{ children: ReactNode }>): JSX.Element {
   const ref = useRef<HTMLDivElement>(null);
   // Default to pinned so SSR and first paint agree (no relative→fixed hydration
   // flip / CLS). The effect only flips to in-flow when the footer is too tall.

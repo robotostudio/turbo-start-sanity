@@ -15,7 +15,7 @@ import type { SanityImageData } from "@workspace/sanity-blocks/internal/sanity-i
 import { ArrowRight } from "lucide-react";
 import { stegaClean } from "next-sanity";
 import Link from "next/link";
-import type { ComponentType } from "react";
+import type { ComponentType, JSX } from "react";
 
 export interface SocialGridItem {
   _key: string;
@@ -129,7 +129,7 @@ export function SocialGrid({
   title,
   subtitle,
   socials,
-}: Readonly<SocialGridProps>) {
+}: Readonly<SocialGridProps>): JSX.Element | null {
   if (!(Array.isArray(socials) && socials.length > 0)) {
     return null;
   }

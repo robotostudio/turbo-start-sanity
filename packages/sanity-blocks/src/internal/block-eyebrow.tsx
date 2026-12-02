@@ -1,6 +1,7 @@
+import type { JSX } from "react";
 export function BlockEyebrow({
   eyebrow,
-}: Readonly<{ eyebrow?: string | null }>) {
+}: Readonly<{ eyebrow?: string | null }>): JSX.Element | null {
   if (!eyebrow) {
     return null;
   }

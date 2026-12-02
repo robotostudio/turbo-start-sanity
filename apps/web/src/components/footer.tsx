@@ -17,7 +17,7 @@ import type {
 } from "@workspace/sanity/types";
 import Link from "next/link";
 import { Fragment } from "react";
-import type { CSSProperties } from "react";
+import type { CSSProperties, JSX } from "react";
 
 import { FooterThemeToggle } from "@/components/footer-theme-toggle";
 import { Logo } from "@/components/logo";
@@ -32,7 +32,7 @@ interface FooterProps {
   settingsData: NonNullable<QueryGlobalSeoSettingsResult>;
 }
 
-export async function DynamicFooter() {
+export async function DynamicFooter(): Promise<JSX.Element> {
   const { perspective, stega } = await getDynamicFetchOptions();
 
   return <CachedFooter perspective={perspective} stega={stega} />;
@@ -41,7 +41,7 @@ export async function DynamicFooter() {
 export async function CachedFooter({
   perspective,
   stega,
-}: DynamicFetchOptions) {
+}: DynamicFetchOptions): Promise<JSX.Element | null> {
   "use cache";
 
   const [response, settingsData] = await Promise.all([

@@ -5,6 +5,7 @@ import {
   resolveAssetId,
   SanityImage,
 } from "@workspace/sanity-blocks/internal/sanity-image";
+import type { JSX } from "react";
 
 export interface HeroSplitProps {
   buttons?: ButtonProps[] | null;
@@ -20,7 +21,7 @@ export function HeroSplit({
   isFirst,
   subtitle,
   title,
-}: Readonly<HeroSplitProps>) {
+}: Readonly<HeroSplitProps>): JSX.Element {
   const Heading = isFirst ? "h1" : "h2";
 
   return (

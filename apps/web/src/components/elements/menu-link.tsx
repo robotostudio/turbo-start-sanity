@@ -1,5 +1,6 @@
 import { SanityIcon } from "@workspace/sanity-blocks/internal/sanity-icon";
 import Link from "next/link";
+import type { JSX } from "react";
 
 import type { MenuLinkProps } from "@/types";
 
@@ -9,7 +10,7 @@ export function MenuLink({
   description,
   icon,
   onClick,
-}: Readonly<MenuLinkProps>) {
+}: Readonly<MenuLinkProps>): JSX.Element | null {
   if (!href) {
     return null;
   }

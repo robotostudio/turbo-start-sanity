@@ -9,6 +9,7 @@ import {
   SanityImage,
 } from "@workspace/sanity-blocks/internal/sanity-image";
 import { cn } from "@workspace/tailwind-config/utils";
+import type { JSX } from "react";
 import { Suspense } from "react";
 
 import { muxPlaybackId, muxThumbnailUrl } from "../internal/mux";
@@ -149,7 +150,7 @@ export function HeroBlock({
   richText,
   isFirst,
   video,
-}: Readonly<HeroBlockProps>) {
+}: Readonly<HeroBlockProps>): JSX.Element {
   const banner = (
     <>
       <HeroPosters eager video={video} />

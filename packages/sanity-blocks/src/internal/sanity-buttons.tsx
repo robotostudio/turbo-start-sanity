@@ -1,7 +1,7 @@
 import { cn } from "@workspace/tailwind-config/utils";
 import { Button } from "@workspace/ui/components/button";
 import Link from "next/link";
-import type { ComponentProps } from "react";
+import type { ComponentProps, JSX } from "react";
 
 import { sanitizeHref } from "./safe-href";
 
@@ -87,7 +87,7 @@ export function SanityButtons({
   className,
   buttonClassName,
   size = "default",
-}: Readonly<SanityButtonsProps>) {
+}: Readonly<SanityButtonsProps>): JSX.Element | null {
   if (!buttons?.length) {
     return null;
   }

@@ -3,6 +3,7 @@ import type {
   PortableTextBlock,
   PortableTextReactComponents,
 } from "next-sanity";
+import type { JSX } from "react";
 
 export interface TableCellValue {
   _key: string;
@@ -73,7 +74,7 @@ export function TableBlock({
   TableBlockValue & {
     cellComponents: Partial<PortableTextReactComponents>;
   }
->) {
+>): JSX.Element | null {
   if (!Array.isArray(rows) || rows.length === 0) {
     return null;
   }

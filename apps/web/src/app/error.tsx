@@ -1,8 +1,12 @@
 "use client";
-
 import { Button } from "@workspace/ui/components/button";
+import type { JSX } from "react";
 
-export default function ErrorPage({ retry }: { retry: () => void }) {
+export default function ErrorPage({
+  retry,
+}: {
+  retry: () => void;
+}): JSX.Element {
   return (
     <main className="flex min-h-[calc(100svh-4rem)] flex-col items-center justify-center px-6 py-24">
       <div className="grid w-full max-w-2xl justify-items-center gap-8 text-center">

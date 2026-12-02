@@ -9,6 +9,7 @@ import type { DynamicFetchOptions } from "@workspace/sanity/live";
 import { queryHomePageData } from "@workspace/sanity/query";
 import type { Metadata } from "next";
 import { draftMode } from "next/headers";
+import type { JSX } from "react";
 import { Suspense } from "react";
 
 import { PageBuilderJsonLd } from "@/components/page-builder-json-ld";
@@ -26,7 +27,7 @@ export async function generateMetadata(): Promise<Metadata> {
   return seoFromDocument(homePageData ?? {}, { slug: "/" });
 }
 
-export default async function Page() {
+export default async function Page(): Promise<JSX.Element> {
   const { isEnabled: isDraftMode } = await draftMode();
 
   if (isDraftMode || DRAFTS_WITHOUT_SESSION) {

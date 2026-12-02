@@ -12,7 +12,7 @@ import {
   User,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
-import type { StructureBuilder } from "sanity/structure";
+import type { ListBuilder, StructureBuilder } from "sanity/structure";
 
 import { createSlugBasedStructure } from "@/components/nested-pages-structure";
 import type { SchemaType, SingletonType } from "@/schemaTypes/index";
@@ -90,7 +90,7 @@ const createIndexListWithDatedItems = ({ S, index, list }: CreateIndexList) => {
     );
 };
 
-export const structure = (S: StructureBuilder) =>
+export const structure = (S: StructureBuilder): ListBuilder =>
   S.list()
     .title("Content")
     .items([

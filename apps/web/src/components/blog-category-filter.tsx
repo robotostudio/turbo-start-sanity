@@ -1,8 +1,8 @@
 "use client";
-
 import { cn } from "@workspace/tailwind-config/utils";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import type { JSX } from "react";
 import { startTransition, useOptimistic } from "react";
 
 import { BLOG_CATEGORIES } from "@/lib/blog-categories";
@@ -31,7 +31,7 @@ export function BlogCategoryFilter({
   activeCategory: string;
   className?: string;
   searchQuery: string;
-}>) {
+}>): JSX.Element {
   const router = useRouter();
   const [shownCategory, setShownCategory] = useOptimistic(activeCategory);
 

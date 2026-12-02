@@ -1,6 +1,7 @@
 import { getDynamicFetchOptions } from "@workspace/sanity/live";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import type { JSX } from "react";
 import { Suspense } from "react";
 
 import { BlogPageContent } from "@/components/blog-page-content";
@@ -69,7 +70,9 @@ export async function generateMetadata({
   return metadata;
 }
 
-export default function BlogIndexPage({ searchParams }: BlogPageProps) {
+export default function BlogIndexPage({
+  searchParams,
+}: BlogPageProps): JSX.Element {
   // Deliberately unkeyed: a key would remount the boundary and repaint the
   // fallback on every pagination click; unkeyed, the previous posts stay on
   // screen until the new page resolves, so the fallback only paints on a

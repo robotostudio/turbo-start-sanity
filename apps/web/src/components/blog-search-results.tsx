@@ -1,6 +1,6 @@
 import { cn } from "@workspace/tailwind-config/utils";
 import Link from "next/link";
-import type { ReactNode } from "react";
+import type { ReactNode, JSX } from "react";
 
 import { BlogList } from "@/components/blog-list";
 import type { Blog } from "@/types";
@@ -89,7 +89,7 @@ export function BlogSearchResults({
   clearHref,
   results,
   searchQuery,
-}: BlogSearchResultsProps) {
+}: BlogSearchResultsProps): JSX.Element {
   if (results.length === 0) {
     return (
       <section className={cn("min-h-full", FADE_IN)}>

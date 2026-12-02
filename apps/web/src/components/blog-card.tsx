@@ -2,6 +2,7 @@ import { BlockEyebrow } from "@workspace/sanity-blocks/internal/block-eyebrow";
 import { SanityImage } from "@workspace/sanity-blocks/internal/sanity-image";
 import { cn } from "@workspace/tailwind-config/utils";
 import Link from "next/link";
+import type { JSX } from "react";
 
 import { getBlogCategoryLabel } from "@/lib/blog-categories";
 import type { Blog } from "@/types";
@@ -121,7 +122,7 @@ function BlogMeta({
   );
 }
 
-export function FeaturedBlogCard({ blog }: BlogCardProps) {
+export function FeaturedBlogCard({ blog }: BlogCardProps): JSX.Element {
   const { title, publishedAt, slug, description, image, authors, category } =
     blog ?? {};
 
@@ -150,7 +151,7 @@ export function FeaturedBlogCard({ blog }: BlogCardProps) {
   );
 }
 
-export function BlogCard({ blog }: BlogCardProps) {
+export function BlogCard({ blog }: BlogCardProps): JSX.Element | null {
   if (!blog) {
     return null;
   }
@@ -184,7 +185,7 @@ export function BlogHeader({
 }: {
   title: string | null;
   description: string | null;
-}) {
+}): JSX.Element {
   return (
     <div className="grid gap-6">
       <h1 className="text-4xl font-normal tracking-tight text-balance sm:text-5xl">

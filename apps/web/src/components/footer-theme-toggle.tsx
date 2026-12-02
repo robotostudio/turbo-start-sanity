@@ -1,8 +1,8 @@
 "use client";
-
 import { cn } from "@workspace/tailwind-config/utils";
 import { Monitor, Moon, Sun } from "lucide-react";
 import { useTheme } from "next-themes";
+import type { JSX } from "react";
 import { useRef, useSyncExternalStore } from "react";
 
 const THEMES = [
@@ -23,7 +23,7 @@ const useMounted = () =>
     () => false,
   );
 
-export function FooterThemeToggle() {
+export function FooterThemeToggle(): JSX.Element {
   const { theme, setTheme } = useTheme();
   const mounted = useMounted();
   const pillRef = useRef<HTMLSpanElement | null>(null);

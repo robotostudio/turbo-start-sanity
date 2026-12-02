@@ -1,6 +1,6 @@
 "use client";
-
 import type { SanityImageData } from "@workspace/sanity-blocks/internal/sanity-image";
+import type { JSX } from "react";
 import { useRef } from "react";
 
 import { normalizedLogoHeight } from "../internal/logo-height";
@@ -42,7 +42,9 @@ const HOVER_PLAYBACK_RATE = 0.6;
 
 const CYCLE_CLASS = "flex shrink-0 items-center gap-12 pr-12";
 
-export function LogoCloud({ logos }: Readonly<LogoCloudProps>) {
+export function LogoCloud({
+  logos,
+}: Readonly<LogoCloudProps>): JSX.Element | null {
   const trackRef = useRef<HTMLDivElement>(null);
 
   if (!(Array.isArray(logos) && logos.length > 0)) {

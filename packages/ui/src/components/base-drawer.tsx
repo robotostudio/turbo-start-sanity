@@ -1,22 +1,24 @@
 "use client";
-
 import { Drawer as DrawerPrimitive } from "@base-ui/react/drawer";
 import { cn } from "@workspace/tailwind-config/utils";
+import type { JSX } from "react";
 import type * as React from "react";
 
-function Drawer(props: React.ComponentProps<typeof DrawerPrimitive.Root>) {
+function Drawer(
+  props: React.ComponentProps<typeof DrawerPrimitive.Root>,
+): JSX.Element {
   return <DrawerPrimitive.Root data-slot="drawer" {...props} />;
 }
 
 function DrawerTrigger(
   props: React.ComponentProps<typeof DrawerPrimitive.Trigger>,
-) {
+): JSX.Element {
   return <DrawerPrimitive.Trigger data-slot="drawer-trigger" {...props} />;
 }
 
 function DrawerClose(
   props: React.ComponentProps<typeof DrawerPrimitive.Close>,
-) {
+): JSX.Element {
   return <DrawerPrimitive.Close data-slot="drawer-close" {...props} />;
 }
 
@@ -25,7 +27,7 @@ const DrawerPortal = DrawerPrimitive.Portal;
 function DrawerTitle({
   className,
   ...props
-}: React.ComponentProps<typeof DrawerPrimitive.Title>) {
+}: React.ComponentProps<typeof DrawerPrimitive.Title>): JSX.Element {
   return (
     <DrawerPrimitive.Title
       className={cn("font-medium text-foreground", className)}
@@ -38,7 +40,7 @@ function DrawerTitle({
 function DrawerBackdrop({
   className,
   ...props
-}: React.ComponentProps<typeof DrawerPrimitive.Backdrop>) {
+}: React.ComponentProps<typeof DrawerPrimitive.Backdrop>): JSX.Element {
   return (
     <DrawerPrimitive.Backdrop
       className={cn(
@@ -57,7 +59,7 @@ function DrawerBackdrop({
 function DrawerViewport({
   className,
   ...props
-}: React.ComponentProps<typeof DrawerPrimitive.Viewport>) {
+}: React.ComponentProps<typeof DrawerPrimitive.Viewport>): JSX.Element {
   return (
     <DrawerPrimitive.Viewport
       className={cn("fixed inset-0 z-50 flex", className)}
@@ -70,7 +72,7 @@ function DrawerViewport({
 function DrawerPopup({
   className,
   ...props
-}: React.ComponentProps<typeof DrawerPrimitive.Popup>) {
+}: React.ComponentProps<typeof DrawerPrimitive.Popup>): JSX.Element {
   return (
     <DrawerPrimitive.Popup
       className={cn(
@@ -88,7 +90,7 @@ function DrawerPopup({
 function DrawerContent({
   className,
   ...props
-}: React.ComponentProps<typeof DrawerPrimitive.Content>) {
+}: React.ComponentProps<typeof DrawerPrimitive.Content>): JSX.Element {
   return (
     <DrawerPrimitive.Content
       className={cn("flex min-h-0 flex-1 flex-col", className)}

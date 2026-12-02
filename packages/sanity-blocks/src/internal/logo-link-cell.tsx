@@ -1,6 +1,6 @@
 import { cn } from "@workspace/tailwind-config/utils";
 import Link from "next/link";
-import type { CSSProperties } from "react";
+import type { CSSProperties, JSX } from "react";
 
 import { sanitizeHref } from "./safe-href";
 import type { SanityImageData } from "./sanity-image";
@@ -33,7 +33,7 @@ export function LogoLinkCell({
   height,
   width,
   imageStyle,
-}: Readonly<LogoLinkCellProps>) {
+}: Readonly<LogoLinkCellProps>): JSX.Element | null {
   // Gate on the same validity SanityImage uses, so a malformed id renders
   // nothing rather than an empty (unnamed) link wrapping a null image.
   if (!(resolveAssetId(image) && image)) {

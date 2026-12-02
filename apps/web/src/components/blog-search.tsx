@@ -5,7 +5,7 @@ import { Input } from "@workspace/ui/components/input";
 import { LoaderCircle, Search, X } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useRef, useState, useTransition } from "react";
-import type { FormEvent } from "react";
+import type { FormEvent, JSX } from "react";
 
 import { MAX_SEARCH_LENGTH } from "@/lib/blog-search-query";
 
@@ -21,7 +21,7 @@ export function SearchInput({
   placeholder: string;
   query: string;
   category: string;
-}) {
+}): JSX.Element {
   const router = useRouter();
   const inputRef = useRef<HTMLInputElement>(null);
   const searchTimer = useRef(0);

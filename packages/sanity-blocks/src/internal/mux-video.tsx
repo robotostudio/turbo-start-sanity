@@ -1,9 +1,9 @@
 "use client";
-
 import { cn } from "@workspace/tailwind-config/utils";
 import { Play } from "lucide-react";
 import { stegaClean } from "next-sanity";
 import dynamic from "next/dynamic";
+import type { JSX } from "react";
 import { useState } from "react";
 
 import { muxAspectRatio, muxPlaybackId, muxThumbnailUrl } from "./mux";
@@ -46,7 +46,7 @@ export function MuxVideo({
   options,
   title,
   video,
-}: Readonly<MuxVideoProps>) {
+}: Readonly<MuxVideoProps>): JSX.Element | null {
   const autoPlay = Boolean(options?.autoPlay);
   // Derived, not seeded: Presentation keeps the instance mounted across edits,
   // so state initialised at mount would ignore the editor's toggle.

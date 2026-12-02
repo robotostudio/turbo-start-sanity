@@ -4,6 +4,7 @@ import {
 } from "@workspace/sanity-blocks/internal/sanity-image";
 import type { SanityImageData } from "@workspace/sanity-blocks/internal/sanity-image";
 import { cn } from "@workspace/tailwind-config/utils";
+import type { JSX } from "react";
 
 import { normalizedLogoHeight } from "../internal/logo-height";
 import { sanitizeHref } from "../internal/safe-href";
@@ -373,7 +374,7 @@ export function ShowcaseGrid({
   title,
   description,
   items,
-}: Readonly<ShowcaseGridProps>) {
+}: Readonly<ShowcaseGridProps>): JSX.Element {
   const cmsItems = items ?? [];
   const label = title?.trim() || "Showcase";
   const allViews = cmsItems.map(cmsToView);

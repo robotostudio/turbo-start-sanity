@@ -2,6 +2,7 @@ import { SanityImage } from "@workspace/sanity-blocks/internal/sanity-image";
 import type { SanityImageData } from "@workspace/sanity-blocks/internal/sanity-image";
 import { cn } from "@workspace/tailwind-config/utils";
 import Link from "next/link";
+import type { JSX } from "react";
 
 interface LogoProps {
   image?: SanityImageData | null;
@@ -19,7 +20,7 @@ export function Logo({
   className,
   linkClassName,
   priority = true,
-}: LogoProps) {
+}: LogoProps): JSX.Element {
   if (!image?.id) {
     return (
       <Link

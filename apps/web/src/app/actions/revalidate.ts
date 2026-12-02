@@ -8,7 +8,9 @@ import { draftMode } from "next/headers";
 // Draft: `updateTag` (read-your-own-writes) so editors see their own edit in
 // Presentation. Published: `revalidateTag` + `"refresh"` so open visitor tabs
 // re-render with the new content.
-export async function revalidateSyncTags(unsafeTags: unknown) {
+export async function revalidateSyncTags(
+  unsafeTags: unknown,
+): Promise<"refresh" | undefined> {
   const { isEnabled: isDraftMode } = await draftMode();
   const { tags } = parseTags(unsafeTags);
 

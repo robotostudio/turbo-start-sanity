@@ -1,10 +1,10 @@
 "use client";
-
 import type { SanityImageData } from "@workspace/sanity-blocks/internal/sanity-image";
 import { cn } from "@workspace/tailwind-config/utils";
 import { useMediaQuery } from "@workspace/ui/hooks/use-media-query";
 import { stegaClean } from "next-sanity";
 import { useTheme } from "next-themes";
+import type { JSX } from "react";
 import { lazy, use, useState } from "react";
 import { browser } from "react-dom";
 
@@ -271,7 +271,10 @@ function FileBackground({ className, onReady, variant }: BackgroundProps) {
 export function HeroVideo({
   className,
   video,
-}: Readonly<{ className?: string; video?: HeroVideoData | null }>) {
+}: Readonly<{
+  className?: string;
+  video?: HeroVideoData | null;
+}>): JSX.Element | null {
   use(browser());
   const { resolvedTheme } = useTheme();
 

@@ -1,5 +1,5 @@
 import { cn } from "@workspace/tailwind-config/utils";
-import type { ReactNode } from "react";
+import type { ReactNode, JSX } from "react";
 
 import { SearchInput } from "@/components/blog-search";
 import { BlogSearchResults } from "@/components/blog-search-results";
@@ -24,7 +24,7 @@ export function BlogSearchLayout({
   searchQuery,
   searchResults,
   showFeatured,
-}: Readonly<BlogSearchLayoutProps>) {
+}: Readonly<BlogSearchLayoutProps>): JSX.Element {
   const hasQuery = searchQuery.length > 0;
   const featuredOpen = showFeatured && !hasQuery;
   const isDeadEnd = hasQuery && searchResults.length === 0;

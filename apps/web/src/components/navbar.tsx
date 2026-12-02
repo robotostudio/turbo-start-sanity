@@ -1,5 +1,4 @@
 "use client";
-
 import { SanityButtons } from "@workspace/sanity-blocks/internal/sanity-buttons";
 import { cn } from "@workspace/tailwind-config/utils";
 import {
@@ -10,6 +9,7 @@ import {
   NavigationMenuList,
   NavigationMenuTrigger,
 } from "@workspace/ui/components/navigation-menu";
+import type { JSX } from "react";
 import { useEffect, useRef } from "react";
 
 import { NavLink } from "@/components/elements/nav-link";
@@ -194,7 +194,7 @@ export function Navbar({
   navbarData,
   settingsData,
   stars,
-}: Readonly<NavigationData & { stars?: number | null }>) {
+}: Readonly<NavigationData & { stars?: number | null }>): JSX.Element {
   const { columns, buttons, gitHubUrl } = navbarData || {};
   const { siteTitle, logos } = settingsData || {};
   const headerRef = useRef<HTMLElement>(null);

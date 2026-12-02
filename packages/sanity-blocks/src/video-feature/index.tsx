@@ -1,6 +1,7 @@
 import { BlockHeader } from "@workspace/sanity-blocks/internal/block-header";
 import type { RichTextValue } from "@workspace/sanity-blocks/internal/rich-text";
 import { RichText } from "@workspace/sanity-blocks/internal/rich-text";
+import type { JSX } from "react";
 
 import { muxPlaybackId } from "../internal/mux";
 import type { MuxVideoData } from "../internal/mux";
@@ -25,7 +26,7 @@ export function VideoFeature({
   richText,
   title,
   video,
-}: Readonly<VideoFeatureProps>) {
+}: Readonly<VideoFeatureProps>): JSX.Element {
   // No upload, a failed encode and a deleted asset all land here. The copy
   // renders anyway: dropping the section would delete published text, hide the
   // block from Presentation, and disagree with its own Markdown.

@@ -8,7 +8,7 @@ import { SanityImage } from "@workspace/sanity-blocks/internal/sanity-image";
 import { cn } from "@workspace/tailwind-config/utils";
 import { Button } from "@workspace/ui/components/button";
 import { LoaderCircle } from "lucide-react";
-import type { ComponentProps } from "react";
+import type { ComponentProps, JSX } from "react";
 import { useFormStatus } from "react-dom";
 
 export interface NewsletterTestimonial {
@@ -111,7 +111,7 @@ export function SubscribeNewsletter({
   method,
   onSubmit,
   testimonial,
-}: Readonly<SubscribeNewsletterProps>) {
+}: Readonly<SubscribeNewsletterProps>): JSX.Element {
   // A cleared Sanity object is still truthy; only treat the testimonial as
   // present when it actually carries content.
   const hasTestimonialContent = Boolean(

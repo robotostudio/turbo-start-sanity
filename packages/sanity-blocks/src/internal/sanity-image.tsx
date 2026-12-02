@@ -2,7 +2,7 @@
 
 import { env } from "@workspace/env/client";
 import { cn } from "@workspace/tailwind-config/utils";
-import type { ElementType } from "react";
+import type { ElementType, JSX } from "react";
 import {
   SanityImage as BaseSanityImage,
   buildSrc,
@@ -121,7 +121,10 @@ function isFiniteAll(
   return keys.every((key) => Number.isFinite(record[key]));
 }
 
-export function SanityImage({ image, ...props }: SanityImageProps) {
+export function SanityImage({
+  image,
+  ...props
+}: SanityImageProps): JSX.Element | null {
   const id = resolveAssetId(image);
 
   if (!(id && image)) {

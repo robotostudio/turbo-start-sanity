@@ -32,6 +32,9 @@ type LiveFetchResult<Q extends string> = Awaited<
   ReturnType<typeof liveFetch<Q>>
 >;
 
+/** A query's result, unbranded back to the plain TypeGen shape. */
+type LiveData<Q extends string> = StegaCleaned<LiveFetchResult<Q>["data"]>;
+
 /** `sanityFetch` with the query's sync tags registered on the surrounding
  * `'use cache'` entry. next-sanity only tags the underlying `fetch`, and under
  * `cacheComponents` that never reaches the cache entry — so `updateTag()` from
@@ -51,11 +54,7 @@ type LiveFetchResult<Q extends string> = Awaited<
  * an error that says so. */
 export const sanityFetch = async <const Q extends string>(
   options: LiveFetchOptions<Q>,
-): Promise<
-  Omit<LiveFetchResult<Q>, "data"> & {
-    data: StegaCleaned<LiveFetchResult<Q>["data"]>;
-  }
-> => {
+): Promise<Omit<LiveFetchResult<Q>, "data"> & { data: LiveData<Q> }> => {
   // An empty `cacheTag()` is a no-op inside a cache scope and throws outside
   // one. Probing here, before the fetch, because next-sanity's own fetch throws
   // the same error after the request, and that error never names this function.
@@ -78,9 +77,7 @@ export const sanityFetch = async <const Q extends string>(
     cacheLife({ revalidate: EMPTY_RESULT_REVALIDATE_SECONDS });
   }
 
-  return result as Omit<LiveFetchResult<Q>, "data"> & {
-    data: StegaCleaned<LiveFetchResult<Q>["data"]>;
-  };
+  return result as Omit<LiveFetchResult<Q>, "data"> & { data: LiveData<Q> };
 };
 
 export interface DynamicFetchOptions {
@@ -143,7 +140,13 @@ export async function resolvePageFetchOptions(): Promise<DynamicFetchOptions> {
 /** For usage within `generateStaticParams` only. */
 export async function sanityFetchStaticParams<
   const QueryString extends string,
->({ query, params = {} }: { query: QueryString; params?: QueryParams }) {
+>({
+  query,
+  params = {},
+}: {
+  query: QueryString;
+  params?: QueryParams;
+}): Promise<{ data: LiveData<QueryString> }> {
   "use cache";
 
   const { data } = await sanityFetch({
@@ -165,7 +168,7 @@ export async function sanityFetchMetadata<const QueryString extends string>({
   query: QueryString;
   params?: QueryParams;
   perspective: LivePerspective;
-}) {
+}): Promise<{ data: LiveData<QueryString> }> {
   "use cache";
 
   const { data } = await sanityFetch({

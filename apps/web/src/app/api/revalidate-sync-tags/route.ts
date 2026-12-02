@@ -19,7 +19,7 @@ function secretsMatch(provided: string, expected: string): boolean {
   return a.length === b.length && timingSafeEqual(a, b);
 }
 
-export async function POST(req: NextRequest) {
+export async function POST(req: NextRequest): Promise<Response> {
   const expected = env.SANITY_REVALIDATE_SECRET;
   const secret = req.headers.get("authorization")?.replace("Bearer ", "");
 

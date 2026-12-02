@@ -6,7 +6,7 @@ const isRelativeUrl = (url: string) =>
 
 const ALLOWED_PROTOCOLS = new Set(["http:", "https:", "mailto:", "tel:"]);
 
-export const isValidUrl = (url: string) => {
+export const isValidUrl = (url: string): boolean => {
   try {
     return ALLOWED_PROTOCOLS.has(new URL(url).protocol);
   } catch {
@@ -14,10 +14,10 @@ export const isValidUrl = (url: string) => {
   }
 };
 
-export const capitalize = (str: string) =>
+export const capitalize = (str: string): string =>
   str.charAt(0).toUpperCase() + str.slice(1);
 
-export const getTitleCase = (name: string) => {
+export const getTitleCase = (name: string): string => {
   const titleTemp = name.replaceAll(/([A-Z])/gu, " $1");
 
   return titleTemp.charAt(0).toUpperCase() + titleTemp.slice(1);
@@ -48,7 +48,7 @@ export const createRadioListLayout = (
 export const parseRichTextToString = (
   value: unknown,
   maxWords: number | undefined,
-) => {
+): string => {
   if (!Array.isArray(value)) {
     return "No Content";
   }
@@ -79,7 +79,7 @@ export const parseRichTextToString = (
  * In production, requires SANITY_STUDIO_PRESENTATION_URL to be set.
  * @throws {Error} If SANITY_STUDIO_PRESENTATION_URL is not set in production
  */
-export const getPresentationUrl = () => {
+export const getPresentationUrl = (): string => {
   if (process.env.NODE_ENV === "development") {
     return "http://localhost:3000";
   }

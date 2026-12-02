@@ -1,6 +1,7 @@
 import { sanityFetch } from "@workspace/sanity/live";
 import type { DynamicFetchOptions } from "@workspace/sanity/live";
 import { queryAllBlogDataForSearch } from "@workspace/sanity/query";
+import type { QueryAllBlogDataForSearchResult } from "@workspace/sanity/types";
 import Fuse from "fuse.js";
 
 async function fetchSearchableBlogs(
@@ -21,7 +22,7 @@ export async function searchBlogs(
   query: string,
   category: string,
   perspective: DynamicFetchOptions["perspective"],
-) {
+): Promise<QueryAllBlogDataForSearchResult> {
   const blogs = await fetchSearchableBlogs(perspective);
 
   const blogsInCategory = category

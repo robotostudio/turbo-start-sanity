@@ -6,6 +6,7 @@ import type {
   Page,
 } from "@playwright/test";
 import { createClient } from "@sanity/client";
+import type { SanityDocument } from "@sanity/client";
 import { DEFAULT_SANITY_API_VERSION } from "@workspace/env/constants";
 
 import { handleErrors } from "@/utils";
@@ -85,7 +86,7 @@ const inPrefix = `(string::startsWith(_id, $prefix) || string::startsWith(_id, "
 const isStale = `(_id != "${SINGLETON_SNAPSHOT_ID}" && (string::startsWith(_id, "e2e-") || string::startsWith(_id, "drafts.e2e-") || _id match "versions.*.e2e-*" || (_type == "redirect" && (string::startsWith(source.current, "/e2e-") || string::startsWith(source.current, "/blog/e2e-")))) && dateTime(_createdAt) < dateTime(now()) - 3600)`;
 
 /** Delete every document this run created, drafts included. */
-export const deleteOwn = async () =>
+export const deleteOwn = async (): Promise<SanityDocument> =>
   client.delete({ query: `*[${inPrefix}]`, params: { prefix } });
 
 // A release is a `_.releases.*` system document — invisible to `*[...]`, so the
@@ -102,7 +103,10 @@ export interface ReleaseRef {
  * `delete` rejects an active release and `archive` rejects an inactive one, so
  * the archive is best effort and the delete is the failure worth reporting.
  */
-export const deleteRelease = async ({ name, state }: ReleaseRef) => {
+export const deleteRelease = async ({
+  name,
+  state,
+}: ReleaseRef): Promise<void> => {
   if (state === "active") {
     await releaseClient.releases.archive({ releaseId: name }).catch(() => {});
   }
@@ -140,7 +144,10 @@ const sweepStaleReleases = async () => {
  * re-mounts as the document loads, which detaches the input mid-`fill` and
  * silently drops the keystrokes — the autosave then never fires.
  */
-export const fillStable = async (field: Locator, value: string) => {
+export const fillStable = async (
+  field: Locator,
+  value: string,
+): Promise<void> => {
   await expect(field).toBeVisible({ timeout: 90_000 });
   await expect(async () => {
     // Bounded: an uneditable field would otherwise hold the default forever and
@@ -170,7 +177,10 @@ export const soft =
  * `() => body` for `expect.poll`, guarded on 200 — an error body contains none
  * of the strings a `not.toContain` looks for, so it satisfies them all.
  */
-export const html = (request: APIRequestContext, path: string) =>
+export const html = (
+  request: APIRequestContext,
+  path: string,
+): (() => Promise<string | null>) =>
   soft(async () => {
     const response = await request.get(path);
     expect(response.status(), path).toBe(200);
@@ -187,7 +197,7 @@ export const html = (request: APIRequestContext, path: string) =>
  * pins. A deployed site recovers through the retrying invalidate-tags Function;
  * a local or CI run has none, so emit a second event here.
  */
-export const settle = async (id: string, expected: string) => {
+export const settle = async (id: string, expected: string): Promise<void> => {
   // A GROQ fetch, not `getDocument`: the CDN caches `/query` and `/doc`
   // separately, and `/query` is the endpoint the site reads.
   const cdn = client.withConfig({ useCdn: true });
@@ -207,7 +217,8 @@ export const settle = async (id: string, expected: string) => {
 
 /** `() => status` for `expect.poll`; `request` carries no cookies, so this is an anonymous visitor. */
 export const status =
-  (request: APIRequestContext, path: string) => async () => {
+  (request: APIRequestContext, path: string): (() => Promise<number>) =>
+  async () => {
     const [response] = await handleErrors(request.get(path));
 
     return response?.status() ?? 0;
@@ -217,12 +228,12 @@ export const status =
 export type Stampable = Pick<Page, "evaluate"> | null;
 
 /** Mark a tab; a reload wipes the mark, so a navigation is detectable. */
-export const stamp = (target: Stampable) =>
+export const stamp = (target: Stampable): Promise<void> | undefined =>
   target?.evaluate(() => {
     (window as { __e2e?: boolean }).__e2e = true;
   });
 
-export const expectStamped = async (target: Stampable) =>
+export const expectStamped = async (target: Stampable): Promise<void> =>
   expect(
     await target?.evaluate(() => (window as { __e2e?: boolean }).__e2e),
     "page navigated instead of updating live",
@@ -232,7 +243,10 @@ export const expectStamped = async (target: Stampable) =>
  * A tab with <SanityLive> already subscribed. `goto` resolves before the
  * EventSource opens, and a publish landing in that gap never reaches the tab.
  */
-export const openListening = async (context: BrowserContext, path: string) => {
+export const openListening = async (
+  context: BrowserContext,
+  path: string,
+): Promise<Page> => {
   const tab = await context.newPage();
 
   const live = tab

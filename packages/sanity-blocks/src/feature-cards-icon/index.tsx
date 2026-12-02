@@ -2,6 +2,7 @@ import { BlockHeader } from "@workspace/sanity-blocks/internal/block-header";
 import type { RichTextValue } from "@workspace/sanity-blocks/internal/rich-text";
 import { RichText } from "@workspace/sanity-blocks/internal/rich-text";
 import { SanityIcon } from "@workspace/sanity-blocks/internal/sanity-icon";
+import type { JSX } from "react";
 
 export interface FeatureCard {
   _key?: string | null;
@@ -59,7 +60,7 @@ export function FeatureCardsWithIcon({
   title,
   richText,
   cards,
-}: Readonly<FeatureCardsIconProps>) {
+}: Readonly<FeatureCardsIconProps>): JSX.Element {
   return (
     <section className="block-section" id="features">
       <div className="container">

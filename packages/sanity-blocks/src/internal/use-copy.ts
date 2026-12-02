@@ -36,7 +36,7 @@ export const SWAP_TEXT_HIDDEN = "opacity-0 blur-xs";
 export function useCopyToClipboard(
   getText: () => string | Promise<string>,
   resetMs: number = COPY_RESET_MS,
-) {
+): { status: CopyStatus; copy: () => Promise<"copied" | "error"> } {
   const [status, setStatus] = useState<CopyStatus>("idle");
   const timeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 

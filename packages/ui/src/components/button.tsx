@@ -2,6 +2,7 @@ import { Slot } from "@radix-ui/react-slot";
 import { cn } from "@workspace/tailwind-config/utils";
 import { cva } from "class-variance-authority";
 import type { VariantProps } from "class-variance-authority";
+import type { JSX } from "react";
 import type * as React from "react";
 
 const buttonVariants = cva(
@@ -44,7 +45,7 @@ function Button({
 }: React.ComponentProps<"button"> &
   VariantProps<typeof buttonVariants> & {
     asChild?: boolean;
-  }) {
+  }): JSX.Element {
   const Comp = asChild ? Slot : "button";
 
   return (

@@ -1,5 +1,4 @@
 "use client";
-
 import { SanityButtons } from "@workspace/sanity-blocks/internal/sanity-buttons";
 import { cn } from "@workspace/tailwind-config/utils";
 import {
@@ -23,6 +22,7 @@ import { Button } from "@workspace/ui/components/button";
 import { useMediaQuery } from "@workspace/ui/hooks/use-media-query";
 import { Menu, X } from "lucide-react";
 import { usePathname } from "next/navigation";
+import type { JSX } from "react";
 import { Suspense, useEffect, useState } from "react";
 
 import { MenuLink } from "@/components/elements/menu-link";
@@ -49,7 +49,7 @@ const POPUP_SLIDE = {
 export function MobileMenu({
   navbarData,
   settingsData,
-}: Readonly<NavigationData>) {
+}: Readonly<NavigationData>): JSX.Element {
   const [isOpen, setIsOpen] = useState(false);
   const isTablet = useMediaQuery(TABLET_QUERY);
   const isDesktop = useMediaQuery(DESKTOP_QUERY);

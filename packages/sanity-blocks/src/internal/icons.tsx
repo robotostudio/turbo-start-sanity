@@ -1,3 +1,4 @@
+import type { JSX } from "react";
 // lucide-react 1.x dropped 19 brand icons (github, slack, facebook, linkedin,
 // youtube, figma, twitch, ...), so the brand marks live here.
 // sanity-plugin-lucide-icon-picker bundles its own lucide-react ^0.532.0, so
@@ -8,7 +9,7 @@ export interface IconProps {
   className?: string;
 }
 
-export function CopyIcon({ className }: Readonly<IconProps>) {
+export function CopyIcon({ className }: Readonly<IconProps>): JSX.Element {
   return (
     <svg
       aria-hidden="true"
@@ -26,7 +27,7 @@ export function CopyIcon({ className }: Readonly<IconProps>) {
   );
 }
 
-export function XIcon({ className }: Readonly<IconProps>) {
+export function XIcon({ className }: Readonly<IconProps>): JSX.Element {
   return (
     <svg
       aria-hidden="true"
@@ -42,7 +43,7 @@ export function XIcon({ className }: Readonly<IconProps>) {
   );
 }
 
-export function InstagramIcon({ className }: Readonly<IconProps>) {
+export function InstagramIcon({ className }: Readonly<IconProps>): JSX.Element {
   return (
     <svg
       aria-hidden="true"
@@ -58,7 +59,7 @@ export function InstagramIcon({ className }: Readonly<IconProps>) {
   );
 }
 
-export function LinkedInIcon({ className }: Readonly<IconProps>) {
+export function LinkedInIcon({ className }: Readonly<IconProps>): JSX.Element {
   return (
     <svg
       aria-hidden="true"
@@ -74,7 +75,7 @@ export function LinkedInIcon({ className }: Readonly<IconProps>) {
   );
 }
 
-export function RedditIcon({ className }: Readonly<IconProps>) {
+export function RedditIcon({ className }: Readonly<IconProps>): JSX.Element {
   return (
     <svg
       aria-hidden="true"
@@ -94,7 +95,9 @@ export function RedditIcon({ className }: Readonly<IconProps>) {
   );
 }
 
-export function LinkedinBrandIcon({ className }: Readonly<IconProps>) {
+export function LinkedinBrandIcon({
+  className,
+}: Readonly<IconProps>): JSX.Element {
   return (
     <svg
       aria-hidden="true"
@@ -110,7 +113,7 @@ export function LinkedinBrandIcon({ className }: Readonly<IconProps>) {
   );
 }
 
-export function XBrandIcon({ className }: Readonly<IconProps>) {
+export function XBrandIcon({ className }: Readonly<IconProps>): JSX.Element {
   return (
     <svg
       aria-hidden="true"
@@ -126,7 +129,7 @@ export function XBrandIcon({ className }: Readonly<IconProps>) {
   );
 }
 
-export function YoutubeIcon({ className }: Readonly<IconProps>) {
+export function YoutubeIcon({ className }: Readonly<IconProps>): JSX.Element {
   return (
     <svg
       aria-hidden="true"
@@ -142,7 +145,7 @@ export function YoutubeIcon({ className }: Readonly<IconProps>) {
   );
 }
 
-export function FacebookIcon({ className }: Readonly<IconProps>) {
+export function FacebookIcon({ className }: Readonly<IconProps>): JSX.Element {
   return (
     <svg
       aria-hidden="true"
@@ -158,7 +161,9 @@ export function FacebookIcon({ className }: Readonly<IconProps>) {
   );
 }
 
-export function RedditBrandIcon({ className }: Readonly<IconProps>) {
+export function RedditBrandIcon({
+  className,
+}: Readonly<IconProps>): JSX.Element {
   return (
     <svg
       aria-hidden="true"
@@ -174,7 +179,9 @@ export function RedditBrandIcon({ className }: Readonly<IconProps>) {
   );
 }
 
-export function InstagramBrandIcon({ className }: Readonly<IconProps>) {
+export function InstagramBrandIcon({
+  className,
+}: Readonly<IconProps>): JSX.Element {
   return (
     <svg
       aria-hidden="true"
@@ -190,7 +197,7 @@ export function InstagramBrandIcon({ className }: Readonly<IconProps>) {
   );
 }
 
-export function XLogoIcon({ className }: Readonly<IconProps>) {
+export function XLogoIcon({ className }: Readonly<IconProps>): JSX.Element {
   return (
     <svg
       aria-hidden="true"
@@ -204,7 +211,7 @@ export function XLogoIcon({ className }: Readonly<IconProps>) {
   );
 }
 
-export function GithubIcon({ className }: Readonly<IconProps>) {
+export function GithubIcon({ className }: Readonly<IconProps>): JSX.Element {
   return (
     <svg
       aria-hidden="true"
@@ -218,7 +225,7 @@ export function GithubIcon({ className }: Readonly<IconProps>) {
   );
 }
 
-export function SlackIcon({ className }: Readonly<IconProps>) {
+export function SlackIcon({ className }: Readonly<IconProps>): JSX.Element {
   return (
     <svg
       aria-hidden="true"

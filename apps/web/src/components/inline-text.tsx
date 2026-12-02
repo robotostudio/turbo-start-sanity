@@ -23,7 +23,7 @@ const SPAN_TEXT = /\.children\[_key=="[^"]+"\]\.text$/u;
  * its text. Never inside a click target, whose handler the click capture would
  * swallow. Only flag `string` fields: a multi-line `text` field looks the same.
  */
-export function isInlineEditable(element: Element, path: string) {
+export function isInlineEditable(element: Element, path: string): boolean {
   const onlyText =
     element.childNodes.length === 1 && element.firstChild instanceof Text;
 

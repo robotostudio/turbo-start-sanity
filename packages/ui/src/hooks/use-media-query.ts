@@ -40,7 +40,7 @@ function getMediaQueryList(query: string): MediaQueryListLike | null {
 // matches the server output before the client-only matchMedia read kicks in.
 const getServerSnapshot = (): undefined => {};
 
-export function useMediaQuery(query: string) {
+export function useMediaQuery(query: string): boolean | undefined {
   const subscribe = useCallback(
     (onStoreChange: () => void) => {
       const media = getMediaQueryList(query);
