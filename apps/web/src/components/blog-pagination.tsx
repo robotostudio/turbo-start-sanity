@@ -106,7 +106,7 @@ export function BlogPagination({
           aria-label={`Previous page, page ${shownPage - 1}`}
           className={cn(
             navLabelBase,
-            "focus-ring rounded-none text-zinc-400 hover:text-foreground",
+            "focus-ring rounded-none text-muted-foreground hover:text-foreground",
           )}
           href={getPageUrl(shownPage - 1)}
           onNavigate={goToPage(shownPage - 1)}
@@ -120,7 +120,7 @@ export function BlogPagination({
           return (
             <span
               aria-hidden="true"
-              className="font-mono text-base leading-5 font-light text-zinc-400"
+              className="font-mono text-base leading-5 font-light text-muted-foreground"
               key={item}
             >
               &hellip;
@@ -143,7 +143,7 @@ export function BlogPagination({
         return (
           <Link
             aria-label={`Go to page ${item}`}
-            className="focus-ring rounded-none px-0.5 font-mono text-base leading-5 font-light text-zinc-400 transition-colors hover:text-foreground"
+            className="focus-ring rounded-none px-0.5 font-mono text-base leading-5 font-light text-muted-foreground transition-colors hover:text-foreground"
             href={getPageUrl(item)}
             key={item}
             onNavigate={goToPage(item)}
@@ -158,7 +158,7 @@ export function BlogPagination({
           aria-label={`Next page, page ${shownPage + 1}`}
           className={cn(
             navLabelBase,
-            "focus-ring rounded-none text-zinc-400 hover:text-foreground",
+            "focus-ring rounded-none text-muted-foreground hover:text-foreground",
           )}
           href={getPageUrl(shownPage + 1)}
           onNavigate={goToPage(shownPage + 1)}

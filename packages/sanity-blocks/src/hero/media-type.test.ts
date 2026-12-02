@@ -5,12 +5,7 @@ import {
 } from "@workspace/sanity-blocks/hero/media-type";
 import { expect, test } from "vitest";
 
-const READY_MUX = {
-  playbackId: "abc123",
-  status: "ready",
-  policy: "public",
-  aspectRatio: "16:9",
-};
+import { READY_MUX } from "../internal/testing/fixtures";
 
 test("an explicit mediaType wins over what the variant carries", () => {
   expect(mediaTypeOf({ mediaType: "sanity", mux: READY_MUX })).toBe("sanity");

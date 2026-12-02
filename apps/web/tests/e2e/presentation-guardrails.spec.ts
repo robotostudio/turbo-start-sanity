@@ -119,7 +119,7 @@ test("seo: overrides reach the metadata, noindex hides the page from the sitemap
   // the same URL shape, so it would satisfy the assertion without `seoImage`
   // being read at all.
   const fallback = await client.fetch<string | null>(
-    `*[_type == "settings"][0].ogImage.asset._ref`,
+    `*[_type == "settings" && _id == "settings"][0].ogImage.asset._ref`,
     {},
     PUBLISHED,
   );

@@ -10,7 +10,8 @@
     "./types": "./src/sanity.types.ts"
   },
   "scripts": {
-    "check-types": "tsc --noEmit"
+    "check-types": "tsc --noEmit",
+    "test": "vitest run"
   },
   "dependencies": {
     "@sanity/asset-utils": "^2.3.0",
@@ -25,8 +26,10 @@
     "@types/node": "catalog:",
     "@types/react": "catalog:",
     "@workspace/typescript-config": "workspace:*",
+    "groq-js": "^2.0.3",
     "next": "16.4.5",
     "sanity": "catalog:",
-    "typescript": "catalog:"
+    "typescript": "catalog:",
+    "vitest": "catalog:"
   }
 }

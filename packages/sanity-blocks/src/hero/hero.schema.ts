@@ -6,31 +6,40 @@ import {
 import { Star } from "lucide-react";
 import { defineField, defineType } from "sanity";
 
-/** The three delivery paths a hero background can take. */
-export const HERO_MEDIA_TYPES = ["mux", "mux-mp4", "sanity"] as const;
+import {
+  HERO_MEDIA_TYPES,
+  type HeroMediaType,
+  pickMediaType,
+} from "./pick-media-type";
 
-interface HeroVariantValue {
+/** The radio label for each path. A path added to the list needs one here. */
+const MEDIA_TYPE_TITLES: Record<HeroMediaType, string> = {
+  mux: "Mux — one upload, adapts to the connection",
+  "mux-mp4": "Mux as a single file — lighter, does not adapt",
+  sanity: "Sanity — your own encoded files",
+};
+
+type HeroVariantValue = {
   mediaType?: string;
   mux?: { asset?: unknown } | null;
   webm?: unknown;
   hevc?: unknown;
   mobileWebm?: unknown;
-}
+};
 
 /** Whether a variant carries any hand-encoded file, in any of the three slots. */
 const hasFiles = (variant?: HeroVariantValue) =>
   Boolean(variant?.webm || variant?.hevc || variant?.mobileWebm);
 
 /**
- * Absent on everything authored before this field existed, so the renderer
- * infers rather than defaults — see `mediaTypeOf` in `hero-video`. Kept in one
- * place so schema, validation and render agree on what a blank value means.
+ * Absent on everything authored before this field existed, so a blank value is
+ * inferred, not defaulted: the same `pickMediaType` rule `mediaTypeOf` uses to
+ * render. The Studio sees only the Mux asset reference, not whether its
+ * playback id is public, so a blank variant holding a signed or errored Mux
+ * asset shows the Mux field here while the site falls back to the files.
  */
-const selected = (variant?: HeroVariantValue) => {
-  const type = variant?.mediaType;
-
-  return type === "sanity" || type === "mux-mp4" ? type : "mux";
-};
+const selected = (variant?: HeroVariantValue) =>
+  pickMediaType(variant?.mediaType, Boolean(variant?.mux?.asset));
 
 /** Hides a field unless one of the listed paths is the one selected. */
 const showFor =
@@ -63,19 +72,13 @@ const videoVariantFields = () => [
     initialValue: "sanity",
     options: {
       layout: "radio",
-      list: [
-        {
-          title: "Mux — one upload, adapts to the connection",
-          value: "mux",
-        },
-        {
-          title: "Mux as a single file — lighter, does not adapt",
-          value: "mux-mp4",
-        },
-        { title: "Sanity — your own encoded files", value: "sanity" },
-      ],
+      list: HERO_MEDIA_TYPES.map((value) => ({
+        title: MEDIA_TYPE_TITLES[value],
+        value,
+      })),
     },
-    validation: (Rule) => Rule.required(),
+    // Not required: blank is a valid value meaning "infer from the content",
+    // which every hero authored before this field still carries.
   }),
   muxVideoField({
     name: "mux",
@@ -124,21 +127,16 @@ const videoVariantFields = () => [
  */
 const checkVariant = (value: unknown): true | string => {
   const variant = value as HeroVariantValue | undefined;
-
   if (!variant) {
     return true;
   }
-
   const type = selected(variant);
-
   if (type !== "sanity" && !variant.mux?.asset && hasFiles(variant)) {
     return "Set to Mux, but only uploaded files are here. Upload a Mux video, or switch the source to Sanity.";
   }
-
   if (type === "sanity" && !hasFiles(variant) && variant.mux?.asset) {
     return "Set to Sanity, but only a Mux video is here. Upload the files, or switch the source to Mux.";
   }
-
   return true;
 };
 

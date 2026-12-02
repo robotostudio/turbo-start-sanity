@@ -1,14 +1,7 @@
 import { expect, test } from "vitest";
 
+import { para } from "../internal/testing/fixtures";
 import { heroToMarkdown } from "./markdown";
-
-const para = (text: string) => [
-  {
-    _type: "block",
-    style: "normal",
-    children: [{ _type: "span", text }],
-  },
-];
 
 test("heroToMarkdown returns empty string for a fully empty block", () => {
   expect(heroToMarkdown({}, {})).toBe("");

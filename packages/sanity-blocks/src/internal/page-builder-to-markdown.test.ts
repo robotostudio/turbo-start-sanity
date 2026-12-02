@@ -1,9 +1,7 @@
 import { pageBuilderToMarkdown } from "@workspace/sanity-blocks/internal/page-builder-to-markdown";
 import { expect, test } from "vitest";
 
-const para = (text: string) => [
-  { _type: "block", style: "normal", children: [{ _type: "span", text }] },
-];
+import { para } from "./testing/fixtures";
 
 test("returns empty string for missing input", () => {
   // oxlint-disable-next-line unicorn/no-useless-undefined -- the parameter is required: undefined is the missing-value case under test

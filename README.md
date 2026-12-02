@@ -79,7 +79,9 @@ create API tokens or CORS origins, and the web app will not boot without them.
 2. Note the **Project ID** and the **dataset** name (`production` by default).
 3. Under **API > Tokens**, create a token with the **Viewer** role. This is your
    `SANITY_API_READ_TOKEN`, used for drafts, live preview, and Visual Editing.
-4. Create a second token with the **Editor** role for `SANITY_API_WRITE_TOKEN`.
+4. Optional: create a second token with the **Editor** role for
+   `SANITY_API_WRITE_TOKEN`. Only the Presentation e2e suite and the
+   `generate-thumbnails-agentic` skill's placeholder upload need it.
 5. Under **API > CORS origins**, add `http://localhost:3000` with
    **Allow credentials** enabled.
 
@@ -95,15 +97,16 @@ cp apps/studio/.env.example apps/studio/.env
 `apps/web/.env` — validated by `@workspace/env`, so the app refuses to start if
 a required value is missing:
 
-| Variable                         | Required | Notes                                                                                                                                           |
-| -------------------------------- | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
-| `NEXT_PUBLIC_SANITY_PROJECT_ID`  | yes      | From sanity.io/manage                                                                                                                           |
-| `NEXT_PUBLIC_SANITY_DATASET`     | yes      | Usually `production`                                                                                                                            |
-| `NEXT_PUBLIC_SANITY_API_VERSION` | no       | Defaults to today's UTC date if unset                                                                                                           |
-| `NEXT_PUBLIC_SANITY_STUDIO_URL`  | yes      | `http://localhost:3333` locally                                                                                                                 |
-| `SANITY_API_READ_TOKEN`          | yes      | Viewer token — drafts, live preview, Visual Editing                                                                                             |
-| `SANITY_API_WRITE_TOKEN`         | yes      | Editor token. Validation requires it even though no runtime code reads it yet, so it must be set for `bun run dev` and `bun run build` to start |
-| `SANITY_REVALIDATE_SECRET`       | no       | Shared secret for the `/api/revalidate-sync-tags` webhook. The route rejects all requests while unset                                           |
+| Variable | Required | Notes |
+| --- | --- | --- |
+| `NEXT_PUBLIC_SANITY_PROJECT_ID` | yes | From sanity.io/manage |
+| `NEXT_PUBLIC_SANITY_DATASET` | yes | Usually `production` |
+| `NEXT_PUBLIC_SANITY_API_VERSION` | no | Defaults to today's UTC date if unset |
+| `NEXT_PUBLIC_SANITY_STUDIO_URL` | yes | `http://localhost:3333` locally |
+| `NEXT_PUBLIC_SITE_URL` | off Vercel | Public origin for canonicals, OG urls, sitemap and JSON-LD, e.g. `https://example.com`. Unset off Vercel, they all point at localhost |
+| `SANITY_API_READ_TOKEN` | yes | Viewer token — drafts, live preview, Visual Editing |
+| `SANITY_API_WRITE_TOKEN` | no | Editor token. Read only by the Presentation e2e suite and the `generate-thumbnails-agentic` skill's placeholder upload, never by the site |
+| `SANITY_REVALIDATE_SECRET` | no | Shared secret for the `/api/revalidate-sync-tags` webhook. The route rejects all requests while unset |
 
 `apps/studio/.env` — read via plain `process.env`, no schema validation:
 
@@ -175,7 +178,7 @@ bun run format:check  # Check formatting without writing
 bun run check-types   # TypeScript checks across the workspace
 bun run type          # Run Sanity type generation tasks
 
-bun run test          # Vitest unit tests (sanity-blocks, web, studio)
+bun run test          # Vitest unit tests (sanity-blocks, sanity, env, web, studio)
 bun run test:e2e      # Playwright smoke tests against a running or deployed site
 bun run --filter web test:e2e:presentation # Studio → website loop, see Tests
 ```
@@ -485,8 +488,8 @@ editing requests.
 
 **`bun run dev` exits immediately with an env validation error.** `apps/web` reads
 `@workspace/env` from `next.config.ts`, so every required variable in the table
-above must be present before the dev server starts — including
-`SANITY_API_WRITE_TOKEN`.
+above must be present before the dev server starts. `SANITY_API_WRITE_TOKEN` is
+not one of them.
 
 **The web app starts but every page 404s or the site looks empty.** The dataset
 has no content yet. Run the seed import in step 4, or publish a `homePage`

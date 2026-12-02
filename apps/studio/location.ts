@@ -1,9 +1,17 @@
 import { defineLocations } from "sanity/presentation";
 
-/** The fields a page or post selects to list its preview location. */
-interface LocationDocument {
-  title?: string;
-  slug?: string;
+interface SlugDoc {
+  title?: string | null;
+  slug?: string | null;
+}
+
+// Slugs are stored as full paths ("/about", "/blog/post"), so a slug is the
+// href. A document with no slug yet has no page, so it gets no location.
+function ownLocation(doc: SlugDoc | null) {
+  if (!doc?.slug) {
+    return [];
+  }
+  return [{ title: doc.title || "Untitled", href: doc.slug }];
 }
 
 export const locations = {
@@ -12,31 +20,24 @@ export const locations = {
       title: "title",
       slug: "slug.current",
     },
-    resolve: (doc: LocationDocument | null) => ({
-      locations: [
-        {
-          title: doc?.title || "Untitled",
-          href: `${doc?.slug}`,
-        },
-        {
-          title: "Blog",
-          href: "/blog",
-        },
-      ],
+    resolve: (doc) => ({
+      locations: [...ownLocation(doc), { title: "Blog", href: "/blog" }],
     }),
   }),
-  home: defineLocations({
+  blogIndex: defineLocations({
     select: {
       title: "title",
-      slug: "slug.current",
     },
-    resolve: () => ({
-      locations: [
-        {
-          title: "Home",
-          href: "/",
-        },
-      ],
+    resolve: (doc) => ({
+      locations: [{ title: doc?.title || "Blog", href: "/blog" }],
+    }),
+  }),
+  homePage: defineLocations({
+    select: {
+      title: "title",
+    },
+    resolve: (doc) => ({
+      locations: [{ title: doc?.title || "Home", href: "/" }],
     }),
   }),
   page: defineLocations({
@@ -44,13 +45,8 @@ export const locations = {
       title: "title",
       slug: "slug.current",
     },
-    resolve: (doc: LocationDocument | null) => ({
-      locations: [
-        {
-          title: doc?.title || "Untitled",
-          href: `${doc?.slug}`,
-        },
-      ],
+    resolve: (doc) => ({
+      locations: ownLocation(doc),
     }),
   }),
 };

@@ -2,6 +2,8 @@ import { HeroBlock } from "@workspace/sanity-blocks/hero/index";
 import { renderToStaticMarkup } from "react-dom/server";
 import { expect, test } from "vitest";
 
+import { READY_MUX } from "../internal/testing/fixtures";
+
 // The flag arms plain-string typing, honoured only where the element's one
 // child is that text. Portable Text is armed by span path, so the intro stays
 // unflagged: a whole paragraph is not one string.
@@ -74,13 +76,6 @@ test("leading HeroBlock puts the visual editing attribute on both boxes", () => 
   // up, so matching a bare `sticky` misses it.
   expect(html).toMatch(/<div[^>]*data-sanity="drag-me"[^>]*id="hero"/u);
 });
-
-const READY_MUX = {
-  playbackId: "abc123",
-  status: "ready",
-  policy: "public",
-  aspectRatio: "16:9",
-};
 
 test("heroBlock falls back to the Mux still when no picture is set", () => {
   const html = renderToStaticMarkup(

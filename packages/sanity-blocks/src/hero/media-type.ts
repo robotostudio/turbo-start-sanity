@@ -1,17 +1,9 @@
 import { stegaClean } from "next-sanity";
 
-import { muxPlaybackId } from "../internal/mux";
-import type { MuxVideoData } from "../internal/mux";
+import { type MuxVideoData, muxPlaybackId } from "../internal/mux";
+import { type HeroMediaType, pickMediaType } from "./pick-media-type";
 
-/**
- * The three delivery paths a hero background can take.
- *
- * `mux` is the adaptive HLS ladder, which needs hls.js to drive it. `mux-mp4`
- * is the same asset served as one progressive file, which needs no player at
- * all but only exists where static renditions were enabled. `sanity` is the
- * hand-encoded set on the asset CDN.
- */
-export type HeroMediaType = "mux" | "mux-mp4" | "sanity";
+export type { HeroMediaType } from "./pick-media-type";
 
 /**
  * The shape `mediaTypeOf` reads. Structural on purpose: the rendered hero's
@@ -35,22 +27,13 @@ export interface HeroMediaSelection {
  * in the Mux player graph — the Markdown route needs this answer too, and must
  * not pay for hls.js to get it.
  */
-const PATHS: ReadonlySet<string> = new Set<HeroMediaType>([
-  "mux",
-  "mux-mp4",
-  "sanity",
-]);
-
 export function mediaTypeOf(
-  variant?: HeroMediaSelection | null,
+  variant?: HeroMediaSelection | null
 ): HeroMediaType {
-  const explicit = stegaClean(variant?.mediaType) as HeroMediaType;
-
-  if (PATHS.has(explicit)) {
-    return explicit;
-  }
-
-  return muxPlaybackId(variant?.mux) ? "mux" : "sanity";
+  return pickMediaType(
+    stegaClean(variant?.mediaType),
+    Boolean(muxPlaybackId(variant?.mux))
+  );
 }
 
 /** Whether this path plays a Mux asset, however it is delivered. */

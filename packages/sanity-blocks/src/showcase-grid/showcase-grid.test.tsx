@@ -15,27 +15,51 @@ function item(
   };
 }
 
-test("showcaseGrid promotes the first item when nothing is flagged featured", () => {
+/** Each screenshot in page order, as a full-width banner or a grid card
+ * (cards are `<article>`s). */
+function layout(html: string) {
+  const order: string[] = [];
+  let inCard = false;
+  for (const [token, name] of html.matchAll(
+    /<article|alt="(.+?) website screenshot"/g
+  )) {
+    if (token === "<article") {
+      inCard = true;
+    } else {
+      order.push(`${inCard ? "card" : "banner"} ${name}`);
+      inCard = false;
+    }
+  }
+  return order;
+}
+
+test("showcaseGrid promotes the first item to the banner when nothing is flagged featured", () => {
   const html = renderToStaticMarkup(
     <ShowcaseGrid items={[item("a"), item("b"), item("c")]} title="Showcase" />,
   );
 
-  expect(html).toContain("Site a");
-  expect(html).toContain("Site b");
-  expect(html).toContain("Site c");
+  expect(layout(html)).toEqual(["banner Site a", "card Site b", "card Site c"]);
 });
 
-test("showcaseGrid honours an explicit featured flag", () => {
+test("showcaseGrid leads with the flagged item and moves later flagged items below the cards", () => {
   const html = renderToStaticMarkup(
     <ShowcaseGrid
-      items={[item("a"), item("b", { featured: true }), item("c")]}
+      items={[
+        item("a"),
+        item("b", { featured: true }),
+        item("c"),
+        item("d", { featured: true }),
+      ]}
       title="Showcase"
     />,
   );
 
-  expect(html).toContain("Site a");
-  expect(html).toContain("Site b");
-  expect(html).toContain("Site c");
+  expect(layout(html)).toEqual([
+    "banner Site b",
+    "card Site a",
+    "card Site c",
+    "banner Site d",
+  ]);
 });
 
 test("showcaseGrid links a card out when it has a url", () => {

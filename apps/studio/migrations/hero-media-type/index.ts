@@ -43,8 +43,10 @@ async function playableAssetIds(refs: string[], context: MigrationContext) {
   return new Set(assets.filter(isPlayable).map((asset) => asset._id));
 }
 
-// `mediaType` became required in #439 with no backfill, so heroes authored
-// before it cannot be published. Set what `mediaTypeOf` already infers.
+// Optional. A blank `mediaType` is inferred by both the Studio and the site,
+// so heroes authored before the toggle publish and render without this. Run it
+// to pin the inferred value, and to catch the case the Studio cannot see: a
+// signed or errored Mux asset, where the site falls back to the uploaded files.
 export default defineMigration({
   title: "Backfill hero mediaType",
   documentTypes: ["page", "homePage", "blogIndex"],
