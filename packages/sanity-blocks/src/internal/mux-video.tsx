@@ -72,7 +72,7 @@ export function MuxVideo({
       style={{ aspectRatio: muxAspectRatio(video) }}
     >
       {poster && (
-        // biome-ignore lint/performance/noImgElement: Mux serves this already sized and encoded from its own CDN; next/image would add a proxy hop for nothing.
+        // oxlint-disable-next-line nextjs/no-img-element -- Mux serves this already sized and encoded from its own CDN; next/image would add a proxy hop for nothing.
         <img
           alt=""
           className="absolute inset-0 size-full object-cover"

@@ -35,7 +35,7 @@ export interface SocialGridProps {
 
 type IconProps = Readonly<{ className?: string }>;
 
-const PLATFORM_ICONS: Record<string, ComponentType<IconProps>> = {
+const PLATFORM_ICONS = {
   reddit: RedditBrandIcon,
   x: XLogoIcon,
   youtube: YoutubeIcon,
@@ -44,7 +44,12 @@ const PLATFORM_ICONS: Record<string, ComponentType<IconProps>> = {
   facebook: FacebookIcon,
   instagram: InstagramBrandIcon,
   slack: SlackIcon,
-};
+} satisfies Record<string, ComponentType<IconProps>>;
+
+/** Own keys only, so a value like "toString" never reaches the prototype. */
+function isPlatform(key: string): key is keyof typeof PLATFORM_ICONS {
+  return Object.hasOwn(PLATFORM_ICONS, key);
+}
 
 function SocialCard({ social }: Readonly<{ social: SocialGridItem }>) {
   const { platform, label, logo, openInNewTab } = social;
@@ -53,7 +58,7 @@ function SocialCard({ social }: Readonly<{ social: SocialGridItem }>) {
   // Presentation the raw value carries invisible characters and the lookup
   // misses — no icons in preview, icons in production.
   const key = stegaClean(platform);
-  const Icon = key ? PLATFORM_ICONS[key] : undefined;
+  const Icon = key && isPlatform(key) ? PLATFORM_ICONS[key] : undefined;
   const displayLabel = label || platform || "";
 
   const iconMedia = Icon ? (
@@ -113,8 +118,8 @@ function SocialCard({ social }: Readonly<{ social: SocialGridItem }>) {
       <Link
         className="focus-ring-inset block focus-visible:[outline-style:solid]!"
         href={href}
-        rel={openInNewTab ? "noopener noreferrer" : undefined}
-        target={openInNewTab ? "_blank" : undefined}
+        rel={openInNewTab === true ? "noopener noreferrer" : undefined}
+        target={openInNewTab === true ? "_blank" : undefined}
       >
         {card}
       </Link>

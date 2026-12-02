@@ -53,7 +53,12 @@ export function LogoCloud({
   }
 
   const repeats = Math.max(1, Math.ceil(20 / logos.length));
-  const loopLogos = Array.from({ length: repeats }, () => logos).flat();
+
+  // Each logo repeats once per cycle, so its key carries the cycle too.
+  const loopLogos = Array.from({ length: repeats }, (_, cycle) =>
+    logos.map((logo) => ({ key: `dup-${cycle}-${logo._key}`, logo })),
+  ).flat();
+
   const fillerCycles = Math.max(0, repeats - 1);
 
   const setPlaybackRate = (rate: number) => {
@@ -63,6 +68,7 @@ export function LogoCloud({
   };
 
   return (
+    // oxlint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- hover only slows the marquee; keyboard focus pauses it through `focus-within`.
     <section
       aria-label="Logo cloud"
       className="overflow-hidden bg-accent-green py-6"
@@ -93,8 +99,8 @@ export function LogoCloud({
           </div>
         ))}
         <div aria-hidden="true" className={CYCLE_CLASS} inert>
-          {loopLogos.map((logo, index) => (
-            <Logo key={`dup-${logo._key}-${index}`} logo={logo} />
+          {loopLogos.map(({ key, logo }) => (
+            <Logo key={key} logo={logo} />
           ))}
         </div>
       </div>

@@ -51,6 +51,7 @@ function SubscribeNewsletterButton() {
       ) : (
         "Subscribe"
       )}
+      {/* oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- a span with role=status is the live region screen readers announce reliably; `<output>` inside a button is not. */}
       <span aria-live="polite" className="sr-only" role="status">
         {pending ? "Subscribing…" : ""}
       </span>

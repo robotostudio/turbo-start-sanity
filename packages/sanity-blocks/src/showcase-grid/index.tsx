@@ -43,7 +43,7 @@ interface CardView {
 function hasValidAssetId(
   image: SanityImageData | null | undefined,
 ): image is SanityImageData {
-  return resolveAssetId(image) !== null;
+  return Boolean(resolveAssetId(image));
 }
 
 function cmsToView(item: ShowcaseGridItem): CardView {
@@ -380,7 +380,7 @@ export function ShowcaseGrid({
   const allViews = cmsItems.map(cmsToView);
 
   const explicitFeaturedKeys = new Set(
-    cmsItems.filter((item) => item.featured).map((item) => item._key),
+    cmsItems.filter((item) => item.featured === true).map((item) => item._key),
   );
 
   const featuredItems =
