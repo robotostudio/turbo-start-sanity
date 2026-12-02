@@ -88,13 +88,12 @@ test("faqAccordion defaults to the first category", () => {
 
   // Every category is also rendered into the inert measurement layer (it
   // reserves the tallest category's height), so assert the visible list only.
-  const visible = html.split('inert=""')[0];
+  const [visible] = html.split('inert=""');
 
   expect(visible).toMatch(/First question/u);
   expect(visible).not.toMatch(/Second question/u);
   // The first category tab is marked active, the second inactive.
-  expect(html).toMatch(/aria-pressed="true"/u);
-  expect(html).toMatch(/aria-pressed="false"/u);
+  expect(html).toMatch(/aria-pressed="true".*aria-pressed="false"/su);
 });
 
 test("faqAccordion renders with no categories", () => {

@@ -1,5 +1,4 @@
 import { pageBuilderToMarkdown } from "@workspace/sanity-blocks/internal/page-builder-to-markdown";
-import type { MarkdownBlock } from "@workspace/sanity-blocks/internal/page-builder-to-markdown";
 import { expect, test } from "vitest";
 
 const para = (text: string) => [
@@ -7,6 +6,7 @@ const para = (text: string) => [
 ];
 
 test("returns empty string for missing input", () => {
+  // oxlint-disable-next-line unicorn/no-useless-undefined -- the parameter is required: undefined is the missing-value case under test
   expect(pageBuilderToMarkdown(undefined)).toBe("");
   expect(pageBuilderToMarkdown(null)).toBe("");
   expect(pageBuilderToMarkdown([])).toBe("");
@@ -33,12 +33,16 @@ test("serializes an FAQ block as semantic markdown, not a component tag", () => 
     },
   ]);
 
-  expect(md).toContain("**FAQ**");
-  expect(md).toContain("## Questions");
-  expect(md).toContain("Helpful answers");
-  expect(md).toContain("### What is this?");
-  expect(md).toContain("An answer.");
-  expect(md).toContain("[See all](/faq)");
+  const missing = [
+    "**FAQ**",
+    "## Questions",
+    "Helpful answers",
+    "### What is this?",
+    "An answer.",
+    "[See all](/faq)",
+  ].filter((part) => !md.includes(part));
+
+  expect(missing).toStrictEqual([]);
   // The acceptance criterion: no raw <FAQComponent/> style tags.
   expect(md).not.toMatch(/<[A-Za-z]/u);
 });

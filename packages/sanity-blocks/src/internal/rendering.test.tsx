@@ -11,8 +11,7 @@ import { DynamicIcon } from "lucide-react/dynamic";
 import { renderToStaticMarkup } from "react-dom/server";
 import { expect, test } from "vitest";
 
-test("getHref handles empty, internal, and external URLs", () => {
-  expect(getHref()).toBeUndefined();
+test("getHref turns an internal slug into one root-relative path", () => {
   expect(
     getHref({
       type: "internal",
@@ -43,6 +42,10 @@ test("getHref handles empty, internal, and external URLs", () => {
       },
     }),
   ).toBe("/shared-blocks");
+});
+
+test("getHref returns an external URL, and undefined with no target", () => {
+  expect(getHref()).toBeUndefined();
   expect(
     getHref({
       type: "internal",
@@ -164,11 +167,15 @@ test("renderButtons handles empty, linked, and fallback button states", () => {
     ]),
   );
 
-  expect(html).toContain('href="/features"');
-  expect(html).toContain('target="_blank"');
-  expect(html).toContain('rel="noopener noreferrer"');
-  expect(html).toContain('href="https://example.com/docs"');
-  expect(html).toContain(">https://example.com/docs<");
+  const missing = [
+    'href="/features"',
+    'target="_blank"',
+    'rel="noopener noreferrer"',
+    'href="https://example.com/docs"',
+    ">https://example.com/docs<",
+  ].filter((part) => !html.includes(part));
+
+  expect(missing).toStrictEqual([]);
   expect(html).not.toContain("<span></span>");
 });
 
@@ -186,13 +193,17 @@ test("renderOptionalHeading and IconBadge cover fallback output", () => {
     </>,
   );
 
-  expect(html).toContain("<h2>Section title</h2>");
-  expect(html).toContain("<h3>Question title</h3>");
-  expect(html).toContain("<p>Eyebrow copy</p>");
-  expect(html).toContain('data-icon="triangle-alert"');
-  expect(html).toContain('data-size="16"');
-  expect(html).toContain('data-size="24"');
-  expect(html).toContain("<span>boxes</span>");
+  const missing = [
+    "<h2>Section title</h2>",
+    "<h3>Question title</h3>",
+    "<p>Eyebrow copy</p>",
+    'data-icon="triangle-alert"',
+    'data-size="16"',
+    'data-size="24"',
+    "<span>boxes</span>",
+  ].filter((part) => !html.includes(part));
+
+  expect(missing).toStrictEqual([]);
 });
 
 test("icon mocks forward extra props", () => {
@@ -213,10 +224,14 @@ test("icon mocks forward extra props", () => {
     </>,
   );
 
-  expect(html).toContain('aria-hidden="true"');
-  expect(html).toContain('class="icon-stub"');
-  expect(html).toContain('data-track="one"');
-  expect(html).toContain('aria-label="dynamic icon"');
-  expect(html).toContain('class="dynamic-icon"');
-  expect(html).toContain('data-track="two"');
+  const missing = [
+    'aria-hidden="true"',
+    'class="icon-stub"',
+    'data-track="one"',
+    'aria-label="dynamic icon"',
+    'class="dynamic-icon"',
+    'data-track="two"',
+  ].filter((part) => !html.includes(part));
+
+  expect(missing).toStrictEqual([]);
 });

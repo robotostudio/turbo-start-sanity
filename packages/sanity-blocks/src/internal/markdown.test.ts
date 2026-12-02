@@ -36,7 +36,7 @@ test("joinSections skips whitespace-only entries between real sections", () => {
 
 test("eyebrowToMarkdown returns empty for null/undefined/empty/whitespace", () => {
   expect(eyebrowToMarkdown(null)).toBe("");
-  expect(eyebrowToMarkdown(undefined)).toBe("");
+  expect(eyebrowToMarkdown()).toBe("");
   expect(eyebrowToMarkdown("")).toBe("");
   expect(eyebrowToMarkdown("   ")).toBe("");
 });
@@ -109,7 +109,7 @@ test("headingToMarkdown escapes angle brackets (prevents HTML injection)", () =>
 
 test("buttonsToMarkdown returns empty for null and undefined", () => {
   expect(buttonsToMarkdown(null)).toBe("");
-  expect(buttonsToMarkdown(undefined)).toBe("");
+  expect(buttonsToMarkdown()).toBe("");
 });
 
 test("buttonsToMarkdown returns empty for an empty array", () => {
@@ -239,7 +239,13 @@ test("imageToMarkdown falls back to text when resolver returns null", () => {
 test("imageToMarkdown falls back to text when resolver returns undefined", () => {
   const img: MarkdownImage = { id: "abc123", alt: "Fallback" };
 
-  expect(imageToMarkdown(img, { resolveImageUrl: () => {} })).toBe("Fallback");
+  expect(
+    imageToMarkdown(img, {
+      resolveImageUrl: () => {
+        // A resolver that returns nothing.
+      },
+    }),
+  ).toBe("Fallback");
 });
 
 test("imageToMarkdown wraps image URLs with spaces in angle brackets", () => {
@@ -307,6 +313,7 @@ test("mdLink returns escaped plain text for null href", () => {
 });
 
 test("mdLink returns escaped plain text for undefined href", () => {
+  // oxlint-disable-next-line unicorn/no-useless-undefined -- the parameter is required: undefined is the missing-value case under test
   expect(mdLink("Label", undefined)).toBe("Label");
 });
 

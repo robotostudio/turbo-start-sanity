@@ -5,6 +5,7 @@ import {
 import { expect, test } from "vitest";
 
 test("returns empty string for missing or empty input", () => {
+  // oxlint-disable-next-line unicorn/no-useless-undefined -- the parameter is required: undefined is the missing-value case under test
   expect(portableTextToMarkdown(undefined)).toBe("");
   expect(portableTextToMarkdown(null)).toBe("");
   expect(portableTextToMarkdown([])).toBe("");
@@ -55,15 +56,19 @@ test("applies decorators and custom links", () => {
   expect(md).toBe("**Bold **`and code` and [a link](/features)");
 });
 
-test("absolutizeUrl rewrites only root-relative internal paths", () => {
-  const base = "https://example.com";
-
-  // root-relative → absolute
-  expect(absolutizeUrl("/about", base)).toBe("https://example.com/about");
+test("absolutizeUrl rewrites a root-relative path against the base", () => {
+  expect(absolutizeUrl("/about", "https://example.com")).toBe(
+    "https://example.com/about",
+  );
   // trailing slash on base is normalized
   expect(absolutizeUrl("/about", "https://example.com/")).toBe(
     "https://example.com/about",
   );
+});
+
+test("absolutizeUrl leaves every other href, and a path with no base, as is", () => {
+  const base = "https://example.com";
+
   // already absolute / protocol-relative / scheme / anchor are untouched
   expect(absolutizeUrl("https://other.com/x", base)).toBe(
     "https://other.com/x",
@@ -74,6 +79,7 @@ test("absolutizeUrl rewrites only root-relative internal paths", () => {
   expect(absolutizeUrl("mailto:a@b.com", base)).toBe("mailto:a@b.com");
   expect(absolutizeUrl("#section", base)).toBe("#section");
   // no baseUrl → left relative
+  // oxlint-disable-next-line unicorn/no-useless-undefined -- the parameter is required: undefined is the missing-value case under test
   expect(absolutizeUrl("/about", undefined)).toBe("/about");
 });
 
@@ -99,6 +105,7 @@ test("custom links with an unsafe scheme drop to an empty target", () => {
       _type: "block",
       style: "normal",
       markDefs: [
+        // oxlint-disable-next-line eslint/no-script-url -- test input: the serializer must drop a javascript: URL
         { _key: "l", _type: "customLink", href: "javascript:alert(1)" },
       ],
       children: [{ _type: "span", text: "click me", marks: ["l"] }],

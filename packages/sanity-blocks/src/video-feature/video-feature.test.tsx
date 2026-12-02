@@ -112,7 +112,7 @@ test("videoFeature strips stega from the title it passes on", () => {
     video: { asset: READY },
   });
 
-  const label = /aria-label="([^"]*)"/u.exec(html)?.[1] || "";
+  const label = /aria-label="([^"]*)"/u.exec(html)?.[1];
 
   expect(label).toBe("Play video: The tour");
   expect(html).toContain(zeroWidth);

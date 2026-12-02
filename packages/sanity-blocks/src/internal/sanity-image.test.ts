@@ -19,9 +19,13 @@ test("resolveAssetId normalizes a stray drafts. prefix to canonical form", () =>
   );
 });
 
-test("resolveAssetId returns null for missing or undefined ids", () => {
+test("resolveAssetId returns null for a missing image", () => {
   expect(resolveAssetId(null)).toBeNull();
+  // oxlint-disable-next-line unicorn/no-useless-undefined -- the parameter is required: undefined is the missing-value case under test
   expect(resolveAssetId(undefined)).toBeNull();
+});
+
+test("resolveAssetId returns null for missing or undefined ids", () => {
   expect(resolveAssetId({})).toBeNull();
   expect(resolveAssetId({ id: undefined })).toBeNull();
   expect(resolveAssetId({ id: null })).toBeNull();
@@ -71,7 +75,7 @@ test("no-JS fallback carries the authored crop/hotspot framing in its src", () =
   // asset reframes with JS off. The crop becomes a Sanity `rect` transform.
   expect(html).toContain("<noscript>");
 
-  const src = /<noscript>.*?src="([^"]+)"/su.exec(html)?.[1] || "";
+  const src = /<noscript>.*?src="([^"]+)"/su.exec(html)?.[1];
 
   expect(src).toContain("rect=");
 });

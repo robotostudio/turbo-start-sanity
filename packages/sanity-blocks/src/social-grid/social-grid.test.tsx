@@ -26,14 +26,18 @@ test("socialGrid renders the header and social cards", () => {
     />,
   );
 
-  expect(html).toMatch(/Socials/u);
-  expect(html).toMatch(/Join our community/u);
-  expect(html).toMatch(/Join our community today and stay updated\./u);
-  expect(html).toMatch(/Reddit/u);
-  expect(html).toMatch(/GitHub/u);
-  expect(html).toMatch(/href="https:\/\/reddit\.com\/r\/example"/u);
-  expect(html).toContain('target="_blank"');
-  expect(html).toContain("bg-accent-green");
+  const missing = [
+    "Socials",
+    "Join our community",
+    "Join our community today and stay updated.",
+    "Reddit",
+    "GitHub",
+    'href="https://reddit.com/r/example"',
+    'target="_blank"',
+    "bg-accent-green",
+  ].filter((part) => !html.includes(part));
+
+  expect(missing).toStrictEqual([]);
 });
 
 test("socialGrid renders a card without a link", () => {

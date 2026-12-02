@@ -23,7 +23,7 @@ test("an absent mediaType is inferred from what is actually there", () => {
   expect(mediaTypeOf({ mux: READY_MUX })).toBe("mux");
   expect(mediaTypeOf({})).toBe("sanity");
   expect(mediaTypeOf(null)).toBe("sanity");
-  expect(mediaTypeOf(undefined)).toBe("sanity");
+  expect(mediaTypeOf()).toBe("sanity");
 });
 
 // A signed or errored asset yields no playback id, so there is nothing for the
@@ -58,10 +58,13 @@ test("mux-mp4 is never inferred, only chosen", () => {
   expect(mediaTypeOf({})).toBe("sanity");
 });
 
-test("the rung follows the width, and a thin link overrides it", () => {
+test("the rung follows the width", () => {
   expect(rungFor(1440)).toBe("1080p");
   expect(rungFor(1280)).toBe("1080p");
   expect(rungFor(390)).toBe("720p");
+});
+
+test("a thin link overrides the width", () => {
   // Save-Data and 2g both mean "not the big one", whatever the screen says.
   expect(rungFor(1440, { saveData: true })).toBe("480p");
   expect(rungFor(1440, { effectiveType: "slow-2g" })).toBe("480p");
