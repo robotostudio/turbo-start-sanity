@@ -15,13 +15,10 @@ import { notFound } from "next/navigation";
 import type { JSX } from "react";
 import { Suspense } from "react";
 
-import {
-  ancestorCrumbs,
-  Breadcrumbs,
-  BreadcrumbsJsonLd,
-} from "@/components/breadcrumbs";
+import { Breadcrumbs, BreadcrumbsJsonLd } from "@/components/breadcrumbs";
 import { PageBuilderJsonLd } from "@/components/page-builder-json-ld";
 import { PageBuilder } from "@/components/pagebuilder";
+import { ancestorCrumbs } from "@/lib/breadcrumbs";
 import { seoFromDocument } from "@/lib/seo";
 import { PLACEHOLDER_SLUG } from "@/utils";
 
@@ -166,7 +163,7 @@ function SlugPageContent({
   pageData,
   slug,
 }: Readonly<{ pageData: SlugPageData; slug: string[] }>) {
-  const { title, pageBuilder, _id, _type } = pageData ?? {};
+  const { title, pageBuilder, _id, _type } = pageData;
 
   if (!Array.isArray(pageBuilder) || pageBuilder.length === 0) {
     return (

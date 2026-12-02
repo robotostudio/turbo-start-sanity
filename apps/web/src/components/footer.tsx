@@ -49,7 +49,7 @@ export async function CachedFooter({
     getGlobalSettings({ perspective, stega }),
   ]);
 
-  if (!(response?.data && settingsData)) {
+  if (!(response.data && settingsData)) {
     return null;
   }
 
@@ -207,6 +207,8 @@ function FooterMark() {
             d={frame}
             fill="url(#footer-mark-dots)"
             key={frame.slice(0, 16)}
+            // SAFETY: React's CSSProperties has no custom properties; `--frame-index` is a plain number the `.mark-frame` CSS reads.
+            // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- React's CSSProperties has no custom properties; `--frame-index` is a plain number the `.mark-frame` CSS reads
             style={{ "--frame-index": index } as CSSProperties}
           />
         ))}
@@ -220,6 +222,7 @@ function Footer({ data, settingsData }: Readonly<FooterProps>) {
   const { siteTitle, socialLinks, logos } = settingsData;
   const logo = logos?.logo;
   const footerLogo = logos?.footerLogo;
+  // oxlint-disable-next-line react/purity -- a server component rendered once per `"use cache"` entry in CachedFooter; it never re-renders on the client
   const year = new Date().getFullYear();
 
   return (
@@ -252,28 +255,28 @@ function Footer({ data, settingsData }: Readonly<FooterProps>) {
               {socialLinks && <SocialLinks data={socialLinks} />}
             </div>
           </div>
-          {Array.isArray(columns) && columns?.length > 0 && (
+          {Array.isArray(columns) && columns.length > 0 && (
             <div className="grid w-full grid-cols-2 gap-x-8 gap-y-10 sm:grid-cols-4 sm:gap-14 lg:w-auto">
-              {columns.map((column, index) => (
-                <div key={`column-${column?._key}-${index}`}>
+              {columns.map((column) => (
+                <div key={column._key}>
                   <h3 className="mb-2 font-mono text-sm font-light tracking-[0.28px] text-accent-green-foreground/60 uppercase">
-                    {column?.title}
+                    {column.title}
                   </h3>
-                  {column?.links && column?.links?.length > 0 && (
+                  {column.links && column.links.length > 0 && (
                     <ul className="space-y-1 text-sm leading-6 text-accent-green-foreground">
-                      {column?.links?.map((link, columnIndex) => (
-                        <li
-                          key={`${link?._key}-${columnIndex}-column-${column?._key}`}
-                        >
+                      {column.links.map((link) => (
+                        <li key={link._key}>
                           <Link
                             className="link-underline focus-ring rounded-sm outline-accent-green-foreground! after:-bottom-0.5! after:transition-none!"
                             href={link.href || "#"}
                             rel={
-                              link.openInNewTab
+                              link.openInNewTab === true
                                 ? "noopener noreferrer"
                                 : undefined
                             }
-                            target={link.openInNewTab ? "_blank" : undefined}
+                            target={
+                              link.openInNewTab === true ? "_blank" : undefined
+                            }
                           >
                             {link.name}
                           </Link>

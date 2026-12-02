@@ -5,34 +5,8 @@ import { Fragment } from "react";
 
 import { CopyMarkdownButton } from "@/components/copy-markdown-button";
 import { JsonLdScript } from "@/components/json-ld";
+import type { Crumb } from "@/lib/breadcrumbs";
 import { getBaseUrl } from "@/utils";
-
-export interface Crumb {
-  readonly label?: string | null;
-  readonly href?: string;
-}
-
-/** Turns a slug segment into a human label: `pd-blowers` -> `Pd Blowers`. */
-export function humanizeSegment(segment: string): string {
-  return segment
-    .split("-")
-    .filter(Boolean)
-    .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
-    .join(" ");
-}
-
-/** Ancestor crumbs for a nested slug, excluding the page itself. */
-export function ancestorCrumbs(segments: readonly string[]): Crumb[] {
-  const crumbs: Crumb[] = [{ label: "Home", href: "/" }];
-  let path = "";
-
-  for (const segment of segments.slice(0, -1)) {
-    path += `/${segment}`;
-    crumbs.push({ label: humanizeSegment(segment), href: path });
-  }
-
-  return crumbs;
-}
 
 /**
  * `BreadcrumbList` for the trail. Rendered separately from the visible bar
@@ -42,7 +16,9 @@ export function ancestorCrumbs(segments: readonly string[]): Crumb[] {
 export function BreadcrumbsJsonLd({
   crumbs,
 }: Readonly<{ crumbs: readonly Crumb[] }>): JSX.Element | null {
-  const trail = crumbs.filter((crumb) => Boolean(crumb.label));
+  const trail = crumbs.filter((crumb): crumb is Crumb & { label: string } =>
+    Boolean(crumb.label),
+  );
 
   if (trail.length < 2) {
     return null;
@@ -59,7 +35,8 @@ export function BreadcrumbsJsonLd({
           "@type": "ListItem",
           position: index + 1,
           name: crumb.label,
-          ...(crumb.href ? { item: `${baseUrl}${crumb.href}` } : {}),
+          // Undefined drops out of the JSON.
+          item: crumb.href ? `${baseUrl}${crumb.href}` : undefined,
         })),
       }}
       id="breadcrumb-json-ld"
