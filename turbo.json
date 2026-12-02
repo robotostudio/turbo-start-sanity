@@ -54,6 +54,9 @@
     "test": {
       "dependsOn": ["transit"]
     },
+    "test:coverage": {
+      "dependsOn": ["transit"]
+    },
     "dev": {
       "cache": false,
       "persistent": true

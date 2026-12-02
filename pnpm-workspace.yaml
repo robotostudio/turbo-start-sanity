@@ -9,6 +9,7 @@ catalog:
   "@types/node": ^24.19.2
   "@types/react": ^19.3.0
   "@types/react-dom": ^19.3.0
+  "@vitest/coverage-v8": ^4.1.12
   # v1 dropped 19 brand icons (github, slack, facebook, linkedin, youtube,
   # figma, twitch, ...). sanity-plugin-lucide-icon-picker bundles its own
   # lucide-react ^0.532.0, so the Studio picker still offers them and
