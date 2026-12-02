@@ -185,7 +185,7 @@ function ArrowGlyph() {
 
 function Thinking() {
   return (
-    <span className="inline-flex items-center gap-2 text-zinc-500 dark:text-zinc-400">
+    <span className="inline-flex items-center gap-2">
       <ArrowGlyph />
       <span className="animate-pulse motion-reduce:animate-none">
         Thinking...
