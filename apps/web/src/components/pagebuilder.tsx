@@ -12,15 +12,21 @@ import { SubscribeNewsletter } from "@workspace/sanity-blocks/subscribe-newslett
 import { VideoFeature } from "@workspace/sanity-blocks/video-feature/index";
 import { cn } from "@workspace/tailwind-config/utils";
 import { createDataAttribute } from "next-sanity";
-import type { ReactNode } from "react";
 
+import { BlockGrid } from "@/components/block-grid";
 import { OptimisticBlockOrder } from "@/components/optimistic-block-order";
+import { blockKeys } from "@/lib/block-order";
 import type { PageBuilderBlock, PagebuilderType } from "@/types";
 
 export type PageBuilderProps = {
   readonly pageBuilder?: PageBuilderBlock[];
   readonly id: string;
   readonly type: string;
+  /**
+   * True when the page was fetched with stega, which only a draft-mode
+   * session does. Only then can an editor reorder blocks in Presentation.
+   */
+  readonly editable: boolean;
 };
 
 type SanityDataAttributeConfig = {
@@ -158,35 +164,40 @@ function renderBlock(
 }
 
 /**
- * Renders every block on the server, then hands the rendered nodes to the
- * small client `OptimisticBlockOrder`, so block components and their
+ * Renders every block on the server. A visitor gets the grid as plain
+ * server HTML. In Presentation, the rendered nodes go to the small client
+ * `OptimisticBlockOrder` instead, so block components and their
  * dependencies never ship to the browser through the page builder.
  */
 export function PageBuilder({
   pageBuilder: initialBlocks = [],
   id,
   type,
+  editable,
 }: PageBuilderProps) {
   if (!initialBlocks.length) {
     return null;
   }
 
-  const keys: string[] = [];
-  const blocks: Record<string, ReactNode> = {};
-  for (const [index, block] of initialBlocks.entries()) {
-    // A block with no `_key`, or one repeating an earlier `_key`, gets a key
-    // no mutation can name, so an optimistic reorder drops it until
-    // revalidation, as before.
-    const key =
-      block?._key && !(block._key in blocks) ? block._key : `unkeyed-${index}`;
-    keys.push(key);
-    blocks[key] = renderBlock(block, index, id, type);
+  const keys = blockKeys(initialBlocks);
+  const blocks = initialBlocks.map((block, index) =>
+    renderBlock(block, index, id, type)
+  );
+  const dataSanity = createSanityDataAttribute({
+    id,
+    type,
+    path: "pageBuilder",
+  });
+
+  if (!editable) {
+    const byKey = new Map(keys.map((key, index) => [key, blocks[index]]));
+    return <BlockGrid blocks={byKey} dataSanity={dataSanity} keys={keys} />;
   }
 
   return (
     <OptimisticBlockOrder
       blocks={blocks}
-      dataSanity={createSanityDataAttribute({ id, type, path: "pageBuilder" })}
+      dataSanity={dataSanity}
       documentId={id}
       initialKeys={keys}
     />
