@@ -11,13 +11,14 @@ import {
   NavigationMenuTrigger,
 } from "@workspace/ui/components/navigation-menu";
 import type { JSX } from "react";
-import { useEffect, useRef } from "react";
+import { useRef } from "react";
 
 import { NavLink } from "@/components/elements/nav-link";
 import { GithubStars } from "@/components/github-stars";
 import { Logo } from "@/components/logo";
 import { MobileMenu } from "@/components/mobile-menu";
-import type { ColumnLink, NavigationData } from "@/types";
+import { useNavContrast } from "@/components/use-nav-contrast";
+import type { ColumnLink, NavColumn, NavigationData } from "@/types";
 
 // Focus-visible mirrors the `hover-surface` wash so keyboard and pointer land
 // on the same colour. The `data-nav-on` overrides win over both, keeping the
@@ -98,110 +99,112 @@ function ProgressiveBlur() {
   );
 }
 
-const BAR_MIDDLE = 32;
-
-// Stamps the section's contrast on a link, or clears it when no section covers
-// it. Compared first so an unchanged value never touches the DOM.
-function applyContrast(el: HTMLElement, value: string) {
-  if ((el.dataset.navOn || "") === value) {
-    return;
-  }
-
-  if (value) {
-    el.dataset.navOn = value;
-  } else {
-    delete el.dataset.navOn;
-  }
+/** One dropdown column: its trigger, and its links with descriptions. */
+function NavColumnMenu({
+  column,
+}: Readonly<{ column: Extract<NavColumn, { type: "column" }> }>) {
+  return (
+    <NavigationMenuItem>
+      <NavigationMenuTrigger className={TRIGGER_CLASS} data-nav-adaptive="">
+        {column.title}
+      </NavigationMenuTrigger>
+      <NavigationMenuContent>
+        <ul className="flex w-max max-w-sm flex-col gap-1 p-2">
+          {column.links.map((link: ColumnLink) => (
+            <li key={link._key}>
+              <NavigationMenuLink
+                className="group focus-ring-inset flex flex-col gap-0.5 rounded-none hover-surface px-3 py-2.5"
+                closeOnClick
+                render={<NavLink href={link.href || "#"} />}
+              >
+                <span className="font-mono text-sm font-light tracking-normal text-foreground uppercase">
+                  {link.name}
+                </span>
+                {link.description ? (
+                  <span className="line-clamp-2 text-sm text-muted-foreground">
+                    {link.description}
+                  </span>
+                ) : null}
+              </NavigationMenuLink>
+            </li>
+          ))}
+        </ul>
+      </NavigationMenuContent>
+    </NavigationMenuItem>
+  );
 }
 
-// Section-aware contrast: sections that read dark or bright regardless of
-// theme carry data-nav-contrast="dark|light". While one sits behind the middle
-// of the bar, its value is stamped on each link so they can invert instantly.
-function useNavContrast(headerRef: React.RefObject<HTMLElement | null>) {
-  useEffect(() => {
-    const header = headerRef.current;
-
-    if (!header) {
-      return;
-    }
-
-    const behindBar = new Map<HTMLElement, DOMRect>();
-
-    const paint = () => {
-      const items = header.querySelectorAll<HTMLElement>("[data-nav-adaptive]");
-
-      for (const item of items) {
-        const rect = item.getBoundingClientRect();
-        const middle = rect.left + rect.width / 2;
-        let value = "";
-
-        for (const [section, sectionRect] of behindBar) {
-          if (sectionRect.left < middle && sectionRect.right > middle) {
-            value = section.dataset.navContrast || "";
+/** The desktop menu: a dropdown per column, a plain link per link. */
+function DesktopNav({
+  columns,
+}: Readonly<{ columns: NavColumn[] | null | undefined }>) {
+  return (
+    <NavigationMenu
+      aria-label="Main"
+      className="hidden lg:flex"
+      closeDelay={150}
+      viewport
+    >
+      <NavigationMenuList className="gap-8">
+        {columns?.map((column) => {
+          if (column.type === "column") {
+            return <NavColumnMenu column={column} key={column._key} />;
           }
-        }
 
-        applyContrast(item, value);
-      }
-    };
+          if (!column.href) {
+            return null;
+          }
 
-    const onIntersect = (entries: IntersectionObserverEntry[]) => {
-      for (const entry of entries) {
-        const section = entry.target;
+          return (
+            <NavigationMenuItem key={column._key}>
+              <NavigationMenuLink
+                data-nav-adaptive=""
+                className={cn("flex items-center", NAV_LINK_CLASS)}
+                render={<NavLink href={column.href} />}
+              >
+                {column.name}
+              </NavigationMenuLink>
+            </NavigationMenuItem>
+          );
+        })}
+      </NavigationMenuList>
+    </NavigationMenu>
+  );
+}
 
-        if (!(section instanceof HTMLElement)) {
-          continue;
-        }
+type NavbarProps = NavigationData & { stars?: number | null };
 
-        if (entry.isIntersecting) {
-          behindBar.set(section, entry.boundingClientRect);
-        } else {
-          behindBar.delete(section);
-        }
-      }
-
-      paint();
-    };
-
-    // Null until the first `watchBarMiddle` below.
-    let intersections: IntersectionObserver | null = null;
-
-    const observeSections = () => {
-      for (const section of document.querySelectorAll("[data-nav-contrast]")) {
-        intersections?.observe(section);
-      }
-    };
-
-    const watchBarMiddle = () => {
-      intersections?.disconnect();
-      behindBar.clear();
-      const below = window.innerHeight - BAR_MIDDLE - 1;
-      intersections = new IntersectionObserver(onIntersect, {
-        root: document,
-        rootMargin: `-${BAR_MIDDLE}px 0px -${below}px 0px`,
-      });
-      observeSections();
-    };
-
-    watchBarMiddle();
-    const mutations = new MutationObserver(observeSections);
-    mutations.observe(document.body, { childList: true, subtree: true });
-    window.addEventListener("resize", watchBarMiddle);
-
-    // oxlint-disable-next-line typescript/consistent-return -- a React effect returns a cleanup only once it subscribes; the bare early `return` is React's "nothing to clean up"
-    return () => {
-      intersections?.disconnect();
-      mutations.disconnect();
-      window.removeEventListener("resize", watchBarMiddle);
-    };
-  }, [headerRef]);
+/** GitHub stars and the CTA buttons, desktop only. */
+function NavActions({
+  buttons,
+  gitHubUrl,
+  stars,
+}: Readonly<{
+  buttons: NonNullable<NavbarProps["navbarData"]>["buttons"] | undefined;
+  gitHubUrl: NonNullable<NavbarProps["navbarData"]>["gitHubUrl"] | undefined;
+  stars: NavbarProps["stars"];
+}>) {
+  return (
+    <div
+      className="group hidden flex-1 items-center justify-end gap-2 lg:flex"
+      data-nav-adaptive=""
+    >
+      <GithubStars gitHubUrl={gitHubUrl} stars={stars} />
+      <SanityButtons
+        buttonClassName={NAV_BUTTON_CLASS}
+        buttons={buttons || []}
+        className="flex items-center gap-2"
+        size="sm"
+      />
+    </div>
+  );
 }
 
 export function Navbar({
   navbarData,
   settingsData,
   stars,
-}: Readonly<NavigationData & { stars?: number | null }>): JSX.Element {
+}: Readonly<NavbarProps>): JSX.Element {
   const { columns, buttons, gitHubUrl } = navbarData || {};
   const { siteTitle, logos } = settingsData || {};
   const headerRef = useRef<HTMLElement>(null);
@@ -224,80 +227,9 @@ export function Navbar({
             />
           </div>
 
-          <NavigationMenu
-            aria-label="Main"
-            className="hidden lg:flex"
-            closeDelay={150}
-            viewport
-          >
-            <NavigationMenuList className="gap-8">
-              {columns?.map((column) => {
-                if (column.type === "column") {
-                  return (
-                    <NavigationMenuItem key={column._key}>
-                      <NavigationMenuTrigger
-                        className={TRIGGER_CLASS}
-                        data-nav-adaptive=""
-                      >
-                        {column.title}
-                      </NavigationMenuTrigger>
-                      <NavigationMenuContent>
-                        <ul className="flex w-max max-w-sm flex-col gap-1 p-2">
-                          {column.links.map((link: ColumnLink) => (
-                            <li key={link._key}>
-                              <NavigationMenuLink
-                                className="group focus-ring-inset flex flex-col gap-0.5 rounded-none hover-surface px-3 py-2.5"
-                                closeOnClick
-                                render={<NavLink href={link.href || "#"} />}
-                              >
-                                <span className="font-mono text-sm font-light tracking-normal text-foreground uppercase">
-                                  {link.name}
-                                </span>
-                                {link.description ? (
-                                  <span className="line-clamp-2 text-sm text-muted-foreground">
-                                    {link.description}
-                                  </span>
-                                ) : null}
-                              </NavigationMenuLink>
-                            </li>
-                          ))}
-                        </ul>
-                      </NavigationMenuContent>
-                    </NavigationMenuItem>
-                  );
-                }
+          <DesktopNav columns={columns} />
 
-                if (!column.href) {
-                  return null;
-                }
-
-                return (
-                  <NavigationMenuItem key={column._key}>
-                    <NavigationMenuLink
-                      data-nav-adaptive=""
-                      className={cn("flex items-center", NAV_LINK_CLASS)}
-                      render={<NavLink href={column.href} />}
-                    >
-                      {column.name}
-                    </NavigationMenuLink>
-                  </NavigationMenuItem>
-                );
-              })}
-            </NavigationMenuList>
-          </NavigationMenu>
-
-          <div
-            className="group hidden flex-1 items-center justify-end gap-2 lg:flex"
-            data-nav-adaptive=""
-          >
-            <GithubStars gitHubUrl={gitHubUrl} stars={stars} />
-            <SanityButtons
-              buttonClassName={NAV_BUTTON_CLASS}
-              buttons={buttons || []}
-              className="flex items-center gap-2"
-              size="sm"
-            />
-          </div>
+          <NavActions buttons={buttons} gitHubUrl={gitHubUrl} stars={stars} />
 
           <div className="flex flex-1 items-center justify-end gap-2 lg:hidden">
             <GithubStars
