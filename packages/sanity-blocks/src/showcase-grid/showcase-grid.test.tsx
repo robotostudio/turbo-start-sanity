@@ -35,7 +35,7 @@ function layout(html: string) {
   return order;
 }
 
-test("showcaseGrid promotes the first item to the banner when nothing is flagged featured", () => {
+test("the ShowcaseGrid promotes the first item to the banner when nothing is flagged featured", () => {
   const html = renderToStaticMarkup(
     <ShowcaseGrid items={[item("a"), item("b"), item("c")]} title="Showcase" />,
   );
@@ -47,7 +47,7 @@ test("showcaseGrid promotes the first item to the banner when nothing is flagged
   ]);
 });
 
-test("showcaseGrid leads with the flagged item and moves later flagged items below the cards", () => {
+test("the ShowcaseGrid leads with the flagged item and moves later flagged items below the cards", () => {
   const html = renderToStaticMarkup(
     <ShowcaseGrid
       items={[
@@ -68,7 +68,7 @@ test("showcaseGrid leads with the flagged item and moves later flagged items bel
   ]);
 });
 
-test("showcaseGrid links a card out when it has a url", () => {
+test("the ShowcaseGrid links a card out when it has a url", () => {
   const html = renderToStaticMarkup(
     <ShowcaseGrid
       items={[item("a", { url: "https://example.com" })]}
@@ -80,7 +80,7 @@ test("showcaseGrid links a card out when it has a url", () => {
   expect(html).toContain('rel="noopener noreferrer"');
 });
 
-test("showcaseGrid drops a javascript: url rather than rendering it", () => {
+test("the ShowcaseGrid drops a javascript: url rather than rendering it", () => {
   const html = renderToStaticMarkup(
     <ShowcaseGrid
       // oxlint-disable-next-line eslint/no-script-url -- test input: the block must drop a javascript: URL
@@ -93,7 +93,7 @@ test("showcaseGrid drops a javascript: url rather than rendering it", () => {
   expect(html).not.toContain("javascript:");
 });
 
-test("showcaseGrid renders a heading-only section when there are no items", () => {
+test("the ShowcaseGrid renders a heading-only section when there are no items", () => {
   const html = renderToStaticMarkup(
     <ShowcaseGrid items={[]} title="Showcase" />,
   );

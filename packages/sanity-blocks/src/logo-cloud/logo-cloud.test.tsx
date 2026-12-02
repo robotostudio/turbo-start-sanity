@@ -2,7 +2,7 @@ import { LogoCloud } from "@workspace/sanity-blocks/logo-cloud/index";
 import { renderToStaticMarkup } from "react-dom/server";
 import { expect, test } from "vitest";
 
-test("logoCloud renders the logos", () => {
+test("the LogoCloud renders the logos", () => {
   const html = renderToStaticMarkup(
     <LogoCloud
       logos={[
@@ -21,7 +21,7 @@ test("logoCloud renders the logos", () => {
   expect(html).toContain('target="_blank"');
 });
 
-test("logoCloud renders logos without a link", () => {
+test("the LogoCloud renders logos without a link", () => {
   const html = renderToStaticMarkup(
     <LogoCloud
       logos={[
@@ -37,7 +37,7 @@ test("logoCloud renders logos without a link", () => {
   expect(html).not.toContain("<a ");
 });
 
-test("logoCloud renders nothing when there are no logos", () => {
+test("the LogoCloud renders nothing when there are no logos", () => {
   const html = renderToStaticMarkup(<LogoCloud />);
 
   expect(html).toBe("");

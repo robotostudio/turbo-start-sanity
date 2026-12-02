@@ -2,7 +2,7 @@ import { SubscribeNewsletter } from "@workspace/sanity-blocks/subscribe-newslett
 import { renderToStaticMarkup } from "react-dom/server";
 import { expect, test } from "vitest";
 
-test("subscribeNewsletter renders text sections", () => {
+test("the SubscribeNewsletter renders text sections", () => {
   const html = renderToStaticMarkup(
     <SubscribeNewsletter
       action="/api/subscribe"

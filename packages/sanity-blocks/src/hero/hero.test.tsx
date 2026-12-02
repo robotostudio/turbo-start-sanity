@@ -7,7 +7,7 @@ import { READY_MUX } from "../internal/testing/fixtures";
 // The flag arms plain-string typing, honoured only where the element's one
 // child is that text. Portable Text is armed by span path, so the intro stays
 // unflagged: a whole paragraph is not one string.
-test("heroBlock flags its heading and badge, and nothing else, for inline edits", () => {
+test("the HeroBlock flags its heading and badge, and nothing else, for inline edits", () => {
   const html = renderToStaticMarkup(
     <HeroBlock
       badge="New"
@@ -27,7 +27,7 @@ test("heroBlock flags its heading and badge, and nothing else, for inline edits"
   expect(html.match(/data-inline-edit/gu)).toHaveLength(2);
 });
 
-test("heroBlock renders the title and button content", () => {
+test("the HeroBlock renders the title and button content", () => {
   const html = renderToStaticMarkup(
     <HeroBlock
       badge="New"
@@ -56,7 +56,7 @@ test("heroBlock renders the title and button content", () => {
   expect(html).toMatch(/New/u);
 });
 
-test("heroBlock renders without image when not provided", () => {
+test("the HeroBlock renders without image when not provided", () => {
   const html = renderToStaticMarkup(<HeroBlock title="No image test" />);
 
   expect(html).toMatch(/No image test/u);
@@ -77,7 +77,7 @@ test("leading HeroBlock puts the visual editing attribute on both boxes", () => 
   expect(html).toMatch(/<div[^>]*data-sanity="drag-me"[^>]*id="hero"/u);
 });
 
-test("heroBlock falls back to the Mux still when no picture is set", () => {
+test("the HeroBlock falls back to the Mux still when no picture is set", () => {
   const html = renderToStaticMarkup(
     <HeroBlock isFirst title="H" video={{ light: { mux: READY_MUX } }} />,
   );
@@ -85,7 +85,7 @@ test("heroBlock falls back to the Mux still when no picture is set", () => {
   expect(html).toContain("https://image.mux.com/abc123/thumbnail.webp");
 });
 
-test("heroBlock renders one still per theme only when they differ", () => {
+test("the HeroBlock renders one still per theme only when they differ", () => {
   const shared = renderToStaticMarkup(
     <HeroBlock
       isFirst

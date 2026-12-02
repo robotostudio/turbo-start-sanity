@@ -2,7 +2,7 @@ import { SocialGrid } from "@workspace/sanity-blocks/social-grid/index";
 import { renderToStaticMarkup } from "react-dom/server";
 import { expect, test } from "vitest";
 
-test("socialGrid renders the header and social cards", () => {
+test("the SocialGrid renders the header and social cards", () => {
   const html = renderToStaticMarkup(
     <SocialGrid
       eyebrow="Socials"
@@ -40,7 +40,7 @@ test("socialGrid renders the header and social cards", () => {
   expect(missing).toStrictEqual([]);
 });
 
-test("socialGrid renders a card without a link", () => {
+test("the SocialGrid renders a card without a link", () => {
   const html = renderToStaticMarkup(
     <SocialGrid
       socials={[{ _key: "s1", platform: "youtube", label: "YouTube" }]}
@@ -52,7 +52,7 @@ test("socialGrid renders a card without a link", () => {
   expect(html).not.toContain("<a ");
 });
 
-test("socialGrid renders nothing when there are no socials", () => {
+test("the SocialGrid renders nothing when there are no socials", () => {
   const html = renderToStaticMarkup(<SocialGrid title="Join our community" />);
 
   expect(html).toBe("");

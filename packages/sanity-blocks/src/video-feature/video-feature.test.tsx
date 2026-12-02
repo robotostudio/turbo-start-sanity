@@ -10,7 +10,7 @@ const render = (props: Parameters<typeof VideoFeature>[0]) =>
 
 // Nothing of the player reaches the server: it sits behind a dynamic import
 // that only resolves in the browser, and only once a visitor asks for it.
-test("videoFeature renders the copy and a poster to press", () => {
+test("the VideoFeature renders the copy and a poster to press", () => {
   const html = render({
     caption: "Recorded live",
     eyebrow: "Watch",
@@ -52,7 +52,7 @@ test.each([
     },
   ],
 ])(
-  "videoFeature keeps the copy but drops the video with %s",
+  "the VideoFeature keeps the copy but drops the video with %s",
   (_label, asset) => {
     const html = render({
       caption: "Recorded live",
@@ -69,7 +69,7 @@ test.each([
   },
 );
 
-test("videoFeature posters from the editor's chosen frame", () => {
+test("the VideoFeature posters from the editor's chosen frame", () => {
   const html = render({
     title: "The tour",
     video: { asset: { ...READY, thumbTime: 12.5 } },
@@ -82,7 +82,7 @@ test("videoFeature posters from the editor's chosen frame", () => {
 
 // An autoplaying clip has nothing to press, so the facade steps aside and the
 // player mounts straight away — client-side only, hence no markup here.
-test("videoFeature skips the facade when the editor asks for autoplay", () => {
+test("the VideoFeature skips the facade when the editor asks for autoplay", () => {
   const html = render({
     title: "The tour",
     video: { asset: READY, autoPlay: true },
@@ -92,7 +92,7 @@ test("videoFeature skips the facade when the editor asks for autoplay", () => {
   expect(html).toMatch(/The tour/u);
 });
 
-test("videoFeature reserves the box from Mux's aspect ratio", () => {
+test("the VideoFeature reserves the box from Mux's aspect ratio", () => {
   const html = render({
     title: "The tour",
     video: { asset: { ...READY, aspectRatio: "21:9" } },
@@ -104,7 +104,7 @@ test("videoFeature reserves the box from Mux's aspect ratio", () => {
 // Draft mode encodes the Studio edit URL into every string. It has no business
 // reaching Mux Data or a screen reader, though the visible heading keeps it so
 // the block stays click-to-edit.
-test("videoFeature strips stega from the title it passes on", () => {
+test("the VideoFeature strips stega from the title it passes on", () => {
   const zeroWidth = "\u200B\u200C\u200B\u200C";
 
   const html = render({

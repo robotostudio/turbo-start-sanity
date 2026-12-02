@@ -2,7 +2,7 @@ import { FaqAccordion } from "@workspace/sanity-blocks/faq-accordion/index";
 import { renderToStaticMarkup } from "react-dom/server";
 import { expect, test } from "vitest";
 
-test("faqAccordion renders questions and optional link", () => {
+test("the FaqAccordion renders questions and optional link", () => {
   const html = renderToStaticMarkup(
     <FaqAccordion
       title="FAQs"
@@ -30,7 +30,7 @@ test("faqAccordion renders questions and optional link", () => {
   expect(html).toMatch(/All questions/u);
 });
 
-test("faqAccordion renders subtitle and faq trigger titles", () => {
+test("the FaqAccordion renders subtitle and faq trigger titles", () => {
   const html = renderToStaticMarkup(
     <FaqAccordion
       subtitle="Helpful answers"
@@ -63,7 +63,7 @@ test("faqAccordion renders subtitle and faq trigger titles", () => {
   expect(html).toMatch(/Where do the answers render\?/u);
 });
 
-test("faqAccordion defaults to the first category", () => {
+test("the FaqAccordion defaults to the first category", () => {
   const html = renderToStaticMarkup(
     <FaqAccordion
       title="FAQs"
@@ -96,13 +96,13 @@ test("faqAccordion defaults to the first category", () => {
   expect(html).toMatch(/aria-pressed="true".*aria-pressed="false"/su);
 });
 
-test("faqAccordion renders with no categories", () => {
+test("the FaqAccordion renders with no categories", () => {
   const html = renderToStaticMarkup(<FaqAccordion title="No items yet" />);
 
   expect(html).toMatch(/No items yet/u);
 });
 
-test("faqAccordion ends with an ask-your-own-question row", () => {
+test("the FaqAccordion ends with an ask-your-own-question row", () => {
   const html = renderToStaticMarkup(
     <FaqAccordion
       categories={[

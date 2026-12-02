@@ -2,7 +2,7 @@ import { FeatureCardsWithIcon } from "@workspace/sanity-blocks/feature-cards-ico
 import { renderToStaticMarkup } from "react-dom/server";
 import { expect, test } from "vitest";
 
-test("featureCardsWithIcon renders the card list", () => {
+test("the FeatureCardsWithIcon renders the card list", () => {
   const html = renderToStaticMarkup(
     <FeatureCardsWithIcon
       title="Highlights"
@@ -28,7 +28,7 @@ test("featureCardsWithIcon renders the card list", () => {
   expect(html).toMatch(/One shared implementation/u);
 });
 
-test("featureCardsWithIcon renders with no cards", () => {
+test("the FeatureCardsWithIcon renders with no cards", () => {
   const html = renderToStaticMarkup(
     <FeatureCardsWithIcon title="No cards yet" />,
   );
