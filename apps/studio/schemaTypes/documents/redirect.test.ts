@@ -111,6 +111,18 @@ describe("validateRedirectSource", () => {
     }
   );
 
+  it("rejects the fragment in /old#section", () => {
+    expect(validateRedirectSource("/old#section")).toBe(
+      "Leave out the # and everything after it. Redirects match the page address only."
+    );
+  });
+
+  it("rejects a trailing slash", () => {
+    expect(validateRedirectSource("/my-post/")).toBe(
+      "Leave off the / at the end"
+    );
+  });
+
   it("needs a leading slash", () => {
     expect(validateRedirectSource("old-page")).toBe(
       "The URL must start with a forward slash (/)"

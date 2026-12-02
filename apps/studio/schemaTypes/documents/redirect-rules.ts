@@ -20,8 +20,14 @@ export function validateRedirectSource(source: string): string | true {
   if (!source.startsWith("/")) {
     return "The URL must start with a forward slash (/)";
   }
-  if (source.includes("?")) {
-    return "Leave out the ? and everything after it. Redirects match the page address only.";
+  for (const mark of ["?", "#"]) {
+    if (source.includes(mark)) {
+      return `Leave out the ${mark} and everything after it. Redirects match the page address only.`;
+    }
+  }
+  // The site drops a trailing slash before redirects run, so it never matches.
+  if (source.length > 1 && source.endsWith("/")) {
+    return "Leave off the / at the end";
   }
   const character = source.match(PATTERN_CHARACTERS)?.[0];
   return character
