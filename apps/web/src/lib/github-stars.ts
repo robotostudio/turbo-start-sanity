@@ -1,4 +1,3 @@
-import { env } from "@workspace/env/server";
 import { cacheLife, cacheTag } from "next/cache";
 
 const REVALIDATE_SECONDS = 3600;
@@ -46,13 +45,8 @@ async function fetchGithubStars(repo: string): Promise<number | null> {
 
 async function requestGithubStars(repo: string): Promise<number | null> {
   try {
-    // Inside the `try`: a token a header cannot carry throws here.
-    const headers = new Headers({ Accept: "application/vnd.github+json" });
-    if (env.GITHUB_TOKEN) {
-      headers.set("Authorization", `Bearer ${env.GITHUB_TOKEN}`);
-    }
     const response = await fetch(`https://api.github.com/repos/${repo}`, {
-      headers,
+      headers: { Accept: "application/vnd.github+json" },
       signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
     });
     if (!response.ok) {
@@ -63,7 +57,7 @@ async function requestGithubStars(repo: string): Promise<number | null> {
     };
     return typeof stargazers_count === "number" ? stargazers_count : null;
   } catch {
-    // Bad token, network error, timeout or a body that is not JSON.
+    // Network error, timeout or a body that is not JSON.
     return null;
   }
 }

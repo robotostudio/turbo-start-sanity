@@ -6,25 +6,16 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 const cacheLife = vi.fn();
 vi.mock("next/cache", () => ({ cacheLife, cacheTag: () => {} }));
 
-const serverEnv: { GITHUB_TOKEN?: string } = {};
-vi.mock("@workspace/env/server", () => ({ env: serverEnv }));
-
 const { getGithubStars } = await import("./github-stars");
 
 const fetchMock = vi.fn();
 const SUCCESS_LIFE = { revalidate: 3600, expire: 86_400 };
 const FAILURE_LIFE = { revalidate: 60, expire: 300 };
 
-function sentHeaders() {
-  const init = fetchMock.mock.calls[0]?.[1] as RequestInit;
-  return new Headers(init.headers);
-}
-
 describe("getGithubStars when GitHub fails", () => {
   beforeEach(() => {
     cacheLife.mockReset();
     fetchMock.mockReset();
-    serverEnv.GITHUB_TOKEN = undefined;
     vi.stubGlobal("fetch", fetchMock);
   });
 
@@ -72,20 +63,5 @@ describe("getGithubStars when GitHub fails", () => {
     fetchMock.mockResolvedValueOnce(new Response("{}", { status: 403 }));
     expect(await getGithubStars("https://github.com/ok/stale")).toBe(9);
     expect(fetchMock).toHaveBeenCalledTimes(2);
-  });
-
-  it("sends no Authorization header without GITHUB_TOKEN", async () => {
-    fetchMock.mockResolvedValue(Response.json({ stargazers_count: 1 }));
-
-    await getGithubStars("https://github.com/auth/none");
-    expect(sentHeaders().has("authorization")).toBe(false);
-  });
-
-  it("sends GITHUB_TOKEN as a bearer token when set", async () => {
-    serverEnv.GITHUB_TOKEN = "test-token";
-    fetchMock.mockResolvedValue(Response.json({ stargazers_count: 1 }));
-
-    await getGithubStars("https://github.com/auth/token");
-    expect(sentHeaders().get("authorization")).toBe("Bearer test-token");
   });
 });
