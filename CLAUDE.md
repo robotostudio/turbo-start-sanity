@@ -36,16 +36,18 @@ pnpm --filter studio extract   # Refresh the committed apps/studio/schema.json
 pnpm type                      # Generate types from schema.json (root via turbo, or apps/studio)
 
 # Tests
-pnpm test             # Vitest unit tests (@workspace/sanity-blocks, apps/web, apps/studio)
+pnpm test             # Vitest unit tests (@workspace/sanity-blocks, @workspace/sanity, @workspace/env, apps/web, apps/studio)
 pnpm test:e2e         # Playwright smoke tests (apps/web, needs a running/deployed site)
 pnpm --filter web test:e2e:presentation  # Studio → website loop (Presentation drafts, publish, live update, no leaks); starts Studio on 3333 + `next build && next start` on 3000
 ```
 
-Note: `pnpm test` at the root is `turbo run test`, which reaches the three
-packages with a `test` script: `@workspace/sanity-blocks`, `apps/web` and
-`apps/studio`. Run a single suite with
-`pnpm --filter @workspace/sanity-blocks test`, `pnpm --filter web test` or
-`pnpm --filter studio test`.
+Note: `pnpm test` at the root is `turbo run test`, which reaches the five
+packages with a `test` script: `@workspace/sanity-blocks`, `@workspace/sanity`,
+`@workspace/env`, `apps/web` and `apps/studio`. Run a single suite with
+`pnpm --filter @workspace/sanity-blocks test`,
+`pnpm --filter @workspace/sanity test`, `pnpm --filter @workspace/env test`,
+`pnpm --filter web test` or `pnpm --filter studio test`. CI runs sanity-blocks
+as `test:coverage`, which also fails under the 55% lines floor.
 
 ## Monorepo Structure
 

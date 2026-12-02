@@ -15,7 +15,7 @@ function post(body: unknown, authorization?: string) {
   return POST(
     new NextRequest("http://localhost:3000/api/revalidate-sync-tags", {
       method: "POST",
-      headers: authorization ? { authorization } : undefined,
+      headers: authorization === undefined ? undefined : { authorization },
       body: typeof body === "string" ? body : JSON.stringify(body),
     })
   );
@@ -45,7 +45,10 @@ describe("POST /api/revalidate-sync-tags", () => {
     ["a wrong secret", "Bearer wrong-value!"],
     ["a secret of another length", `Bearer ${SECRET}x`],
     ["a prefix of the secret", `Bearer ${SECRET.slice(0, -1)}`],
-    ["an empty bearer", "Bearer "],
+    // Headers trims the trailing space, so the route reads the secret "Bearer".
+    ["a bare Bearer with no token", "Bearer "],
+    // An empty header is the one value that leaves the route an empty secret.
+    ["an empty authorization header", ""],
   ])("rejects %s with 401", async (_case, authorization) => {
     const res = await post({ syncTags: ["a1"] }, authorization);
     expect(res.status).toBe(401);
