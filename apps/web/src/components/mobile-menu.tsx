@@ -1,35 +1,23 @@
 "use client";
 
-import { SanityButtons } from "@workspace/sanity-blocks/internal/sanity-buttons";
 import { cn } from "@workspace/tailwind-config/utils";
-import {
-  Accordion,
-  AccordionContent,
-  AccordionItem,
-  AccordionTrigger,
-} from "@workspace/ui/components/accordion";
 import {
   Drawer,
   DrawerBackdrop,
-  DrawerClose,
-  DrawerContent,
   DrawerPopup,
   DrawerPortal,
-  DrawerTitle,
   DrawerTrigger,
   DrawerViewport,
 } from "@workspace/ui/components/base-drawer";
 import { Button } from "@workspace/ui/components/button";
 import { useMediaQuery } from "@workspace/ui/hooks/use-media-query";
-import { Menu, X } from "lucide-react";
+import { Menu } from "lucide-react";
 import { usePathname } from "next/navigation";
 import type { JSX } from "react";
 import { Suspense, useEffect, useEffectEvent, useState } from "react";
 
-import { MenuLink } from "@/components/elements/menu-link";
-import { NavLink } from "@/components/elements/nav-link";
-import { Logo } from "@/components/logo";
-import type { ColumnLink, NavigationData } from "@/types";
+import { MobileMenuPanel } from "@/components/mobile-menu-panel";
+import type { NavigationData } from "@/types";
 
 const TABLET_QUERY = "(min-width: 768px) and (max-width: 1023.98px)";
 
@@ -47,10 +35,8 @@ const POPUP_SLIDE = {
     "h-dvh max-w-md border-s origin-right [transform:translateX(var(--drawer-swipe-movement-x,0px))] data-starting-style:[transform:translateX(100%)] data-ending-style:[transform:translateX(100%)]",
 } as const;
 
-export function MobileMenu({
-  navbarData,
-  settingsData,
-}: Readonly<NavigationData>): JSX.Element {
+/** The drawer's open state, and the side it slides in from. */
+function useMenuDrawer() {
   const [isOpen, setIsOpen] = useState(false);
   const isTablet = useMediaQuery(TABLET_QUERY);
   const isDesktop = useMediaQuery(DESKTOP_QUERY);
@@ -83,8 +69,15 @@ export function MobileMenu({
     setIsOpen(false);
   }
 
-  const { columns, buttons } = navbarData || {};
-  const { siteTitle, logos } = settingsData || {};
+  return { isOpen, side, finalFocus, handleOpenChange, closeMenu };
+}
+
+export function MobileMenu({
+  navbarData,
+  settingsData,
+}: Readonly<NavigationData>): JSX.Element {
+  const { isOpen, side, finalFocus, handleOpenChange, closeMenu } =
+    useMenuDrawer();
 
   return (
     <Drawer
@@ -95,18 +88,7 @@ export function MobileMenu({
       <Suspense fallback={null}>
         <CloseOnNavigate onNavigate={closeMenu} />
       </Suspense>
-      <DrawerTrigger
-        render={
-          <Button
-            className="rounded-none focus-visible:outline-offset-0!"
-            size="icon"
-            variant="ghost"
-          >
-            <Menu className="size-4" />
-            <span className="sr-only">Open menu</span>
-          </Button>
-        }
-      />
+      <OpenMenuButton />
 
       <DrawerPortal>
         <DrawerBackdrop />
@@ -118,98 +100,32 @@ export function MobileMenu({
             )}
             finalFocus={finalFocus}
           >
-            <DrawerContent>
-              <div className="flex flex-row items-center justify-between border-b px-6 py-2.5">
-                <DrawerTitle className="sr-only">
-                  {siteTitle || "Menu"}
-                </DrawerTitle>
-                <div className="flex items-center [&_img]:h-5 [&_img]:w-auto [&_img]:rounded-none">
-                  <Logo
-                    alt={siteTitle || "Turbo Start Sanity"}
-                    image={logos?.logo}
-                    imageDark={logos?.logoDark}
-                  />
-                </div>
-                <DrawerClose
-                  render={
-                    <Button
-                      className="-mr-3 rounded-none focus-visible:outline-offset-0!"
-                      size="icon"
-                      variant="ghost"
-                    >
-                      <X className="size-4" />
-                      <span className="sr-only">Close</span>
-                    </Button>
-                  }
-                />
-              </div>
-
-              <nav
-                aria-label="Main"
-                className="grid flex-1 content-start gap-1 overflow-y-auto px-6 pt-4"
-              >
-                <Accordion>
-                  {columns?.map((column) => {
-                    if (column.type === "link") {
-                      if (!column.href) {
-                        return null;
-                      }
-
-                      return (
-                        <NavLink
-                          className="focus-ring-inset -mx-3 flex items-center rounded-none hover-surface px-3 py-3 font-mono text-sm font-light tracking-normal text-foreground uppercase"
-                          href={column.href}
-                          key={column._key}
-                          onClick={closeMenu}
-                        >
-                          {column.name}
-                        </NavLink>
-                      );
-                    }
-
-                    return (
-                      <AccordionItem
-                        className="border-b-0"
-                        key={column._key}
-                        value={column._key}
-                      >
-                        <AccordionTrigger className="focus-ring-inset -mx-3 rounded-none hover-surface px-3 py-3 font-mono text-sm font-light tracking-normal text-foreground uppercase hover:no-underline">
-                          {column.title}
-                        </AccordionTrigger>
-                        <AccordionContent>
-                          <div className="ml-1 grid gap-1 border-l-2 border-border pl-4">
-                            {column.links.map((link: Readonly<ColumnLink>) => (
-                              <MenuLink
-                                description={link.description || ""}
-                                href={link.href || ""}
-                                icon={link.icon}
-                                key={link._key}
-                                name={link.name || ""}
-                                onClick={closeMenu}
-                              />
-                            ))}
-                          </div>
-                        </AccordionContent>
-                      </AccordionItem>
-                    );
-                  })}
-                </Accordion>
-              </nav>
-
-              {buttons && buttons.length > 0 ? (
-                <div className="mt-auto grid border-t px-6 py-4">
-                  <SanityButtons
-                    buttonClassName="w-full justify-center font-mono font-normal text-sm uppercase tracking-wide"
-                    buttons={buttons}
-                    className="grid gap-3"
-                  />
-                </div>
-              ) : null}
-            </DrawerContent>
+            <MobileMenuPanel
+              navbarData={navbarData}
+              onNavigate={closeMenu}
+              settingsData={settingsData}
+            />
           </DrawerPopup>
         </DrawerViewport>
       </DrawerPortal>
     </Drawer>
+  );
+}
+
+function OpenMenuButton() {
+  return (
+    <DrawerTrigger
+      render={
+        <Button
+          className="rounded-none focus-visible:outline-offset-0!"
+          size="icon"
+          variant="ghost"
+        >
+          <Menu className="size-4" />
+          <span className="sr-only">Open menu</span>
+        </Button>
+      }
+    />
   );
 }
 

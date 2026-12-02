@@ -36,7 +36,7 @@ export interface NavigationData {
   settingsData: QueryGlobalSeoSettingsResult;
 }
 
-type NavColumn = Get<QueryNavbarDataResult, "columns", number>;
+export type NavColumn = Get<QueryNavbarDataResult, "columns", number>;
 
 export type ColumnLink = Extract<
   NavColumn,
