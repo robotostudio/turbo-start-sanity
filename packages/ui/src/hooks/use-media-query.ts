@@ -2,9 +2,10 @@
 
 import { useCallback, useSyncExternalStore } from "react";
 
+// Safari before 14 has only the deprecated addListener/removeListener.
 interface MediaQueryListLike {
   matches: boolean;
-  addEventListener: (
+  addEventListener?: (
     type: string,
     listener: (event: MediaQueryListEvent) => void,
   ) => void;
@@ -16,7 +17,9 @@ interface MediaQueryListLike {
   removeListener?: (listener: (event: MediaQueryListEvent) => void) => void;
 }
 
-const canMatchMedia = () => typeof globalThis.matchMedia === "function";
+const canMatchMedia = () =>
+  // oxlint-disable-next-line roboto/no-runtime-typeof -- browser check: the hook also runs on the server, where matchMedia does not exist
+  typeof globalThis.matchMedia === "function";
 
 // One MediaQueryList per query, shared by subscribe and getSnapshot.
 const mediaQueryCache = new Map<string, MediaQueryListLike>();
@@ -36,9 +39,10 @@ function getMediaQueryList(query: string): MediaQueryListLike | null {
   return media;
 }
 
-// undefined on the server and during the first hydration render, so the tree
-// matches the server output before the client-only matchMedia read kicks in.
-const getServerSnapshot = (): undefined => {};
+const getServerSnapshot = (): undefined => {
+  // undefined on the server and during the first hydration render, so the tree
+  // matches the server output before the client-only matchMedia read kicks in.
+};
 
 export function useMediaQuery(query: string): boolean | undefined {
   const subscribe = useCallback(

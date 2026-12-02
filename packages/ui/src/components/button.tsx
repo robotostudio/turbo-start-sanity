@@ -61,4 +61,5 @@ function Button({
   );
 }
 
+// oxlint-disable-next-line react/only-export-components -- shadcn API: buttonVariants styles a link or other element as a button, so it ships with the component
 export { Button, buttonVariants };

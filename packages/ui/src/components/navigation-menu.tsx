@@ -136,5 +136,6 @@ export {
   NavigationMenuLink,
   NavigationMenuList,
   NavigationMenuTrigger,
+  // oxlint-disable-next-line react/only-export-components -- shadcn API: navigationMenuTriggerStyle styles a plain link as a trigger, so it ships with the component
   navigationMenuTriggerStyle,
 };
