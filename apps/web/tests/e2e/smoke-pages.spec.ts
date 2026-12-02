@@ -53,7 +53,9 @@ test.describe("Smoke: Markdown twins", { tag: "@smoke" }, () => {
     expect(response.status()).toBe(200);
     expect(response.headers()["content-type"]).toContain("text/markdown");
     expect(response.headers().vary?.toLowerCase()).toContain("accept");
-    expect(await response.text()).not.toContain("<html");
+    const body = await response.text();
+    expect(body.trim()).not.toBe("");
+    expect(body).not.toContain("<html");
   });
 });
 

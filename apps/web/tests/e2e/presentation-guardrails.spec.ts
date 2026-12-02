@@ -148,6 +148,10 @@ test("seo: overrides reach the metadata, noindex hides the page from the sitemap
   );
   // Annotated rather than skipped: `test.skip` here would abandon the robots
   // and sitemap assertions below, which have nothing to do with the image.
+  // Under CI a missing image fails instead, like `skipUnlessCI`.
+  if (process.env.CI) {
+    expect(asset, "CI must provide an image asset").toBeTruthy();
+  }
   if (asset) {
     await expect(
       publicTab.locator('meta[property="og:image"]').first()
