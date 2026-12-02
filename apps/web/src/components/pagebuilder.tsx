@@ -17,7 +17,7 @@ import { cn } from "@workspace/tailwind-config/utils";
 import { createDataAttribute } from "next-sanity";
 import type { JSX } from "react";
 
-import type { PageBuilderBlock, PagebuilderType } from "@/types";
+import type { PageBuilderBlock } from "@/types";
 
 export interface PageBuilderProps {
   readonly pageBuilder?: PageBuilderBlock[];
@@ -41,7 +41,7 @@ function renderBlockComponent(
   isFirst: boolean,
   dataSanity?: string,
 ) {
-  switch (block?._type) {
+  switch (block._type) {
     case "cta": {
       return <CTABlock {...block} />;
     }
@@ -127,44 +127,52 @@ function UnknownBlockError({
   );
 }
 
+/**
+ * The raw document off the mutation stream, typed only as far as the reorder
+ * reads it. Nothing validates it: a document may arrive empty, and an
+ * item may lack its `_key` mid-edit, so the guards below stay.
+ */
+interface RawPageBuilderDocument {
+  readonly pageBuilder?: ({ readonly _key?: string } | null)[] | null;
+}
+
+/** Stable, so a page with no blocks hands `useOptimistic` the same array. */
+const NO_BLOCKS: PageBuilderBlock[] = [];
+
 function useOptimisticPageBuilder(
   initialBlocks: PageBuilderBlock[],
   documentId: string,
 ) {
-  // biome-ignore lint/suspicious/noExplicitAny: <any is used to allow for dynamic component rendering>
-  return useOptimistic<PageBuilderBlock[], any>(
-    initialBlocks,
-    (currentBlocks, action) => {
-      // `action` is untyped and comes off the mutation stream, so a truthy
-      // non-array `pageBuilder` would throw out of `for...of` mid-render.
-      if (
-        action.id !== documentId ||
-        !Array.isArray(action.document?.pageBuilder)
-      ) {
-        return currentBlocks;
+  return useOptimistic<
+    PageBuilderBlock[],
+    RawPageBuilderDocument | null | undefined
+  >(initialBlocks, (currentBlocks, action) => {
+    // `action` comes off the mutation stream unvalidated, so a truthy
+    // non-array `pageBuilder` would throw out of `for...of` mid-render.
+    const rawBlocks = action.document?.pageBuilder;
+
+    if (action.id !== documentId || !Array.isArray(rawBlocks)) {
+      return currentBlocks;
+    }
+
+    // The action carries the raw document, not the GROQ projection the page
+    // rendered from, so only its `_key` order is usable — take that and keep
+    // the resolved blocks. Keys with no resolved block (a just-inserted one)
+    // are dropped until revalidation projects them.
+    const resolved = new Map(currentBlocks.map((block) => [block._key, block]));
+
+    const reordered: PageBuilderBlock[] = [];
+
+    for (const raw of rawBlocks) {
+      const block = raw?._key ? resolved.get(raw._key) : undefined;
+
+      if (block) {
+        reordered.push(block);
       }
+    }
 
-      // The action carries the raw document, not the GROQ projection the page
-      // rendered from, so only its `_key` order is usable — take that and keep
-      // the resolved blocks. Keys with no resolved block (a just-inserted one)
-      // are dropped until revalidation projects them.
-      const resolved = new Map(
-        currentBlocks.map((block) => [block._key, block]),
-      );
-
-      const reordered: PageBuilderBlock[] = [];
-
-      for (const raw of action.document.pageBuilder) {
-        const block = raw?._key ? resolved.get(raw._key) : undefined;
-
-        if (block) {
-          reordered.push(block);
-        }
-      }
-
-      return reordered;
-    },
-  );
+    return reordered;
+  });
 }
 
 function useBlockRenderer(id: string, type: string) {
@@ -180,23 +188,21 @@ function useBlockRenderer(id: string, type: string) {
     // against this grid, and a box-less element measures 0x0 in the visual
     // editing overlay — unselectable, undraggable. Hand the attribute to the
     // hero instead, which puts it on the banner box.
-    const isLeadingHero = index === 0 && block?._type === "hero";
-    const dataSanity = block && createBlockDataAttribute(block._key);
+    const isLeadingHero = index === 0 && block._type === "hero";
+    const dataSanity = createBlockDataAttribute(block._key);
 
-    const content =
-      block &&
-      renderBlockComponent(
-        block,
-        index === 0,
-        isLeadingHero ? dataSanity : undefined,
-      );
+    const content = renderBlockComponent(
+      block,
+      index === 0,
+      isLeadingHero ? dataSanity : undefined,
+    );
 
     if (!content) {
       return (
         <UnknownBlockError
-          blockKey={block?._key || ""}
-          blockType={block?._type || "unknown"}
-          key={`${block?._type}-${block?._key}`}
+          blockKey={block._key}
+          blockType={block._type}
+          key={`${block._type}-${block._key}`}
         />
       );
     }
@@ -219,7 +225,7 @@ function useBlockRenderer(id: string, type: string) {
 }
 
 export function PageBuilder({
-  pageBuilder: initialBlocks = [],
+  pageBuilder: initialBlocks = NO_BLOCKS,
   id,
   type,
 }: PageBuilderProps): JSX.Element | null {

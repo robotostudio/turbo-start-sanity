@@ -3,7 +3,7 @@ import { stegaClean } from "next-sanity";
 import type { JSX } from "react";
 
 import { JsonLdScript } from "@/components/json-ld";
-import type { PageBuilderBlock, PagebuilderType } from "@/types";
+import type { PageBuilderBlock } from "@/types";
 
 /**
  * Emits ONE FAQPage for the whole page: Google reads a single FAQPage per URL,
@@ -14,12 +14,12 @@ export function PageBuilderJsonLd({
 }: Readonly<{
   pageBuilder?: PageBuilderBlock[] | null;
 }>): JSX.Element | null {
-  if (!pageBuilder?.length) {
+  if (!pageBuilder) {
     return null;
   }
 
   const questions = pageBuilder.flatMap((block) => {
-    if (block?._type !== "faqAccordion") {
+    if (block._type !== "faqAccordion") {
       return [];
     }
 
