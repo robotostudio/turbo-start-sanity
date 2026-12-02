@@ -73,10 +73,14 @@ export const sanityFetch = async <const Q extends string>(
     cacheTag(...result.tags);
   }
 
+  // oxlint-disable-next-line roboto/no-long-missing-check -- data can be a count (queryBlogListTotal), and 0 is a real result that keeps the default lifetime
   if (result.data === null || result.data === undefined) {
     cacheLife({ revalidate: EMPTY_RESULT_REVALIDATE_SECONDS });
   }
 
+  // SAFETY: StegaCleaned only drops the type-level StegaString brand; the
+  // runtime value is the same object (see the comment above).
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- unbranding is type-level only; the runtime value is unchanged
   return result as Omit<LiveFetchResult<Q>, "data"> & { data: LiveData<Q> };
 };
 
@@ -101,6 +105,7 @@ const DRAFTS_FETCH_OPTIONS: DynamicFetchOptions = {
  * content to anyone who can load the page.
  */
 export const DRAFTS_WITHOUT_SESSION =
+  // oxlint-disable-next-line node/no-process-env -- env.NODE_ENV defaults to "development" when unset, which would serve drafts; the raw value fails closed
   process.env.NODE_ENV === "development" && readToken !== false;
 
 /**
@@ -126,7 +131,11 @@ export async function getDynamicFetchOptions(): Promise<DynamicFetchOptions> {
   const jar = await cookies();
   const perspective = await resolvePerspectiveFromCookies({ cookies: jar });
 
-  return { perspective: perspective || "drafts", stega: true };
+  // An empty perspective cookie comes back as "" despite the type: use drafts.
+  return {
+    perspective: perspective.length > 0 ? perspective : "drafts",
+    stega: true,
+  };
 }
 
 /**
