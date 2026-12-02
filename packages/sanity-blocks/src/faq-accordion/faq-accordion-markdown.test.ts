@@ -1,12 +1,5 @@
+import { para } from "../internal/testing/fixtures";
 import { faqAccordionToMarkdown } from "./markdown";
-
-const para = (text: string) => [
-  {
-    _type: "block",
-    style: "normal",
-    children: [{ _type: "span", text }],
-  },
-];
 
 const category = (
   faqs: Array<{ title?: string; richText?: ReturnType<typeof para> }>
