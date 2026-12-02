@@ -5,79 +5,87 @@ import { Logger } from "@workspace/logger";
 
 const logger = new Logger("AutoRedirect");
 
-export const handler = documentEventHandler(async ({ context, event }) => {
-  const client = createClient({
-    ...context.clientOptions,
-    useCdn: false,
-    apiVersion: DEFAULT_SANITY_API_VERSION,
-  });
+/** The blueprint's projection: the slug before and after the publish. */
+interface SlugChange {
+  beforeSlug: string | null;
+  slug: string | null;
+}
 
-  const { beforeSlug, slug } = event.data;
+export const handler = documentEventHandler<SlugChange>(
+  async ({ context, event }) => {
+    const client = createClient({
+      ...context.clientOptions,
+      useCdn: false,
+      apiVersion: DEFAULT_SANITY_API_VERSION,
+    });
 
-  if (!(slug && beforeSlug)) {
-    logger.info("No slug or beforeSlug provided");
+    const { beforeSlug, slug } = event.data;
 
-    return;
-  }
+    if (!(slug && beforeSlug)) {
+      logger.info("No slug or beforeSlug provided");
 
-  if (slug === beforeSlug) {
-    logger.info("Slug did not change");
+      return;
+    }
 
-    return;
-  }
+    if (slug === beforeSlug) {
+      logger.info("Slug did not change");
 
-  const existingRedirect = await client.fetch(
-    `*[_type == "redirect" && source.current == $beforeSlug][0]`,
-    { beforeSlug },
-  );
+      return;
+    }
 
-  if (existingRedirect) {
-    logger.info(`Redirect already exists for source ${beforeSlug}`);
+    const existingRedirect = await client.fetch<{ _id: string } | null>(
+      `*[_type == "redirect" && source.current == $beforeSlug][0]`,
+      { beforeSlug },
+    );
 
-    return;
-  }
+    if (existingRedirect) {
+      logger.info(`Redirect already exists for source ${beforeSlug}`);
 
-  // A reverse redirect would bounce the two slugs forever.
-  const loopRedirect = await client.fetch(
-    `*[_type == "redirect" && source.current == $slug && destination.current == $beforeSlug][0]`,
-    { slug, beforeSlug },
-  );
+      return;
+    }
 
-  if (loopRedirect) {
-    logger.warn("Redirect loop detected");
+    // A reverse redirect would bounce the two slugs forever.
+    const loopRedirect = await client.fetch<{ _id: string } | null>(
+      `*[_type == "redirect" && source.current == $slug && destination.current == $beforeSlug][0]`,
+      { slug, beforeSlug },
+    );
 
-    return;
-  }
+    if (loopRedirect) {
+      logger.warn("Redirect loop detected");
 
-  // Repoint redirects that land on the old slug, so /a -> /b followed by a
-  // rename of /b to /c leaves /a -> /c, not a two-hop chain. The loop check
-  // above already returned if one of them starts at the new slug.
-  const chained: string[] = await client.fetch(
-    `*[_type == "redirect" && status == "active" && destination.current == $beforeSlug]._id`,
-    { beforeSlug },
-  );
+      return;
+    }
 
-  const redirect = {
-    _type: "redirect",
-    status: "active",
-    source: {
-      current: beforeSlug,
-    },
-    destination: {
-      current: slug,
-    },
-    permanent: "true",
-  };
+    // Repoint redirects that land on the old slug, so /a -> /b followed by a
+    // rename of /b to /c leaves /a -> /c, not a two-hop chain. The loop check
+    // above already returned if one of them starts at the new slug.
+    const chained = await client.fetch<string[]>(
+      `*[_type == "redirect" && status == "active" && destination.current == $beforeSlug]._id`,
+      { beforeSlug },
+    );
 
-  // One transaction, so /a is never repointed without the /b redirect. No
-  // catch: a failed write errors the invocation and shows in the Function logs.
-  await client.mutate([
-    ...chained.map((id) => ({
-      patch: { id, set: { "destination.current": slug } },
-    })),
-    { create: redirect },
-  ]);
-  logger.info(
-    `Redirect from ${beforeSlug} to ${slug} created, ${chained.length} repointed`,
-  );
-});
+    const redirect = {
+      _type: "redirect",
+      status: "active",
+      source: {
+        current: beforeSlug,
+      },
+      destination: {
+        current: slug,
+      },
+      permanent: "true",
+    };
+
+    // One transaction, so /a is never repointed without the /b redirect. No
+    // catch: a failed write errors the invocation and shows in the Function logs.
+    await client.mutate([
+      ...chained.map((id) => ({
+        patch: { id, set: { "destination.current": slug } },
+      })),
+      { create: redirect },
+    ]);
+    logger.info(
+      `Redirect from ${beforeSlug} to ${slug} created, ${chained.length} repointed`,
+    );
+  },
+);

@@ -25,11 +25,13 @@ async function loadBlueprint(
   process.argv = argv;
 
   // defineBlueprint returns a function that builds the manifest.
-  return (await import("./sanity.blueprint")).default();
+  const { default: blueprint } = await import("./sanity.blueprint");
+
+  return blueprint();
 }
 
 function invalidateTags(blueprint: Awaited<ReturnType<typeof loadBlueprint>>) {
-  return blueprint.resources?.find((r) => r?.name === "invalidate-tags");
+  return blueprint.resources?.find((r) => r.name === "invalidate-tags");
 }
 
 describe("sanity.blueprint", () => {
@@ -133,10 +135,12 @@ describe("sanity.blueprint", () => {
 
   it("only fires auto-redirect for pages and blog posts", async () => {
     const blueprint = await loadBlueprint();
-    const fn = blueprint.resources?.find((r) => r?.name === "auto-redirect");
+    const fn = blueprint.resources?.find((r) => r.name === "auto-redirect");
 
     expect(fn).toMatchObject({
-      event: { filter: expect.stringContaining('_type in ["page", "blog"]') },
+      event: {
+        filter: '_type in ["page", "blog"] && delta::changedAny(slug.current)',
+      },
     });
   });
 });
