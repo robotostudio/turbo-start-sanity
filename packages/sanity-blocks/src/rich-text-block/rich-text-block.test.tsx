@@ -1,3 +1,4 @@
+import { TableBlock } from "@workspace/sanity-blocks/internal/table-block";
 import { RichTextBlock } from "@workspace/sanity-blocks/rich-text-block/index";
 import { renderToStaticMarkup } from "react-dom/server";
 
@@ -48,31 +49,26 @@ test("RichTextBlock lets long links, inline code and text wrap", () => {
   expect(html).not.toMatch(/<code [^>]*whitespace-nowrap/);
 });
 
-test("RichTextBlock keeps words whole in table cells so the table scrolls", () => {
+test("TableBlock keeps words whole in cells so a wide table scrolls", () => {
   const html = renderToStaticMarkup(
-    <RichTextBlock
-      richText={[
+    <TableBlock
+      cellComponents={{}}
+      rows={[
         {
-          _type: "table",
-          _key: "table-1",
-          rows: [
+          _key: "r1",
+          cells: [
             {
-              _key: "r1",
-              cells: [
+              _key: "c1",
+              value: [
                 {
-                  _key: "c1",
-                  value: [
+                  _type: "block",
+                  _key: "b1",
+                  children: [
                     {
-                      _type: "block",
-                      _key: "b1",
-                      children: [
-                        {
-                          _type: "span",
-                          _key: "s1",
-                          marks: ["code"],
-                          text: "useEffect",
-                        },
-                      ],
+                      _type: "span",
+                      _key: "s1",
+                      marks: ["code"],
+                      text: "useEffect",
                     },
                   ],
                 },
