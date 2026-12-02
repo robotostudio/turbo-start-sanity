@@ -10,6 +10,7 @@ import {
   runId,
   STUDIO_URL,
   SYNC_TIMEOUT,
+  skipUnlessCI,
   soft,
   status,
   test,
@@ -205,7 +206,7 @@ test.describe("revalidate webhook fails closed", () => {
 
   test("correct secret revalidates", async ({ request }) => {
     const secret = process.env.SANITY_REVALIDATE_SECRET;
-    test.skip(!secret, "SANITY_REVALIDATE_SECRET is not set");
+    skipUnlessCI(!secret, "SANITY_REVALIDATE_SECRET is not set");
     const response = await request.post(route, {
       data,
       headers: { Authorization: `Bearer ${secret}` },

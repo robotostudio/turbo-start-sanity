@@ -22,6 +22,39 @@ test.describe("Smoke: static routes", { tag: "@smoke" }, () => {
       expect(response?.status()).toBe(404);
     });
   }
+
+  test("an unknown URL 404s", async ({ request }) => {
+    const response = await request.get(
+      `/this-page-does-not-exist-${crypto.randomUUID()}`
+    );
+
+    expect(response.status()).toBe(404);
+  });
+});
+
+test.describe("Smoke: Markdown twins", { tag: "@smoke" }, () => {
+  for (const path of ["/index.md", "/blog.md"]) {
+    test(`${path} serves Markdown`, async ({ request }) => {
+      const response = await request.get(path);
+
+      expect(response.status()).toBe(200);
+      expect(response.headers()["content-type"]).toContain("text/markdown");
+      expect((await response.text()).trim()).not.toBe("");
+    });
+  }
+
+  test("Accept: text/markdown on / serves Markdown and varies on Accept", async ({
+    request,
+  }) => {
+    const response = await request.get("/", {
+      headers: { Accept: "text/markdown" },
+    });
+
+    expect(response.status()).toBe(200);
+    expect(response.headers()["content-type"]).toContain("text/markdown");
+    expect(response.headers().vary?.toLowerCase()).toContain("accept");
+    expect(await response.text()).not.toContain("<html");
+  });
 });
 
 test.describe("Smoke: dynamic slug pages", { tag: "@smoke" }, () => {
