@@ -18,6 +18,10 @@ const env = createEnv({
     // FAQ ask box; `/api/ask` returns 503 until both are set.
     SANITY_CONTEXT_ENDPOINT: z.url().optional(),
     SANITY_CONTEXT_TOKEN: z.string().min(1).optional(),
+    // Lifts the navbar's GitHub stars fetch off the shared unauthenticated rate
+    // limit. Optional: without it the request is unauthenticated, and a failed
+    // count only hides the stars.
+    GITHUB_TOKEN: z.string().min(1).optional(),
   },
 
   experimental__runtimeEnv: {

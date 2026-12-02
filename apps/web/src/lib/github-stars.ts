@@ -1,7 +1,10 @@
+import { env } from "@workspace/env/server";
 import { cacheLife, cacheTag } from "next/cache";
 
 const REVALIDATE_SECONDS = 3600;
-const EXPIRE_SECONDS = 86_400;
+const SUCCESS_CACHE_LIFE = { revalidate: REVALIDATE_SECONDS, expire: 86_400 };
+// An `expire` under 5 minutes would make the entry a dynamic hole at prerender.
+const FAILURE_CACHE_LIFE = { revalidate: 60, expire: 300 };
 const REQUEST_TIMEOUT_MS = 3000;
 const MEMO_TTL_MS = REVALIDATE_SECONDS * 1000;
 // Owner/repo: word chars, dots, dashes only — no slashes can escape /repos/ (SSRF guard).
@@ -26,28 +29,43 @@ function parseRepo(gitHubUrl: string): string | null {
   }
 }
 
-// Own cache scope (separate from the navbar) on an hourly cadence, bustable via
-// the "github-stars" tag. Throws on failure so only a successful count is ever
-// cached — the next request retries instead of pinning a stale `null`.
-async function fetchGithubStars(repo: string): Promise<number> {
+// Own cache scope (separate from the navbar), bustable via the "github-stars"
+// tag. It never throws: Next fails the prerender, and so `next build`, on an
+// error thrown inside a "use cache" scope even when the caller catches it. A
+// failure is cached for a minute instead of an hour, so the next request soon
+// retries rather than pinning `null`. A build that hits a failure passes that
+// minute on to every route the navbar renders in, until a fetch succeeds.
+async function fetchGithubStars(repo: string): Promise<number | null> {
   "use cache";
-  cacheLife({ revalidate: REVALIDATE_SECONDS, expire: EXPIRE_SECONDS });
   cacheTag("github-stars");
 
-  const response = await fetch(`https://api.github.com/repos/${repo}`, {
-    headers: { Accept: "application/vnd.github+json" },
-    signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
-  });
-  if (!response.ok) {
-    throw new Error(`GitHub stars request failed with ${response.status}`);
+  const stars = await requestGithubStars(repo);
+  cacheLife(stars === null ? FAILURE_CACHE_LIFE : SUCCESS_CACHE_LIFE);
+  return stars;
+}
+
+async function requestGithubStars(repo: string): Promise<number | null> {
+  try {
+    // Inside the `try`: a token a header cannot carry throws here.
+    const headers = new Headers({ Accept: "application/vnd.github+json" });
+    if (env.GITHUB_TOKEN) {
+      headers.set("Authorization", `Bearer ${env.GITHUB_TOKEN}`);
+    }
+    const response = await fetch(`https://api.github.com/repos/${repo}`, {
+      headers,
+      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+    });
+    if (!response.ok) {
+      return null;
+    }
+    const { stargazers_count } = (await response.json()) as {
+      stargazers_count?: unknown;
+    };
+    return typeof stargazers_count === "number" ? stargazers_count : null;
+  } catch {
+    // Bad token, network error, timeout or a body that is not JSON.
+    return null;
   }
-  const { stargazers_count } = (await response.json()) as {
-    stargazers_count?: number;
-  };
-  if (typeof stargazers_count !== "number") {
-    throw new TypeError("GitHub stars response missing stargazers_count");
-  }
-  return stargazers_count;
 }
 
 export async function getGithubStars(
@@ -63,15 +81,11 @@ export async function getGithubStars(
     return remembered.stars;
   }
 
-  try {
-    const stars = await fetchGithubStars(repo);
-    lastKnownStars.set(repo, {
-      stars,
-      staleAt: performance.now() + MEMO_TTL_MS,
-    });
-    return stars;
-  } catch {
+  const stars = await fetchGithubStars(repo);
+  if (stars === null) {
     // A stale count keeps the link in the bar; `null` removes it entirely.
     return remembered?.stars ?? null;
   }
+  lastKnownStars.set(repo, { stars, staleAt: performance.now() + MEMO_TTL_MS });
+  return stars;
 }
