@@ -4,17 +4,17 @@ import {
   type PortableTextReactComponents,
 } from "next-sanity";
 
-export interface TableCellValue {
+interface TableCellValue {
   _key: string;
   value?: PortableTextBlock[] | null;
 }
 
-export interface TableRowValue {
+interface TableRowValue {
   _key: string;
   cells?: TableCellValue[] | null;
 }
 
-export interface TableBlockValue {
+interface TableBlockValue {
   headerRows?: number | null;
   rows?: TableRowValue[] | null;
 }
@@ -83,7 +83,9 @@ export function TableBlock({
 
   return (
     <div className="not-prose my-6 overflow-x-auto">
-      <table className="w-full border-collapse text-sm">
+      {/* Cells inherit `wrap-anywhere` from the rich-text root. Reset it here
+          so a wide table scrolls instead of splitting words. */}
+      <table className="w-full border-collapse text-sm wrap-normal">
         {headRows.length > 0 ? (
           <thead>
             {headRows.map((row) => (

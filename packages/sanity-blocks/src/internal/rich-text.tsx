@@ -103,7 +103,7 @@ const components: Partial<PortableTextReactComponents> = {
   block: headingBlocks(new Map()),
   marks: {
     code: ({ children }) => (
-      <code className="rounded-none border border-border bg-zinc-200 px-1.5 py-0.5 font-mono text-[0.85em] text-foreground before:content-none after:content-none lg:whitespace-nowrap dark:bg-zinc-800">
+      <code className="rounded-none border border-border bg-zinc-200 px-1.5 py-0.5 font-mono text-[0.85em] text-foreground before:content-none after:content-none dark:bg-zinc-800">
         {children}
       </code>
     ),
@@ -205,8 +205,11 @@ export function RichText<T extends RichTextValue>({
     <div
       className={cn(
         // `strong` is the design's highlight treatment: foreground ink at
-        // normal weight, not bold.
-        "prose prose-zinc dark:prose-invert max-w-none prose-headings:scroll-m-24 prose-a:decoration-dotted prose-strong:font-normal prose-strong:text-foreground prose-h2:first:mt-0 dark:prose-headings:text-zinc-100",
+        // normal weight, not bold. `wrap-anywhere` breaks a long word, URL or
+        // code run (marks inherit it) so the clipped `body` does not hide it.
+        // `break-words` is not enough: it leaves min-content width alone, so
+        // inside a grid item with `min-width: auto` the track still grows.
+        "prose prose-zinc dark:prose-invert max-w-none prose-headings:scroll-m-24 prose-a:decoration-dotted prose-strong:font-normal prose-strong:text-foreground prose-h2:first:mt-0 dark:prose-headings:text-zinc-100 wrap-anywhere",
         className
       )}
     >

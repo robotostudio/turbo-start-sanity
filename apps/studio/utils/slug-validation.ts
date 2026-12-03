@@ -88,7 +88,9 @@ const CONFIGS: Record<string, SlugValidationOptions> = {
           ["/api", "API routes"],
         ] as const;
         return reserved
-          .filter(([prefix]) => slug.startsWith(prefix))
+          .filter(
+            ([prefix]) => slug === prefix || slug.startsWith(`${prefix}/`)
+          )
           .map(
             ([prefix, label]) =>
               `Pages cannot use "${prefix}" prefix - reserved for ${label}`
