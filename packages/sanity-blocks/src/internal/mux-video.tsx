@@ -1,6 +1,7 @@
 "use client";
 
 import { cn } from "@workspace/tailwind-config/utils";
+import { useMediaQuery } from "@workspace/ui/hooks/use-media-query";
 import { Play } from "lucide-react";
 import { stegaClean } from "next-sanity";
 import dynamic from "next/dynamic";
@@ -51,7 +52,13 @@ export function MuxVideo({
   title,
   video,
 }: Readonly<MuxVideoProps>) {
-  const autoPlay = Boolean(options?.autoPlay);
+  const prefersReducedMotion = useMediaQuery(
+    "(prefers-reduced-motion: reduce)"
+  );
+  // Reduced motion turns autoplay into the play button. An unknown preference
+  // (the server, the first render) waits too, so a reduced-motion visitor
+  // never downloads a player that is unmounted a frame later.
+  const autoPlay = Boolean(options?.autoPlay) && prefersReducedMotion === false;
   // Derived, not seeded: Presentation keeps the instance mounted across edits,
   // so state initialised at mount would ignore the editor's toggle.
   const [pressed, setPressed] = useState(false);
