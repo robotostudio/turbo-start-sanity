@@ -93,6 +93,10 @@ vi.mock("@workspace/env/client", () => ({
   },
 }));
 
+// The newsletter block reads its endpoint from the server env, which needs
+// the site's secrets to validate. No endpoint: the block renders no form.
+vi.mock("@workspace/env/server", () => ({ env: {} }));
+
 const read = (file: string) => readFileSync(path.join(__dirname, file), "utf8");
 
 describe("page builder client boundary", () => {
