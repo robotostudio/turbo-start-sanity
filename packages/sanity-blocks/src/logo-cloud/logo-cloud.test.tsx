@@ -106,3 +106,40 @@ test("logoCloudRepeats measures a raster logo by its cropped width", () => {
 
   expect(logoCloudRepeats([logo])).toBe(10);
 });
+
+test("LogoCloud offers a pause toggle, and drops it with the motion under reduced motion", () => {
+  const html = renderToStaticMarkup(
+    <LogoCloud
+      logos={[
+        { _key: "logo-1", image: { id: "image-abc-200x80-png", alt: "A" } },
+      ]}
+    />
+  );
+
+  const toggle = html.match(/<button[^>]*>/)?.[0] ?? "";
+  expect(toggle).toContain('aria-label="Pause scrolling logos"');
+  expect(toggle).toContain('aria-pressed="false"');
+  expect(toggle).toContain("motion-reduce:hidden");
+  // Playing until pressed: the CSS pause hook is absent.
+  expect(html).not.toMatch(/ data-paused=/);
+  expect(html).toContain("data-paused:[animation-play-state:paused]");
+});
+
+test("LogoCloud wraps the first list and hides the loop copies under reduced motion", () => {
+  const html = renderToStaticMarkup(
+    <LogoCloud
+      logos={[
+        { _key: "logo-1", image: { id: "image-abc-200x80-png", alt: "A" } },
+      ]}
+    />
+  );
+
+  expect(html).toContain("motion-reduce:animate-none");
+  // One visible list that wraps, every copy hidden with the motion.
+  expect(html.match(/motion-reduce:flex-wrap/g)).toHaveLength(1);
+  const copies = html.match(/<div aria-hidden="true"[^>]*>/g) ?? [];
+  expect(copies.length).toBeGreaterThan(0);
+  for (const copy of copies) {
+    expect(copy).toContain("motion-reduce:hidden");
+  }
+});
