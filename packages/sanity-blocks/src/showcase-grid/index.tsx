@@ -1,8 +1,8 @@
 import {
-  resolveAssetId,
   SanityImage,
   type SanityImageData,
 } from "@workspace/sanity-blocks/internal/sanity-image";
+import { resolveAssetId } from "@workspace/sanity-blocks/internal/sanity-image-asset";
 import { cn } from "@workspace/tailwind-config/utils";
 
 import { normalizedLogoHeight } from "../internal/logo-height";
