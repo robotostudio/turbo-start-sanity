@@ -16,7 +16,7 @@ import { NavLink } from "@/components/elements/nav-link";
 import { GithubStars } from "@/components/github-stars";
 import { Logo } from "@/components/logo";
 import { MobileMenu } from "@/components/mobile-menu";
-import type { ColumnLink, NavigationData } from "@/types";
+import type { ColumnLink, MenuLinkIcons, NavigationData } from "@/types";
 
 // Focus-visible mirrors the `hover-surface` wash so keyboard and pointer land
 // on the same colour. The `data-nav-on` overrides win over both, keeping the
@@ -182,8 +182,11 @@ function useNavContrast(headerRef: React.RefObject<HTMLElement | null>) {
 export function Navbar({
   navbarData,
   settingsData,
+  menuIcons,
   stars,
-}: Readonly<NavigationData & { stars?: number | null }>) {
+}: Readonly<
+  NavigationData & { menuIcons?: MenuLinkIcons; stars?: number | null }
+>) {
   const { columns, buttons, gitHubUrl } = navbarData || {};
   const { siteTitle, logos } = settingsData || {};
   const headerRef = useRef<HTMLElement>(null);
@@ -288,7 +291,11 @@ export function Navbar({
               gitHubUrl={gitHubUrl}
               stars={stars}
             />
-            <MobileMenu navbarData={navbarData} settingsData={settingsData} />
+            <MobileMenu
+              menuIcons={menuIcons}
+              navbarData={navbarData}
+              settingsData={settingsData}
+            />
           </div>
         </div>
       </div>

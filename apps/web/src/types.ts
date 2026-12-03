@@ -6,6 +6,7 @@ import type {
   QueryHomePageDataResult,
   QueryNavbarDataResult,
 } from "@workspace/sanity/types";
+import type { ReactNode } from "react";
 
 export type PageBuilderBlock = Get<
   QueryHomePageDataResult,
@@ -36,6 +37,9 @@ export type NavigationData = {
   settingsData: QueryGlobalSeoSettingsResult;
 };
 
+/** Menu link icons rendered on the server, keyed by the link's `_key`. */
+export type MenuLinkIcons = Record<string, ReactNode>;
+
 type NavColumn = Get<QueryNavbarDataResult, "columns", number>;
 
 export type ColumnLink =
@@ -47,6 +51,6 @@ export type MenuLinkProps = {
   name: string;
   href: string;
   description?: string;
-  icon?: string | null;
+  icon?: ReactNode;
   onClick?: () => void;
 };
