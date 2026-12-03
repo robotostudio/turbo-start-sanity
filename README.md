@@ -220,7 +220,7 @@ because the singleton test publishes into the real `navbar`, `footer` and
 per dataset — the singletons are shared. CI builds and serves both halves inside
 the runner and runs the same specs after a merge, on the Production deployment
 of the commit at the head of `main`, not on every PR. A newer merge replaces a
-run still waiting in the queue, and a run is cut off after 15 minutes. To run
+run still waiting in the queue, and a run is cut off after 25 minutes. To run
 it against a branch before merging (it shares that queue, so a dispatch made
 while a merge run waits replaces it):
 

@@ -158,10 +158,15 @@ jobs:
          startsWith(github.event.deployment.environment, 'Production') ||
          startsWith(github.event.deployment.environment, 'production'))))
     runs-on: ubuntu-latest
-    # Passing runs took 7-13 min (10 runs, 2026-12-02/03). The cap counts run
-    # time only, never time waiting in the queue. A run cut off here leaves the
-    # same dataset snapshot as a cancel, which the next run restores.
-    timeout-minutes: 15
+    # Sized from the worst legitimate run, not from passing ones. The slowest
+    # pass took 15m10s (run 46825020113; 80 passes on 2026-12-01/03 took 7-15
+    # min). A flake that passes on retry adds one 120s test timeout plus a
+    # rerun of its serial file, and the biggest file (presentation-blocks) took
+    # 98s. Allowing two flaky files in one run: 15m10s + 2 x (120s + 98s) =
+    # 22m26s, rounded up to 25. Still a hard cap, so a hang ends here. It
+    # counts run time only, never time waiting in the queue. A run cut off here
+    # leaves the same dataset snapshot as a cancel, which the next run restores.
+    timeout-minutes: 25
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
