@@ -4,7 +4,6 @@ import type { ElementType } from "react";
 import {
   SanityImage as BaseSanityImage,
   buildSrc,
-  buildSrcSet,
   type WrapperProps,
 } from "sanity-image";
 
@@ -69,22 +68,29 @@ export function SanityImage({ image, ...props }: SanityImageProps) {
     );
   }
 
+  // The lib's preview mode hides the real <img> (opacity:0) until a React
+  // onLoad reveals it, so the image cannot paint before hydration. That is
+  // fine below the fold, and the LCP's whole cost above it: a priority image
+  // drops the preview and renders one plain <img src srcSet> on the server.
+  const isPriority =
+    props.loading === "eager" || props.fetchPriority === "high";
+  const preview = isPriority ? undefined : image.preview;
+
   const processedData = {
     id,
     alt: props.alt ?? image.alt ?? "",
-    ...(image.preview && { preview: image.preview }),
+    ...(preview && { preview }),
     ...(isFiniteAll(image.hotspot, HOTSPOT_KEYS) && { hotspot: image.hotspot }),
     ...(isFiniteAll(image.crop, CROP_KEYS) && { crop: image.crop }),
   };
 
-  // The sanity-image lib hides the real <img> (opacity:0) until an onLoad
-  // handler reveals it, so a preview image never appears without JS.
-  // NoScriptFallback renders a plain, correctly-sized <img> for that case; the
-  // global `img[data-lqip]{display:none}` no-JS rule hides the lib placeholder.
+  // A preview image never appears without JS. NoScriptFallback renders a
+  // plain, correctly-sized <img> for that case; the global
+  // `img[data-lqip]{display:none}` no-JS rule hides the lib placeholder.
   return (
     <>
       <ImageWrapper {...props} {...processedData} />
-      {image.preview ? (
+      {preview ? (
         <NoScriptFallback
           alt={processedData.alt}
           crop={processedData.crop}
@@ -99,6 +105,8 @@ export function SanityImage({ image, ...props }: SanityImageProps) {
 
 // Plain <img> shown only with JS off, reusing the caller's layout props and the
 // same URL builder the lib uses, so crop/hotspot framing matches the JS render.
+// One `src` at the requested width, no srcset: the noscript text ships in every
+// page's HTML, and a full candidate list per image adds up on a logo grid.
 function NoScriptFallback({
   alt,
   crop,
@@ -129,9 +137,7 @@ function NoScriptFallback({
         className={imgProps.className}
         height={imgProps.height}
         loading={imgProps.loading}
-        sizes={imgProps.sizes}
         src={buildSrc(query).src}
-        srcSet={buildSrcSet(query).join(", ")}
         style={imgProps.style}
         width={imgProps.width}
       />
