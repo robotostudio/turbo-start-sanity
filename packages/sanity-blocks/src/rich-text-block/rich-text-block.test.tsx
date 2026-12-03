@@ -43,9 +43,10 @@ test("RichTextBlock lets long links, inline code and text wrap", () => {
     />
   );
 
-  expect(html).toMatch(/class="prose [^"]*break-words/);
-  expect(html).toMatch(/<a [^>]*class="[^"]*\[overflow-wrap:anywhere\]/);
-  expect(html).toMatch(/<code [^>]*class="[^"]*\[overflow-wrap:anywhere\]/);
+  // `anywhere`, not `break-word`: only `anywhere` lowers min-content width,
+  // so a long word inside a grid item with `min-width: auto` still breaks.
+  expect(html).toMatch(/class="prose [^"]*\bwrap-anywhere\b/);
+  expect(html).not.toMatch(/break-words/);
   expect(html).not.toMatch(/<code [^>]*whitespace-nowrap/);
 });
 
@@ -80,7 +81,5 @@ test("TableBlock keeps words whole in cells so a wide table scrolls", () => {
     />
   );
 
-  expect(html).toMatch(
-    /<table [^>]*class="[^"]*\[&amp;_code\]:\[overflow-wrap:normal\]/
-  );
+  expect(html).toMatch(/<table [^>]*class="[^"]*\bwrap-normal\b/);
 });

@@ -31,6 +31,6 @@ test("CTABlock lets a long button label wrap instead of clipping", () => {
 
   expect(anchor).toContain("whitespace-normal");
   expect(anchor).toContain("max-w-full");
-  expect(anchor).toContain("[overflow-wrap:anywhere]");
+  expect(anchor).toContain("wrap-anywhere");
   expect(anchor).not.toContain("whitespace-nowrap");
 });
