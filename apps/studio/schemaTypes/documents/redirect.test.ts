@@ -94,55 +94,23 @@ describe("SOURCE_TAKEN_QUERY", () => {
 });
 
 describe("ACTIVE_REDIRECTS_QUERY", () => {
-  const dataset = [
-    {
-      _id: "live",
-      _type: "redirect",
-      status: "active",
-      source: { current: "/b" },
-      destination: { current: "/a" },
-    },
-    {
-      _id: "inactive",
-      _type: "redirect",
-      status: "inactive",
-      source: { current: "/c" },
-      destination: { current: "/a" },
-    },
-    {
-      _id: "drafts.other",
-      _type: "redirect",
-      status: "active",
-      source: { current: "/d" },
-      destination: { current: "/a" },
-    },
-    {
-      _id: "versions.r1.other",
-      _type: "redirect",
-      status: "active",
-      source: { current: "/e" },
-      destination: { current: "/a" },
-    },
-    {
-      _id: "no-destination",
-      _type: "redirect",
-      status: "active",
-      source: { current: "/f" },
-    },
-    {
-      _id: "no-source",
-      _type: "redirect",
-      status: "active",
-      destination: { current: "/a" },
-    },
-    {
-      _id: "drafts.me",
-      _type: "redirect",
-      status: "active",
-      source: { current: "/a" },
-      destination: { current: "/b" },
-    },
+  // [_id, status, source, destination]; undefined leaves the field out.
+  const rows: [string, string, string?, string?][] = [
+    ["live", "active", "/b", "/a"],
+    ["inactive", "inactive", "/c", "/a"],
+    ["drafts.other", "active", "/d", "/a"],
+    ["versions.r1.other", "active", "/e", "/a"],
+    ["no-destination", "active", "/f", undefined],
+    ["no-source", "active", undefined, "/a"],
+    ["drafts.me", "active", "/a", "/b"],
   ];
+  const dataset = rows.map(([_id, status, source, destination]) => ({
+    _id,
+    _type: "redirect",
+    status,
+    ...(source && { source: { current: source } }),
+    ...(destination && { destination: { current: destination } }),
+  }));
 
   it("returns only other published, active, complete redirects", async () => {
     const result = await evaluate(parse(ACTIVE_REDIRECTS_QUERY), {
