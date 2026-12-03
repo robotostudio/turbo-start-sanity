@@ -9,6 +9,7 @@ import { RichTextBlock } from "@workspace/sanity-blocks/rich-text-block/index";
 import { ShowcaseGrid } from "@workspace/sanity-blocks/showcase-grid/index";
 import { SocialGrid } from "@workspace/sanity-blocks/social-grid/index";
 import { SubscribeNewsletter } from "@workspace/sanity-blocks/subscribe-newsletter/index";
+import type { NewsletterSignup } from "@workspace/sanity-blocks/subscribe-newsletter/subscribe-state";
 import { VideoFeature } from "@workspace/sanity-blocks/video-feature/index";
 import { cn } from "@workspace/tailwind-config/utils";
 import { createDataAttribute } from "next-sanity";
@@ -37,6 +38,14 @@ type SanityDataAttributeConfig = {
   readonly path: string;
 };
 
+// No provider: an editor sees why the form is missing, a visitor sees none.
+function newsletterSignup(editable: boolean): NewsletterSignup {
+  if (isNewsletterConfigured()) {
+    return { status: "form", action: subscribeNewsletter };
+  }
+  return { status: editable ? "setup-note" : "hidden" };
+}
+
 /**
  * Renders the component for a single block, asserting the query result
  * against its PagebuilderType so a GROQ or schema rename breaks the build
@@ -45,6 +54,7 @@ type SanityDataAttributeConfig = {
 function renderBlockComponent(
   block: PageBuilderBlock,
   isFirst: boolean,
+  editable: boolean,
   dataSanity?: string
 ) {
   switch (block?._type) {
@@ -77,7 +87,7 @@ function renderBlockComponent(
       return (
         <SubscribeNewsletter
           {...(block as PagebuilderType<"subscribeNewsletter">)}
-          action={isNewsletterConfigured() ? subscribeNewsletter : undefined}
+          signup={newsletterSignup(editable)}
         />
       );
     case "logoCloud":
@@ -127,7 +137,8 @@ function renderBlock(
   block: PageBuilderBlock,
   index: number,
   id: string,
-  type: string
+  type: string,
+  editable: boolean
 ) {
   // The leading hero's wrapper is `display: contents` so the banner pins
   // against this grid, and a box-less element measures 0x0 in the visual
@@ -146,6 +157,7 @@ function renderBlock(
     renderBlockComponent(
       block,
       index === 0,
+      editable,
       isLeadingHero ? dataSanity : undefined
     );
 
@@ -184,7 +196,7 @@ export function PageBuilder({
 
   const keys = blockKeys(initialBlocks);
   const blocks = initialBlocks.map((block, index) =>
-    renderBlock(block, index, id, type)
+    renderBlock(block, index, id, type, editable)
   );
   const dataSanity = createSanityDataAttribute({
     id,

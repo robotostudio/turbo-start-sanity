@@ -32,8 +32,10 @@ export async function subscribeEmail(
       body: JSON.stringify({ email }),
       signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
     });
-    // The body is never read: cancel it so the socket is freed now.
-    await response.body?.cancel();
+    // The body is never read: cancel it so the socket is freed now. Not
+    // awaited: a failed cancel must not turn a sign-up that worked into a
+    // failure the visitor retries.
+    response.body?.cancel().catch(() => undefined);
     if (!response.ok) {
       // The status only: the address is personal data and stays out of logs.
       logger.error("Provider rejected a sign-up", { status: response.status });

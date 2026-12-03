@@ -6,7 +6,7 @@ import { SanityImage } from "@workspace/sanity-blocks/internal/sanity-image";
 import { cn } from "@workspace/tailwind-config/utils";
 
 import { SubscribeNewsletterForm } from "./subscribe-newsletter-form";
-import type { SubscribeAction } from "./subscribe-state";
+import type { NewsletterSignup } from "./subscribe-state";
 
 export interface NewsletterTestimonial {
   authorImage?: SanityImageData | null;
@@ -17,10 +17,11 @@ export interface NewsletterTestimonial {
 }
 
 export interface SubscribeNewsletterProps {
-  // The server action that signs an email up. Left out when no newsletter
-  // provider is configured, and then the block shows no form at all.
-  action?: SubscribeAction;
   helperText?: RichTextValue;
+  // The form with the server action that signs an email up. With no
+  // newsletter provider: a note for an editor in Presentation, and nothing
+  // for a visitor.
+  signup?: NewsletterSignup;
   subTitle?: RichTextValue;
   testimonial?: NewsletterTestimonial | null;
   title?: string | null;
@@ -70,8 +71,20 @@ function TestimonialPanel({
   );
 }
 
+// Tells an editor why the preview has no form. Visitors never get it.
+function SetupNote() {
+  return (
+    <p className="border border-muted-foreground/40 border-dashed px-4 py-3 text-muted-foreground text-sm leading-5">
+      Sign-up form hidden: set{" "}
+      <code className="font-mono text-foreground">
+        NEWSLETTER_SUBSCRIBE_URL
+      </code>
+    </p>
+  );
+}
+
 export function SubscribeNewsletter({
-  action,
+  signup = { status: "hidden" },
   title,
   subTitle,
   helperText,
@@ -114,9 +127,13 @@ export function SubscribeNewsletter({
                 />
               )}
             </div>
-            {action && (
+            {signup.status !== "hidden" && (
               <div className="flex w-full flex-col items-start gap-3">
-                <SubscribeNewsletterForm action={action} />
+                {signup.status === "form" ? (
+                  <SubscribeNewsletterForm action={signup.action} />
+                ) : (
+                  <SetupNote />
+                )}
                 {helperText && (
                   <RichText
                     className="text-muted-foreground text-sm leading-5 [&_a]:rounded-none [&_a]:font-medium [&_a]:text-foreground [&_a]:underline [&_a]:decoration-solid"

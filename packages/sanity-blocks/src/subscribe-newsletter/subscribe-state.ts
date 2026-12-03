@@ -3,12 +3,23 @@
 export type SubscribeState =
   | { status: "idle" }
   | { status: "success" }
-  | { status: "error"; error: "invalid-email" | "failed"; email: string };
+  | {
+      status: "error";
+      error: "invalid-email" | "failed" | "rate-limited";
+      email: string;
+    };
 
 export type SubscribeAction = (
   previous: SubscribeState,
   formData: FormData
 ) => Promise<SubscribeState>;
+
+// What the block shows in place of a sign-up: the form, a note telling an
+// editor in Presentation why there is none, or nothing for a visitor.
+export type NewsletterSignup =
+  | { status: "form"; action: SubscribeAction }
+  | { status: "setup-note" }
+  | { status: "hidden" };
 
 export const INITIAL_SUBSCRIBE_STATE: SubscribeState = { status: "idle" };
 

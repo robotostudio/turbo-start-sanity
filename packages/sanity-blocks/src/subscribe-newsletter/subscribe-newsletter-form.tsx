@@ -15,6 +15,7 @@ const MESSAGES = {
   success: "Thanks, you're subscribed.",
   "invalid-email": "Enter a valid email address.",
   failed: "Something went wrong. Please try again.",
+  "rate-limited": "Too many tries in a short time. Please wait a minute.",
 } as const;
 
 const PENDING_MESSAGE = "Subscribing…";
@@ -42,9 +43,7 @@ export function SubscribeResult({
         "min-h-5 text-sm leading-5",
         // useActionState keeps the last state while a retry is pending, so
         // the pending text must not inherit the error's red.
-        !pending && state.status === "error"
-          ? "text-destructive-foreground"
-          : "text-foreground"
+        !pending && state.status === "error" ? "text-danger" : "text-foreground"
       )}
       id={id}
       role="status"
@@ -95,7 +94,7 @@ export function SubscribeNewsletterForm({
             type="text"
           />
         </div>
-        <SubscribeNewsletterButton />
+        <SubscribeNewsletterButton pending={pending} />
       </form>
       <SubscribeResult id={resultId} pending={pending} state={state} />
     </>
