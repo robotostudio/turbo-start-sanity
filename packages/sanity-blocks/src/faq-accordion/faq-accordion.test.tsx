@@ -151,7 +151,13 @@ test("FaqAccordion renders answers on the server, outside the client module", ()
   expect(read("./faq-accordion-client.tsx")).not.toMatch(/rich-text/);
   // A value import from the server module would pull RichText, PortableText
   // and CodeBlock into the client graph. Only `import type` is erased.
-  expect(read("./faq-accordion-client.tsx")).not.toMatch(
-    /^import (?!type )[^;]*from "(\.\/index|@workspace\/sanity-blocks\/faq-accordion\/index)"/m
+  // Strip the type-only imports, then no path to the server module may remain:
+  // not a value import, a side-effect import or a re-export.
+  const clientValueImports = read("./faq-accordion-client.tsx").replace(
+    /^import type [^;]*;/gm,
+    ""
+  );
+  expect(clientValueImports).not.toMatch(
+    /["'](\.|\.\/index(\.tsx?)?|\.\.\/faq-accordion\/index|@workspace\/sanity-blocks\/faq-accordion\/index)["']/
   );
 });

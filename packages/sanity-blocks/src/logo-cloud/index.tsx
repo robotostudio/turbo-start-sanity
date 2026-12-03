@@ -47,8 +47,9 @@ const LOGO_GAP = 48;
 const MAX_LOGOS_PER_CYCLE = 20;
 
 // A raster logo renders its crop, so it is narrower (or shorter) than the
-// asset. An SVG renders the original file, crop and all, so it keeps the
-// asset's ratio. A half-filled crop is ignored, as `SanityImage` ignores it.
+// asset. An SVG renders the whole original file and ignores the crop, so it
+// keeps the asset's ratio. A half-filled crop is ignored, as `SanityImage`
+// ignores it.
 function croppedAspectRatio(image: SanityImageData | null | undefined) {
   const aspectRatio = aspectRatioFromId(image);
   const crop = image?.crop;
