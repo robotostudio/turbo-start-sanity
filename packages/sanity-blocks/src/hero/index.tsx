@@ -12,7 +12,7 @@ import { Suspense } from "react";
 import { muxPlaybackId, muxThumbnailUrl } from "../internal/mux";
 import type { HeroVideoData, HeroVideoVariant } from "./hero-video";
 import { HeroVideo, HeroVideoToggle } from "./hero-video";
-import { isMuxPath, mediaTypeOf } from "./media-type";
+import { hasVideoSource, isMuxPath, mediaTypeOf } from "./media-type";
 
 export type { HeroVideoData, HeroVideoVariant } from "./hero-video";
 
@@ -143,6 +143,13 @@ export function HeroBlock({
   isFirst,
   video,
 }: Readonly<HeroBlockProps>) {
+  // Room for the pause toggle below the navbar, kept only when there is a
+  // video to pause, so a hero without one keeps its old layout.
+  const bannerFloor =
+    hasVideoSource(video?.light) || hasVideoSource(video?.dark)
+      ? "min-h-36"
+      : "min-h-0";
+
   const banner = (
     <>
       <HeroPosters eager video={video} />
@@ -181,7 +188,9 @@ export function HeroBlock({
         className="relative flex min-h-svh flex-col bg-background"
         id="hero"
       >
-        <div className="relative min-h-36 flex-1 overflow-hidden">{banner}</div>
+        <div className={cn("relative flex-1 overflow-hidden", bannerFloor)}>
+          {banner}
+        </div>
         <div className="relative z-10 bg-background pt-6 pb-8 md:pt-8 md:pb-12">
           <Suspense fallback={null}>
             <HeroVideoToggle video={video} />
@@ -195,7 +204,10 @@ export function HeroBlock({
   return (
     <>
       <div
-        className="hero-park relative z-0 h-[calc(100svh-var(--hero-copy))] min-h-36 overflow-hidden bg-background lg:sticky lg:top-0"
+        className={cn(
+          "hero-park relative z-0 h-[calc(100svh-var(--hero-copy))] overflow-hidden bg-background lg:sticky lg:top-0",
+          bannerFloor
+        )}
         data-sanity={dataSanity}
         id="hero"
       >

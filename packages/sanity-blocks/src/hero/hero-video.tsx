@@ -55,17 +55,6 @@ export interface HeroVideoData {
 const BACKGROUND_CLASS =
   "pointer-events-none size-full object-cover object-[50%_45%] transition-opacity duration-700 ease-out";
 
-function hasFiles(variant?: HeroVideoVariant | null): boolean {
-  return Boolean(variant?.webm || variant?.hevc || variant?.mobileWebm);
-}
-
-/** Whether the path this variant selected has something to play. */
-function hasSource(variant?: HeroVideoVariant | null): boolean {
-  return isMuxPath(mediaTypeOf(variant))
-    ? Boolean(muxPlaybackId(variant?.mux))
-    : hasFiles(variant);
-}
-
 /**
  * Identifies the clip on screen. A theme toggle mounts a fresh element, so
  * readiness has to expire with the source it was earned for.
@@ -126,6 +115,25 @@ function pickSources(variant: HeroVideoVariant | null, rung: DeliveryRung) {
     hevc: stegaClean(variant?.hevc) ?? undefined,
     webm: stegaClean(webm) ?? undefined,
   };
+}
+
+/**
+ * Whether this variant renders a clip at this rung, matching what the
+ * background elements render: a set holding only `mobileWebm` plays nothing on
+ * the desktop rung, so it gets no toggle there and the light variant stands in.
+ */
+export function playsOn(
+  variant: HeroVideoVariant | null | undefined,
+  rung: DeliveryRung
+): boolean {
+  if (!variant) {
+    return false;
+  }
+  if (isMuxPath(mediaTypeOf(variant))) {
+    return Boolean(muxPlaybackId(variant.mux));
+  }
+  const sources = pickSources(variant, rung);
+  return Boolean(sources.webm || sources.hevc);
 }
 
 type BackgroundProps = Readonly<{
@@ -340,14 +348,15 @@ function useHeroMotion(video?: HeroVideoData | null) {
     "(prefers-reduced-motion: reduce)"
   );
   const choice = useSyncExternalStore(subscribeToChoice, getChoice, getChoice);
+  const rung = deliveryRung();
   // Dark falls back to the light variant so a single upload still works.
   const variant =
-    resolvedTheme === "dark" && hasSource(video?.dark)
+    resolvedTheme === "dark" && playsOn(video?.dark, rung)
       ? video?.dark
       : video?.light;
   return {
     paused: isMotionPaused(choice, prefersReducedMotion),
-    variant: variant && hasSource(variant) ? variant : null,
+    variant: variant && playsOn(variant, rung) ? variant : null,
   };
 }
 
