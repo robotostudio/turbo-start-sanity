@@ -2,7 +2,8 @@ import path from "node:path";
 import { defineConfig } from "vitest/config";
 
 export default defineConfig({
-  // tsconfig keeps JSX for Next; component tests need it compiled.
+  // tsconfig keeps JSX as-is for Next, so a test that imports a component
+  // needs the transform here.
   oxc: { jsx: { runtime: "automatic" } },
   resolve: {
     // Workspace packages get their own pnpm copy of these (different peers),

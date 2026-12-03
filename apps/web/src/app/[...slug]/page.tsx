@@ -94,7 +94,7 @@ export default async function SlugPage({
   if (!pageData) {
     notFound();
   }
-  return <SlugPageContent pageData={pageData} slug={slug} />;
+  return <SlugPageContent editable={false} pageData={pageData} slug={slug} />;
 }
 
 // Cached published fetch; a miss lets the caller return a real 404.
@@ -125,7 +125,7 @@ async function SlugPageInner({
   if (!pageData) {
     notFound();
   }
-  return <SlugPageContent pageData={pageData} slug={slug} />;
+  return <SlugPageContent editable={stega} pageData={pageData} slug={slug} />;
 }
 
 async function getDraftSlugPage({
@@ -147,7 +147,8 @@ async function getDraftSlugPage({
 function SlugPageContent({
   pageData,
   slug,
-}: Readonly<{ pageData: SlugPageData; slug: string[] }>) {
+  editable,
+}: Readonly<{ pageData: SlugPageData; slug: string[]; editable: boolean }>) {
   const { title, pageBuilder, _id, _type } = pageData ?? {};
 
   if (!Array.isArray(pageBuilder) || pageBuilder.length === 0) {
@@ -176,7 +177,12 @@ function SlugPageContent({
         <Breadcrumbs crumbs={crumbs} />
       )}
       <main className={hasLeadingHero ? "-mt-16" : undefined}>
-        <PageBuilder id={_id} pageBuilder={pageBuilder} type={_type} />
+        <PageBuilder
+          editable={editable}
+          id={_id}
+          pageBuilder={pageBuilder}
+          type={_type}
+        />
       </main>
     </>
   );

@@ -9,7 +9,8 @@
     "format:check": "biome format .",
     "lint": "biome lint .",
     "sync-thumbnails": "node --experimental-strip-types scripts/sync-thumbnails.ts",
-    "test": "vitest run"
+    "test": "vitest run",
+    "test:coverage": "vitest run --coverage"
   },
   "peerDependencies": {
     "next": ">=16",
@@ -41,6 +42,7 @@
     "@types/react": "catalog:",
     "@types/react-dom": "catalog:",
     "@vitejs/plugin-react": "^6.3.0",
+    "@vitest/coverage-v8": "catalog:",
     "@workspace/typescript-config": "workspace:*",
     "next": "16.4.5",
     "typescript": "catalog:",
@@ -66,6 +68,7 @@
     "./internal/rich-text": "./src/internal/rich-text.tsx",
     "./internal/sanity-buttons": "./src/internal/sanity-buttons.tsx",
     "./internal/sanity-image": "./src/internal/sanity-image.tsx",
+    "./internal/sanity-image-asset": "./src/internal/sanity-image-asset.ts",
     "./internal/sanity-icon": "./src/internal/sanity-icon.tsx",
     "./internal/sanity-rich-text": "./src/internal/sanity-rich-text.ts",
     "./internal/schema-fields": "./src/internal/schema-fields.ts",
