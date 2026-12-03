@@ -49,6 +49,7 @@
   "devDependencies": {
     "@sanity/blueprints": "^0.24.0",
     "@types/react": "catalog:",
+    "groq-js": "^2.0.3",
     "typescript": "catalog:",
     "vite": "^8.3.8",
     "vitest": "catalog:"

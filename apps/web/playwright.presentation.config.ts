@@ -57,8 +57,12 @@ export default defineConfig({
   // dev` is Vite), which alone can take longer than the 30s default.
   timeout: 120_000,
   forbidOnly: isCI,
+  // `github` only in CI: it writes `::error` annotations that name each failing
+  // test on the commit's check, where a red run otherwise says only "exit code
+  // 1". Locally those lines are noise.
   reporter: [
     ["list"],
+    ...(isCI ? [["github"] as const] : []),
     ["html", { outputFolder: "playwright-report", open: "never" }],
   ],
   use: {

@@ -48,7 +48,6 @@ function Button({
 
   return (
     <Comp
-      suppressHydrationWarning
       className={cn(buttonVariants({ variant, size, className }))}
       data-slot="button"
       // Lets callers style a specific variant without matching on a class the

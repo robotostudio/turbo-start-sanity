@@ -1,4 +1,3 @@
-import { env } from "@workspace/env/client";
 import { urlFor } from "@workspace/sanity/client";
 import type {
   QueryAllBlogDataForSearchResult,
@@ -18,8 +17,9 @@ import {
   portableTextToMarkdown,
 } from "@workspace/sanity-blocks/internal/portable-text-to-markdown";
 
-// Site origin for absolutizing internal `.md`/page links (already protocol-prefixed).
-const BASE_URL = env.NEXT_PUBLIC_VERCEL_PROJECT_PRODUCTION_URL;
+import { getBaseUrl } from "@/utils";
+
+const BASE_URL = getBaseUrl();
 
 /** Resolves a Sanity image (by asset `_ref`) to a public CDN URL for Markdown. */
 export const resolveImageUrl: NonNullable<
