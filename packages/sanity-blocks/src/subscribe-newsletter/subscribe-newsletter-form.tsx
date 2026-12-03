@@ -37,7 +37,9 @@ export function SubscribeResult({
       aria-live="polite"
       className={cn(
         "min-h-5 text-sm leading-5",
-        state.status === "error" ? "text-destructive" : "text-foreground"
+        state.status === "error"
+          ? "text-destructive-foreground"
+          : "text-foreground"
       )}
       id={id}
       role="status"

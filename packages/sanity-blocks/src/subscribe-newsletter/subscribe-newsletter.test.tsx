@@ -89,7 +89,9 @@ test.each([
     expect(html).toContain('aria-live="polite"');
     expect(html).toContain('role="status"');
     expect(html).toContain(`>${message}</p>`);
-    expect(html.includes("text-destructive")).toBe(state.status === "error");
+    expect(html.includes("text-destructive-foreground")).toBe(
+      state.status === "error"
+    );
   }
 );
 
