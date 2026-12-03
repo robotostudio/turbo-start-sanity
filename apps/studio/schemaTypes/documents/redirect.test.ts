@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 import {
   ACTIVE_REDIRECTS_QUERY,
   findRedirectLoop,
+  type RedirectPair,
   SOURCE_TAKEN_QUERY,
   validateRedirectDestination,
   validateRedirectSource,
@@ -103,6 +104,10 @@ describe("ACTIVE_REDIRECTS_QUERY", () => {
     ["no-destination", "active", "/f", undefined],
     ["no-source", "active", undefined, "/a"],
     ["drafts.me", "active", "/a", "/b"],
+    ["edited", "active", "/h", "/a"],
+    ["versions.r2.edited", "active", "/h", "/z"],
+    ["versions.r2.sibling", "active", "/g", "/a"],
+    ["versions.r2.me", "active", "/a", "/g"],
   ];
   const dataset = rows.map(([_id, status, source, destination]) => ({
     _id,
@@ -112,12 +117,36 @@ describe("ACTIVE_REDIRECTS_QUERY", () => {
     ...(destination && { destination: { current: destination } }),
   }));
 
-  it("returns only other published, active, complete redirects", async () => {
+  async function otherRedirects(release: string): Promise<RedirectPair[]> {
     const result = await evaluate(parse(ACTIVE_REDIRECTS_QUERY), {
       dataset,
-      params: { draft: "drafts.me", published: "me" },
+      params: { draft: "drafts.me", published: "me", release },
     });
-    expect(await result.get()).toEqual([{ source: "/b", destination: "/a" }]);
+    return (await result.get()) as RedirectPair[];
+  }
+
+  it("returns only other published, active, complete redirects", async () => {
+    expect(await otherRedirects("")).toEqual([
+      { source: "/b", destination: "/a" },
+      { source: "/h", destination: "/a" },
+    ]);
+  });
+
+  it("lays this redirect's release over the published ones", async () => {
+    expect(await otherRedirects("r2")).toEqual([
+      { source: "/b", destination: "/a" },
+      { source: "/h", destination: "/z" },
+      { source: "/g", destination: "/a" },
+    ]);
+  });
+
+  it("catches a loop between two redirects in one release", async () => {
+    expect(
+      findRedirectLoop(
+        { source: "/a", destination: "/g" },
+        await otherRedirects("r2")
+      )
+    ).toEqual(["/a", "/g", "/a"]);
   });
 });
 

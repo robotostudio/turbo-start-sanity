@@ -54,12 +54,17 @@ const OTHER_REDIRECTS_FILTER = `_type == "redirect" && !(_id in [$draft, $publis
  */
 export const SOURCE_TAKEN_QUERY = `count(*[${OTHER_REDIRECTS_FILTER} && lower(source.current) == lower($source)])`;
 
+// What Next serves once this redirect goes live: published redirects, with
+// this redirect's release (`$release`, empty outside one) laid over them.
+// Drafts and other releases go live on their own and re-run the check then.
+const LIVE_WITH_RELEASE_FILTER = `((!(_id in path("drafts.**")) && !(_id in path("versions.**")) && count(*[_id == "versions." + $release + "." + ^._id]) == 0) || ($release != "" && _id in path("versions." + $release + ".**")))`;
+
 /**
- * Every other active, published redirect. Only those reach Next, so only they
- * can form a loop; publishing a draft or turning one back on re-runs the
- * check on it.
+ * Every other redirect that will be active alongside this one. Only active
+ * ones reach Next, so only they can form a loop; turning one back on re-runs
+ * the check on it.
  */
-export const ACTIVE_REDIRECTS_QUERY = `*[${OTHER_REDIRECTS_FILTER} && !(_id in path("drafts.**")) && !(_id in path("versions.**")) && status == "active" && defined(source.current) && defined(destination.current)]{ "source": source.current, "destination": destination.current }`;
+export const ACTIVE_REDIRECTS_QUERY = `*[${OTHER_REDIRECTS_FILTER} && ${LIVE_WITH_RELEASE_FILTER} && status == "active" && defined(source.current) && defined(destination.current)]{ "source": source.current, "destination": destination.current }`;
 
 // Next matches redirect sources without regard to case.
 function samePath(a: string, b: string): boolean {

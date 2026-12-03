@@ -1,9 +1,14 @@
 import { TrendingUpDown } from "lucide-react";
 import type { SlugValue } from "sanity";
-import { defineField, defineType, getDraftId, getPublishedId } from "sanity";
+import {
+  defineField,
+  defineType,
+  getDraftId,
+  getPublishedId,
+  getVersionFromId,
+} from "sanity";
 
 import { API_VERSION } from "@/utils/constant";
-
 import {
   ACTIVE_REDIRECTS_QUERY,
   findRedirectLoop,
@@ -104,7 +109,10 @@ export const redirect = defineType({
           const client = getClient({ apiVersion: API_VERSION });
           const existing = await client.fetch<RedirectPair[]>(
             ACTIVE_REDIRECTS_QUERY,
-            idsOf(redirect)
+            {
+              ...idsOf(redirect),
+              release: getVersionFromId(redirect?._id ?? "") ?? "",
+            }
           );
           const loop = findRedirectLoop({ source, destination }, existing);
           if (loop) {
