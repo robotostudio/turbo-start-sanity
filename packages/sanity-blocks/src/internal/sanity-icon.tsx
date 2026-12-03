@@ -1,3 +1,7 @@
+"use client";
+
+// Client because `DynamicIcon` is a client component and its `fallback` is a
+// function, which a Server Component cannot pass across the boundary.
 import { cn } from "@workspace/tailwind-config/utils";
 import { TriangleAlert } from "lucide-react";
 import { DynamicIcon, type IconName } from "lucide-react/dynamic";

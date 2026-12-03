@@ -32,7 +32,7 @@ export interface MarkdownCard {
   richText?: PortableTextValue;
 }
 
-export interface MarkdownFaq {
+interface MarkdownFaq {
   _key?: string | null;
   _id?: string;
   title?: string | null;

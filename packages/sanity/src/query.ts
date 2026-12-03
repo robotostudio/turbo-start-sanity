@@ -156,13 +156,6 @@ const pageBuilderFragment = /* groq */ `
   }
 `;
 
-/** Type-reference only — never fetched; drives TS inference for image objects. */
-export const queryImageType = defineQuery(`
-  *[_type == "page" && defined(image)][0]{
-    ${imageFragment}
-  }.image
-`);
-
 export const queryHomePageData =
   defineQuery(`*[_type == "homePage" && _id == "homePage"][0]{
     ...,
