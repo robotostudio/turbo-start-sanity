@@ -130,6 +130,12 @@ describe("ACTIVE_REDIRECTS_QUERY", () => {
       source: { current: "/f" },
     },
     {
+      _id: "no-source",
+      _type: "redirect",
+      status: "active",
+      destination: { current: "/a" },
+    },
+    {
       _id: "drafts.me",
       _type: "redirect",
       status: "active",
