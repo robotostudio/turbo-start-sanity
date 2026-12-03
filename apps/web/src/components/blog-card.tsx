@@ -12,9 +12,17 @@ type BlogImageProps = {
   image: Blog["image"];
   title?: string | null;
   className?: string;
+  priority?: boolean;
 };
 
-function BlogImage({ image, title, className }: Readonly<BlogImageProps>) {
+// Only the first featured card can be the LCP. The rest load lazily and keep
+// their LQIP preview, so they never compete with it for bandwidth.
+function BlogImage({
+  image,
+  title,
+  className,
+  priority = false,
+}: Readonly<BlogImageProps>) {
   if (!image?.id) {
     return null;
   }
@@ -26,10 +34,10 @@ function BlogImage({ image, title, className }: Readonly<BlogImageProps>) {
         "absolute inset-0 size-full rounded-none object-cover",
         className
       )}
-      fetchPriority="high"
+      fetchPriority={priority ? "high" : undefined}
       height={600}
       image={image}
-      loading="eager"
+      loading={priority ? "eager" : "lazy"}
       sizes="(min-width: 1440px) 700px, (min-width: 1024px) calc((100vw - 40px) / 2), calc(100vw - 40px)"
       width={800}
     />
@@ -122,7 +130,10 @@ function BlogMeta({
   );
 }
 
-export function FeaturedBlogCard({ blog }: BlogCardProps) {
+export function FeaturedBlogCard({
+  blog,
+  priority = false,
+}: Readonly<BlogCardProps & { priority?: boolean }>) {
   const { title, publishedAt, slug, description, image, authors, category } =
     blog ?? {};
 
@@ -145,7 +156,7 @@ export function FeaturedBlogCard({ blog }: BlogCardProps) {
         </div>
       </div>
       <div className="relative order-first min-h-60 overflow-hidden border-border border-b lg:order-last lg:min-h-full lg:border-b-0 lg:border-s">
-        <BlogImage image={image} title={title} />
+        <BlogImage image={image} priority={priority} title={title} />
       </div>
     </article>
   );
