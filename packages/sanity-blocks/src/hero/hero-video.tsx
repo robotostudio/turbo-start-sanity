@@ -5,9 +5,22 @@ import { cn } from "@workspace/tailwind-config/utils";
 import { useMediaQuery } from "@workspace/ui/hooks/use-media-query";
 import { stegaClean } from "next-sanity";
 import { useTheme } from "next-themes";
-import { lazy, use, useState } from "react";
+import {
+  lazy,
+  type Ref,
+  Suspense,
+  use,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
 import { browser } from "react-dom";
 
+import {
+  isMotionPaused,
+  type MotionChoice,
+  MotionToggle,
+} from "../internal/motion-toggle";
 import { type MuxVideoData, muxMp4Url, muxPlaybackId } from "../internal/mux";
 import { isMuxPath, mediaTypeOf } from "./media-type";
 
@@ -116,13 +129,21 @@ function pickSources(variant: HeroVideoVariant | null, rung: DeliveryRung) {
 }
 
 type BackgroundProps = Readonly<{
+  autoPlay: boolean;
   className?: string;
   onReady: () => void;
+  ref: Ref<HTMLVideoElement>;
   variant: HeroVideoVariant;
 }>;
 
 /** Mux: one upload, an adaptive ladder, and hls.js to drive it. */
-function MuxBackground({ className, onReady, variant }: BackgroundProps) {
+function MuxBackground({
+  autoPlay,
+  className,
+  onReady,
+  ref,
+  variant,
+}: BackgroundProps) {
   const rung = deliveryRung();
   const playbackId = muxPlaybackId(variant.mux);
   if (!playbackId) {
@@ -138,7 +159,7 @@ function MuxBackground({ className, onReady, variant }: BackgroundProps) {
   return (
     <MuxVideo
       aria-hidden
-      autoPlay
+      autoPlay={autoPlay}
       className={className}
       // `pointer-events-none` is what keeps this decorative: without it a
       // right-click offers Chrome's "Show controls", which sticks per-site and
@@ -158,6 +179,7 @@ function MuxBackground({ className, onReady, variant }: BackgroundProps) {
       playbackId={playbackId}
       playsInline
       preload="auto"
+      ref={ref}
       renditionOrder={thin ? undefined : "desc"}
       streamType="on-demand"
       tabIndex={-1}
@@ -177,7 +199,13 @@ function MuxBackground({ className, onReady, variant }: BackgroundProps) {
  * link gets no step-down — it just buffers. Resolution follows the viewport,
  * matching what the hand-encoded set does across the same breakpoint.
  */
-function MuxMp4Background({ className, onReady, variant }: BackgroundProps) {
+function MuxMp4Background({
+  autoPlay,
+  className,
+  onReady,
+  ref,
+  variant,
+}: BackgroundProps) {
   const rung = deliveryRung();
   const playbackId = muxPlaybackId(variant.mux);
   const src = muxMp4Url(playbackId, rung);
@@ -188,7 +216,7 @@ function MuxMp4Background({ className, onReady, variant }: BackgroundProps) {
   return (
     <video
       aria-hidden="true"
-      autoPlay
+      autoPlay={autoPlay}
       className={className}
       disablePictureInPicture
       disableRemotePlayback
@@ -198,6 +226,7 @@ function MuxMp4Background({ className, onReady, variant }: BackgroundProps) {
       onCanPlay={onReady}
       playsInline
       preload="auto"
+      ref={ref}
       src={src}
       tabIndex={-1}
     />
@@ -205,7 +234,13 @@ function MuxMp4Background({ className, onReady, variant }: BackgroundProps) {
 }
 
 /** Sanity: the hand-encoded set, served straight off the asset CDN. */
-function FileBackground({ className, onReady, variant }: BackgroundProps) {
+function FileBackground({
+  autoPlay,
+  className,
+  onReady,
+  ref,
+  variant,
+}: BackgroundProps) {
   const rung = deliveryRung();
   const sources = pickSources(variant, rung);
   if (!(sources.webm || sources.hevc)) {
@@ -215,7 +250,7 @@ function FileBackground({ className, onReady, variant }: BackgroundProps) {
   return (
     <video
       aria-hidden="true"
-      autoPlay
+      autoPlay={autoPlay}
       className={className}
       disablePictureInPicture
       disableRemotePlayback
@@ -225,6 +260,7 @@ function FileBackground({ className, onReady, variant }: BackgroundProps) {
       onCanPlay={onReady}
       playsInline
       preload="auto"
+      ref={ref}
       tabIndex={-1}
     >
       {sources.webm && (
@@ -242,6 +278,27 @@ function FileBackground({ className, onReady, variant }: BackgroundProps) {
   );
 }
 
+/** Where the visitor's last press is kept, so a pause survives a reload. */
+const MOTION_STORAGE_KEY = "hero-video-motion";
+
+/** Storage can throw (blocked cookies, private mode), and then nothing is kept. */
+function readStoredChoice(): MotionChoice {
+  try {
+    const stored = globalThis.localStorage?.getItem(MOTION_STORAGE_KEY);
+    return stored === "paused" || stored === "playing" ? stored : null;
+  } catch {
+    return null;
+  }
+}
+
+function storeChoice(choice: Exclude<MotionChoice, null>) {
+  try {
+    globalThis.localStorage?.setItem(MOTION_STORAGE_KEY, choice);
+  } catch {
+    // Nothing kept: the toggle still works for this page view.
+  }
+}
+
 /**
  * Background video for the hero, layered over the poster.
  *
@@ -252,6 +309,10 @@ function FileBackground({ className, onReady, variant }: BackgroundProps) {
  *
  * Which element renders is the variant's own `mediaType`, so one page can be
  * served by Mux and another by the Sanity CDN with nothing else differing.
+ *
+ * A pause toggle sits in the corner (WCAG 2.2.2). Reduced motion starts it
+ * paused, and a clip that has never played is not mounted at all, so neither
+ * its bytes nor the Mux player load until the visitor presses play.
  */
 export function HeroVideo({
   className,
@@ -262,6 +323,15 @@ export function HeroVideo({
   const prefersReducedMotion = useMediaQuery(
     "(prefers-reduced-motion: reduce)"
   );
+  const [choice, setChoice] = useState<MotionChoice>(readStoredChoice);
+  const paused = isMotionPaused(choice, prefersReducedMotion);
+  // Latched: once a clip has played, pausing keeps the element, so play
+  // resumes from the same frame instead of refetching from the start.
+  const [started, setStarted] = useState(false);
+  if (!(paused || started)) {
+    setStarted(true);
+  }
+  const videoRef = useRef<HTMLVideoElement>(null);
   // The clip that decoded a frame, not a boolean: a theme toggle mounts a
   // fresh element, so readiness expires with the source it was earned for.
   const [readyKey, setReadyKey] = useState<string | null>(null);
@@ -273,9 +343,31 @@ export function HeroVideo({
       : video?.light;
   const sourceKey = sourceKeyOf(variant);
 
-  if (prefersReducedMotion || !(variant && hasSource(variant))) {
+  // `autoPlay` covers a fresh element; this covers the one already on screen.
+  useEffect(() => {
+    const element = videoRef.current;
+    if (!element) {
+      return;
+    }
+    if (paused) {
+      element.pause();
+      return;
+    }
+    element.play().catch(() => {
+      // Autoplay refused (a power saver, say): the poster stays, and the
+      // toggle still reads as playing, which a second press corrects.
+    });
+  }, [paused]);
+
+  if (!(variant && hasSource(variant))) {
     return null;
   }
+
+  const toggle = () => {
+    const next = paused ? "playing" : "paused";
+    storeChoice(next);
+    setChoice(next);
+  };
 
   const shared = cn(
     BACKGROUND_CLASS,
@@ -283,9 +375,34 @@ export function HeroVideo({
     className
   );
   const onReady = () => setReadyKey(sourceKey);
-  const props = { className: shared, onReady, variant };
+  const props = {
+    autoPlay: !paused,
+    className: shared,
+    onReady,
+    ref: videoRef,
+    variant,
+  };
 
-  switch (mediaTypeOf(variant)) {
+  return (
+    <>
+      {/* Its own boundary: the Mux player is lazy, so a press of play on a
+          Mux hero suspends here, and the outer boundary would hide the
+          toggle that was just pressed and drop its focus. */}
+      <Suspense fallback={null}>
+        {started && <HeroBackground {...props} />}
+      </Suspense>
+      <MotionToggle
+        className="absolute right-4 bottom-4 z-10 md:right-6 md:bottom-6"
+        label="Pause background video"
+        onToggle={toggle}
+        paused={paused}
+      />
+    </>
+  );
+}
+
+function HeroBackground(props: BackgroundProps) {
+  switch (mediaTypeOf(props.variant)) {
     case "mux":
       return <MuxBackground {...props} />;
     case "mux-mp4":
