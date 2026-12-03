@@ -180,7 +180,7 @@ pnpm format:check     # Check formatting without writing
 pnpm check-types      # TypeScript checks across the workspace
 pnpm type             # Run Sanity type generation tasks
 
-pnpm test             # Vitest unit tests (sanity-blocks, env, web, studio)
+pnpm test             # Vitest unit tests (sanity-blocks, sanity, env, web, studio)
 pnpm test:e2e         # Playwright smoke tests against a running or deployed site
 pnpm --filter web test:e2e:presentation   # Studio → website loop, see Tests
 ```
