@@ -4,8 +4,8 @@ import { Button } from "@workspace/ui/components/button";
 import { LoaderCircle } from "lucide-react";
 import { useFormStatus } from "react-dom";
 
-// The only client part of the newsletter block: `useFormStatus` needs a client
-// component, so the rest of the block stays on the server.
+// `useFormStatus` needs a client component. The form's result region, not
+// this button, announces progress, so the block has one live region.
 export function SubscribeNewsletterButton() {
   const { pending } = useFormStatus();
   return (
@@ -27,9 +27,6 @@ export function SubscribeNewsletterButton() {
       ) : (
         "Subscribe"
       )}
-      <span aria-live="polite" className="sr-only" role="status">
-        {pending ? "Subscribing…" : ""}
-      </span>
     </Button>
   );
 }

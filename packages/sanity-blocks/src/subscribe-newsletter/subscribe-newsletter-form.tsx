@@ -17,16 +17,19 @@ const MESSAGES = {
   failed: "Something went wrong. Please try again.",
 } as const;
 
-export function subscribeMessage(state: SubscribeState): string {
+const PENDING_MESSAGE = "Subscribing…";
+
+function subscribeMessage(state: SubscribeState): string {
   if (state.status === "idle") {
     return "";
   }
   return state.status === "success" ? MESSAGES.success : MESSAGES[state.error];
 }
 
-// Rendered from the first paint, so a screen reader is already watching the
-// region when the result text arrives, and announces it. Empty while a submit
-// is pending, so a retry that ends in the same message is announced again.
+// The block's only live region. Rendered from the first paint, so a screen
+// reader is already watching it when the result arrives, and announces it.
+// It reads "Subscribing…" while a submit is pending, so a retry that ends in
+// the same message still changes the text and is announced again.
 export function SubscribeResult({
   id,
   pending = false,
@@ -44,7 +47,7 @@ export function SubscribeResult({
       id={id}
       role="status"
     >
-      {pending ? "" : subscribeMessage(state)}
+      {pending ? PENDING_MESSAGE : subscribeMessage(state)}
     </p>
   );
 }

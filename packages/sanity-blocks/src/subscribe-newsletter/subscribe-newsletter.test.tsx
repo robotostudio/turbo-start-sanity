@@ -63,6 +63,9 @@ test("SubscribeNewsletter renders the form and an empty live region with an acti
   expect(html).toMatch(
     /<p[^>]*aria-live="polite"[^>]*role="status"[^>]*><\/p>/
   );
+  // One live region (the button has none), so a result is announced once.
+  expect(html.match(/aria-live=/g)).toHaveLength(1);
+  expect(html.match(/role="status"/g)).toHaveLength(1);
   // A server action form posts back to the page, never with a plain
   // `method="post"` the route cannot answer.
   expect(html).not.toContain('method="post"');
@@ -95,7 +98,7 @@ test.each([
   }
 );
 
-test("SubscribeResult clears while a submit is pending, so a repeat is announced", () => {
+test("SubscribeResult reads Subscribing while pending, so a repeat is announced", () => {
   const html = renderToStaticMarkup(
     <SubscribeResult
       id="result"
@@ -104,7 +107,7 @@ test("SubscribeResult clears while a submit is pending, so a repeat is announced
     />
   );
 
-  expect(html).toMatch(/<p[^>]*><\/p>/);
+  expect(html).toMatch(/<p[^>]*>Subscribing…<\/p>/);
 });
 
 test("SubscribeNewsletter is a server component; only the form parts are client", () => {
