@@ -573,7 +573,7 @@
               }
             ]
           },
-          "optional": false
+          "optional": true
         },
         "mux": {
           "type": "objectAttribute",
@@ -817,7 +817,7 @@
               }
             ]
           },
-          "optional": false
+          "optional": true
         },
         "mux": {
           "type": "objectAttribute",

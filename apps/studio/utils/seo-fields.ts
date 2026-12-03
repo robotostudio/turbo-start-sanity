@@ -9,7 +9,6 @@ export const seoFields = [
     title: "SEO Meta Title Override",
     description:
       "This will override the meta title. If left blank it will inherit the page title.",
-    validation: (rule) => rule.warning("A page title is required"),
     group: GROUP.SEO,
   }),
   defineField({
@@ -19,10 +18,7 @@ export const seoFields = [
     description:
       "This will override the meta description. If left blank it will inherit the description from the page description.",
     rows: 2,
-    validation: (rule) => [
-      rule.warning("A description is required"),
-      rule.max(160).warning("No more than 160 characters"),
-    ],
+    validation: (rule) => rule.max(160).warning("No more than 160 characters"),
     group: GROUP.SEO,
   }),
   defineField({
