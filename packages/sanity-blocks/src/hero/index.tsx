@@ -147,7 +147,7 @@ export function HeroBlock({
   // video to pause, so a hero without one keeps its old layout.
   const bannerFloor =
     hasVideoSource(video?.light) || hasVideoSource(video?.dark)
-      ? "min-h-36"
+      ? "min-h-36 [--hero-banner-floor:9rem]"
       : "min-h-0";
 
   const banner = (
