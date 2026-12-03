@@ -12,7 +12,7 @@ export type Crumb = {
 };
 
 /** Turns a slug segment into a human label: `pd-blowers` -> `Pd Blowers`. */
-export function humanizeSegment(segment: string): string {
+function humanizeSegment(segment: string): string {
   return segment
     .split("-")
     .filter(Boolean)

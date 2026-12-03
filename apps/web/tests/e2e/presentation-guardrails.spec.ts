@@ -10,6 +10,7 @@ import {
   runId,
   STUDIO_URL,
   SYNC_TIMEOUT,
+  skipUnlessCI,
   soft,
   status,
   test,
@@ -147,6 +148,10 @@ test("seo: overrides reach the metadata, noindex hides the page from the sitemap
   );
   // Annotated rather than skipped: `test.skip` here would abandon the robots
   // and sitemap assertions below, which have nothing to do with the image.
+  // Under CI a missing image fails instead, like `skipUnlessCI`.
+  if (process.env.CI) {
+    expect(asset, "CI must provide an image asset").toBeTruthy();
+  }
   if (asset) {
     await expect(
       publicTab.locator('meta[property="og:image"]').first()
@@ -205,7 +210,7 @@ test.describe("revalidate webhook fails closed", () => {
 
   test("correct secret revalidates", async ({ request }) => {
     const secret = process.env.SANITY_REVALIDATE_SECRET;
-    test.skip(!secret, "SANITY_REVALIDATE_SECRET is not set");
+    skipUnlessCI(!secret, "SANITY_REVALIDATE_SECRET is not set");
     const response = await request.post(route, {
       data,
       headers: { Authorization: `Bearer ${secret}` },

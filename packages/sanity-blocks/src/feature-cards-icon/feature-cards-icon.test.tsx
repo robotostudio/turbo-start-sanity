@@ -25,6 +25,11 @@ test("FeatureCardsWithIcon renders the card list", () => {
   expect(html).toMatch(/Highlights/);
   expect(html).toMatch(/Reusable/);
   expect(html).toMatch(/One shared implementation/);
+  // `break-words` beside the rich-text root's `wrap-anywhere` would fight it
+  // for `overflow-wrap`, and could bring back the 375px overflow.
+  const prose = html.match(/<div class="(prose [^"]*)"/)?.[1] ?? "";
+  expect(prose).toContain("wrap-anywhere");
+  expect(prose).not.toContain("break-words");
 });
 
 test("FeatureCardsWithIcon renders with no cards", () => {

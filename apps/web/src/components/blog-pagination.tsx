@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { startTransition, useOptimistic } from "react";
 
-export type PaginationProps = {
+type PaginationProps = {
   currentPage: number;
   totalPages: number;
   basePath?: string;
