@@ -55,9 +55,11 @@ const OTHER_REDIRECTS_FILTER = `_type == "redirect" && !(_id in [$draft, $publis
 export const SOURCE_TAKEN_QUERY = `count(*[${OTHER_REDIRECTS_FILTER} && lower(source.current) == lower($source)])`;
 
 // What Next serves once this redirect goes live: published redirects, with
-// this redirect's release (`$release`, empty outside one) laid over them.
-// Drafts and other releases go live on their own and re-run the check then.
-const LIVE_WITH_RELEASE_FILTER = `((!(_id in path("drafts.**")) && !(_id in path("versions.**")) && count(*[_id == "versions." + $release + "." + ^._id]) == 0) || ($release != "" && _id in path("versions." + $release + ".**")))`;
+// this redirect's release (`$release`, empty outside one) laid over them. A
+// release version marked for unpublishing hides its published copy and
+// counts as gone. Drafts and other releases go live on their own and re-run
+// the check then.
+const LIVE_WITH_RELEASE_FILTER = `((!(_id in path("drafts.**")) && !(_id in path("versions.**")) && count(*[_id == "versions." + $release + "." + ^._id]) == 0) || ($release != "" && _id in path("versions." + $release + ".**") && !(_system.delete == true)))`;
 
 /**
  * Every other redirect that will be active alongside this one. Only active

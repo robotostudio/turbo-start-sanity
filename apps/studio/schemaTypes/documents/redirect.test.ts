@@ -108,6 +108,8 @@ describe("ACTIVE_REDIRECTS_QUERY", () => {
     ["versions.r2.edited", "active", "/h", "/z"],
     ["versions.r2.sibling", "active", "/g", "/a"],
     ["versions.r2.me", "active", "/a", "/g"],
+    ["removed", "active", "/i", "/a"],
+    ["versions.r2.removed", "active", "/i", "/a"],
   ];
   const dataset = rows.map(([_id, status, source, destination]) => ({
     _id,
@@ -115,6 +117,7 @@ describe("ACTIVE_REDIRECTS_QUERY", () => {
     status,
     ...(source && { source: { current: source } }),
     ...(destination && { destination: { current: destination } }),
+    ...(_id === "versions.r2.removed" && { _system: { delete: true } }),
   }));
 
   async function otherRedirects(release: string): Promise<RedirectPair[]> {
@@ -129,6 +132,7 @@ describe("ACTIVE_REDIRECTS_QUERY", () => {
     expect(await otherRedirects("")).toEqual([
       { source: "/b", destination: "/a" },
       { source: "/h", destination: "/a" },
+      { source: "/i", destination: "/a" },
     ]);
   });
 
