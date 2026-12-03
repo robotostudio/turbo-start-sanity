@@ -70,7 +70,7 @@ export const handler = documentEventHandler(async ({ context, event }) => {
   }));
   // Published only, on purpose: a draft from the old slug is not live yet.
   const existingRedirect = await client.fetch(
-    `*[_type == "redirect" && status == "active" && source.current == $beforeSlug][0]`,
+    `*[_type == "redirect" && status == "active" && lower(source.current) == lower($beforeSlug)][0]`,
     { beforeSlug }
   );
   if (existingRedirect) {
@@ -88,13 +88,20 @@ export const handler = documentEventHandler(async ({ context, event }) => {
     { beforeSlug, slug },
     { perspective: "raw" }
   );
-  // The Studio allows one redirect per source, active or not, so turn an
-  // inactive one from the old slug back on rather than add a second.
-  // Published only, like the check above.
-  const inactive: { _id: string } | null = await client.fetch(
-    `*[_type == "redirect" && status != "active" && source.current == $beforeSlug][0]`,
-    { beforeSlug }
+  // The Studio allows one redirect per source, active or not, and compares
+  // sources without case, so turn an inactive one from the old slug back on
+  // rather than add a second. Only a published one: a draft alone is not a
+  // redirect yet. Its draft is turned on too, or publishing it would switch
+  // the redirect off again; release versions stay the editor's call.
+  const inactiveIds: string[] = await client.fetch(
+    `*[_type == "redirect" && status != "active" && lower(source.current) == lower($beforeSlug) && ${NOT_RELEASE_VERSION}]._id`,
+    { beforeSlug },
+    { perspective: "raw" }
   );
+  const reuse = inactiveIds.find((id) => !id.startsWith("drafts."));
+  const reuseIds = reuse
+    ? [reuse, `drafts.${reuse}`].filter((id) => inactiveIds.includes(id))
+    : [];
   const redirect = {
     _type: "redirect",
     status: "active",
@@ -114,16 +121,20 @@ export const handler = documentEventHandler(async ({ context, event }) => {
     ...chained.map((id) => ({
       patch: { id, set: { "destination.current": slug } },
     })),
-    inactive
-      ? {
+    ...(reuse
+      ? reuseIds.map((id) => ({
           patch: {
-            id: inactive._id,
-            set: { status: "active", "destination.current": slug },
+            id,
+            set: {
+              status: "active",
+              "destination.current": slug,
+              permanent: "true",
+            },
           },
-        }
-      : { create: redirect },
+        }))
+      : [{ create: redirect }]),
   ]);
   logger.info(
-    `Redirect from ${beforeSlug} to ${slug} ${inactive ? "reactivated" : "created"}, ${chained.length} repointed, ${stale.length} deactivated`
+    `Redirect from ${beforeSlug} to ${slug} ${reuse ? "reactivated" : "created"}, ${chained.length} repointed, ${stale.length} deactivated`
   );
 });

@@ -33,6 +33,10 @@ function matches(
       () => !r._id.startsWith("versions."),
     ],
     [/source\.current == \$(\w+)/, (p) => r.source.current === params[p]],
+    [
+      /lower\(source\.current\) == lower\(\$(\w+)\)/,
+      (p) => r.source.current.toLowerCase() === params[p]?.toLowerCase(),
+    ],
     [/source\.current != \$(\w+)/, (p) => r.source.current !== params[p]],
     [
       /destination\.current == \$(\w+)/,
@@ -136,7 +140,10 @@ const repointed = (id: string, to: string) => ({
 });
 
 const reused = (id: string, to: string) => ({
-  patch: { id, set: { status: "active", "destination.current": to } },
+  patch: {
+    id,
+    set: { status: "active", "destination.current": to, permanent: "true" },
+  },
 });
 
 const deactivated = (id: string) => ({
@@ -207,6 +214,40 @@ describe("auto-redirect", () => {
     expect(store.mutations).toEqual([[reused("r-b", "/c")]]);
   });
 
+  it("turns its draft back on too, so publishing the draft keeps it on", async () => {
+    store.redirects = [
+      { ...redirect("r-b", "/b", "/x"), status: "inactive" },
+      { ...redirect("drafts.r-b", "/b", "/x"), status: "inactive" },
+      { ...redirect("versions.rel.r-b", "/b", "/x"), status: "inactive" },
+    ];
+
+    await rename("/b", "/c");
+
+    expect(store.mutations).toEqual([
+      [reused("r-b", "/c"), reused("drafts.r-b", "/c")],
+    ]);
+  });
+
+  it("matches an inactive source in any case, like the Studio's check", async () => {
+    store.redirects = [
+      { ...redirect("r-b", "/Old-Page", "/x"), status: "inactive" },
+    ];
+
+    await rename("/old-page", "/c");
+
+    expect(store.mutations).toEqual([[reused("r-b", "/c")]]);
+  });
+
+  it("does not reuse an inactive redirect that only exists as a draft", async () => {
+    store.redirects = [
+      { ...redirect("drafts.r-b", "/b", "/x"), status: "inactive" },
+    ];
+
+    await rename("/b", "/c");
+
+    expect(store.mutations).toEqual([[created("/b", "/c")]]);
+  });
+
   it("keeps one redirect per source through a -> b -> a -> b", async () => {
     await rename("/a", "/b");
     await rename("/b", "/a");
@@ -227,6 +268,14 @@ describe("auto-redirect", () => {
     store.redirects = [redirect("r-b", "/b", "/x")];
 
     await rename("/b", "/c");
+
+    expect(store.mutations).toEqual([]);
+  });
+
+  it("writes nothing when an active redirect from the old slug differs only in case", async () => {
+    store.redirects = [redirect("r-b", "/Old-Page", "/x")];
+
+    await rename("/old-page", "/c");
 
     expect(store.mutations).toEqual([]);
   });
