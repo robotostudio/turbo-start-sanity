@@ -3,7 +3,6 @@ import { richTextFragment, urlFragment } from "../internal/groq-fragments";
 export const faqAccordionGroqProjection = /* groq */ `
   _type == "faqAccordion" => {
     ...,
-    "eyebrow": coalesce(eyebrow, null),
     "categories": categories[]{
       _key,
       title,
