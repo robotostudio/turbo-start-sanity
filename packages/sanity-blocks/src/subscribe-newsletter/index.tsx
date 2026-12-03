@@ -1,15 +1,12 @@
-"use client";
-
 import { BlockEyebrow } from "@workspace/sanity-blocks/internal/block-eyebrow";
 import type { RichTextValue } from "@workspace/sanity-blocks/internal/rich-text";
 import { RichText } from "@workspace/sanity-blocks/internal/rich-text";
 import type { SanityImageData } from "@workspace/sanity-blocks/internal/sanity-image";
 import { SanityImage } from "@workspace/sanity-blocks/internal/sanity-image";
 import { cn } from "@workspace/tailwind-config/utils";
-import { Button } from "@workspace/ui/components/button";
-import { LoaderCircle } from "lucide-react";
 import type { ComponentProps } from "react";
-import { useFormStatus } from "react-dom";
+
+import { SubscribeNewsletterButton } from "./subscribe-newsletter-button";
 
 export interface NewsletterTestimonial {
   authorImage?: SanityImageData | null;
@@ -27,34 +24,6 @@ export interface SubscribeNewsletterProps {
   subTitle?: RichTextValue;
   testimonial?: NewsletterTestimonial | null;
   title?: string | null;
-}
-
-function SubscribeNewsletterButton() {
-  const { pending } = useFormStatus();
-  return (
-    <Button
-      aria-label={pending ? "Subscribing..." : "Subscribe to newsletter"}
-      className="shrink-0 rounded-none px-5 py-2.5"
-      disabled={pending}
-      size="sm"
-      type="submit"
-      variant="secondary"
-    >
-      {pending ? (
-        <LoaderCircle
-          aria-hidden="true"
-          className="animate-spin"
-          size={16}
-          strokeWidth={2}
-        />
-      ) : (
-        "Subscribe"
-      )}
-      <span aria-live="polite" className="sr-only" role="status">
-        {pending ? "Subscribing…" : ""}
-      </span>
-    </Button>
-  );
 }
 
 function TestimonialPanel({
