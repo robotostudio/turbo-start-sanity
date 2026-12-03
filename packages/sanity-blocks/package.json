@@ -35,6 +35,7 @@
     "sanity": "catalog:",
     "sanity-image": "^1.3.0",
     "schema-dts": "^2.1.0",
+    "server-only": "^0.0.1",
     "slugify": "^1.6.9"
   },
   "devDependencies": {

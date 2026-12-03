@@ -1,7 +1,10 @@
 // Server only: the lucide namespace below holds every icon, so a client
-// component that imported this file would ship all of them. A client caller
-// takes a `<SanityIcon />` rendered by its server parent as a prop instead
-// (see the mobile menu's `menuLinkIcons`).
+// component that imported this file would ship all of them. `server-only`
+// turns that import into a build error. A client caller takes a
+// `<SanityIcon />` rendered by its server parent as a prop instead (see the
+// mobile menu's `menuLinkIcons`).
+import "server-only";
+
 import { cn } from "@workspace/tailwind-config/utils";
 import * as lucide from "lucide-react";
 import { stegaClean } from "next-sanity";

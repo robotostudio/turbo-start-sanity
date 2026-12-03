@@ -40,6 +40,13 @@ export default defineConfig({
         ),
       },
       {
+        find: /^server-only$/,
+        replacement: path.resolve(
+          import.meta.dirname,
+          "src/internal/testing/server-only.mock.ts"
+        ),
+      },
+      {
         find: "next/link",
         replacement: path.resolve(
           import.meta.dirname,

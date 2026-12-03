@@ -11,6 +11,9 @@ export default defineConfig({
     dedupe: ["next", "next-sanity"],
     alias: {
       "@": path.resolve(__dirname, "src"),
+      // Next aliases `server-only` itself; Vitest would load the throwing
+      // default export.
+      "server-only": path.resolve(__dirname, "src/test/server-only.mock.ts"),
     },
   },
   test: {

@@ -37,7 +37,7 @@ export type NavigationData = {
   settingsData: QueryGlobalSeoSettingsResult;
 };
 
-/** Menu link icons rendered on the server, keyed by the link's `_key`. */
+/** Menu link icons rendered on the server, keyed by `menuLinkIconKey`. */
 export type MenuLinkIcons = Record<string, ReactNode>;
 
 type NavColumn = Get<QueryNavbarDataResult, "columns", number>;

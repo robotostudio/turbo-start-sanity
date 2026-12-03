@@ -28,6 +28,7 @@ import { Suspense, useEffect, useState } from "react";
 import { MenuLink } from "@/components/elements/menu-link";
 import { NavLink } from "@/components/elements/nav-link";
 import { Logo } from "@/components/logo";
+import { menuLinkIconKey } from "@/lib/menu-link-icon-key";
 import type { ColumnLink, MenuLinkIcons, NavigationData } from "@/types";
 
 const TABLET_QUERY = "(min-width: 768px) and (max-width: 1023.98px)";
@@ -180,7 +181,11 @@ export function MobileMenu({
                                   <MenuLink
                                     description={link.description || ""}
                                     href={link.href || ""}
-                                    icon={menuIcons?.[link._key]}
+                                    icon={
+                                      menuIcons?.[
+                                        menuLinkIconKey(column._key, link._key)
+                                      ]
+                                    }
                                     key={link._key}
                                     name={link.name || ""}
                                     onClick={closeMenu}

@@ -1,5 +1,6 @@
 import { SanityIcon } from "@workspace/sanity-blocks/internal/sanity-icon";
 
+import { menuLinkIconKey } from "@/lib/menu-link-icon-key";
 import type { MenuLinkIcons, NavigationData } from "@/types";
 
 /**
@@ -16,7 +17,7 @@ export function menuLinkIcons(
     }
     for (const link of column.links ?? []) {
       if (link.icon) {
-        icons[link._key] = (
+        icons[menuLinkIconKey(column._key, link._key)] = (
           <SanityIcon
             className="mt-0.5 size-4 shrink-0 text-muted-foreground"
             icon={link.icon}
