@@ -207,6 +207,7 @@ function BlogIndexBody({
         {data.pageBuilder && data.pageBuilder.length > 0 ? (
           <div className="pb-16">
             <PageBuilder
+              atPageTop={false}
               editable={editable}
               id={data._id}
               pageBuilder={data.pageBuilder}

@@ -4,6 +4,7 @@ import { cn } from "@workspace/tailwind-config/utils";
 import Link from "next/link";
 
 import { getBlogCategoryLabel } from "@/lib/blog-categories";
+import { hasHeadingText } from "@/lib/heading-text";
 import type { Blog } from "@/types";
 import { formatDate } from "@/utils";
 
@@ -187,9 +188,11 @@ export function BlogHeader({
 }) {
   return (
     <div className="grid gap-6">
-      <h1 className="text-balance font-normal text-4xl tracking-tight sm:text-5xl">
-        {title}
-      </h1>
+      {hasHeadingText(title) ? (
+        <h1 className="text-balance font-normal text-4xl tracking-tight sm:text-5xl">
+          {title}
+        </h1>
+      ) : null}
       {description ? (
         <p className="body-text max-w-2xl text-muted-foreground">
           {description}

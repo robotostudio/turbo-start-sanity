@@ -11,6 +11,7 @@ import { draftMode } from "next/headers";
 import { Suspense } from "react";
 
 import { PageBuilderJsonLd } from "@/components/page-builder-json-ld";
+import { PageHeading } from "@/components/page-heading";
 import { PageBuilder } from "@/components/pagebuilder";
 import { seoFromDocument } from "@/lib/seo";
 
@@ -54,12 +55,13 @@ async function CachedHome({ perspective, stega }: DynamicFetchOptions) {
     return <div>No home page data</div>;
   }
 
-  const { _id, _type, pageBuilder } = homePageData ?? {};
+  const { _id, _type, pageBuilder, title } = homePageData ?? {};
 
   return (
     <>
       <PageBuilderJsonLd pageBuilder={pageBuilder} />
       <main className="-mt-16">
+        <PageHeading pageBuilder={pageBuilder ?? []} title={title} />
         <PageBuilder
           editable={stega}
           id={_id}

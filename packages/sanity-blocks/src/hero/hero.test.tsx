@@ -10,6 +10,7 @@ test("HeroBlock flags its heading and badge, and nothing else, for inline edits"
   const html = renderToStaticMarkup(
     <HeroBlock
       badge="New"
+      isFirst
       richText={[
         {
           _type: "block",
@@ -158,4 +159,22 @@ test("a hero with no mediaType keeps rendering from what it carries", () => {
     <HeroBlock isFirst title="H" video={{ light: { mux: READY_MUX } }} />
   );
   expect(mux).toContain("image.mux.com");
+});
+
+// Only the hero at the top of the page owns the page's one h1. A hero lower
+// down titles its section like every other block, and an untitled hero
+// renders no empty heading at all.
+test("HeroBlock is the h1 only when it leads the page", () => {
+  const first = renderToStaticMarkup(<HeroBlock isFirst title="Top" />);
+  const later = renderToStaticMarkup(<HeroBlock title="Lower" />);
+
+  expect(first).toMatch(/<h1[^>]*>Top<\/h1>/);
+  expect(later).not.toContain("<h1");
+  expect(later).toMatch(/<h2[^>]*>Lower<\/h2>/);
+});
+
+test("HeroBlock renders no heading without a title", () => {
+  const html = renderToStaticMarkup(<HeroBlock isFirst title={null} />);
+
+  expect(html).not.toMatch(/<h[12][\s>]/);
 });

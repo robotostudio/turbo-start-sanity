@@ -30,6 +30,12 @@ export type PageBuilderProps = {
    * session does. Only then can an editor reorder blocks in Presentation.
    */
   readonly editable: boolean;
+  /**
+   * False where the page builder sits below the page's own heading, as on
+   * the blog index under its h1. No block then takes the leading-hero
+   * layout or the page's h1. Defaults to true.
+   */
+  readonly atPageTop?: boolean;
 };
 
 type SanityDataAttributeConfig = {
@@ -135,7 +141,7 @@ function UnknownBlockError({ blockType }: { blockType: string }) {
 
 function renderBlock(
   block: PageBuilderBlock,
-  index: number,
+  isFirst: boolean,
   id: string,
   type: string,
   editable: boolean
@@ -144,7 +150,7 @@ function renderBlock(
   // against this grid, and a box-less element measures 0x0 in the visual
   // editing overlay, so it is unselectable and undraggable. Hand the attribute to the
   // hero instead, which puts it on the banner box.
-  const isLeadingHero = index === 0 && block?._type === "hero";
+  const isLeadingHero = isFirst && block?._type === "hero";
   const dataSanity =
     block &&
     createSanityDataAttribute({
@@ -156,7 +162,7 @@ function renderBlock(
     block &&
     renderBlockComponent(
       block,
-      index === 0,
+      isFirst,
       editable,
       isLeadingHero ? dataSanity : undefined
     );
@@ -189,6 +195,7 @@ export function PageBuilder({
   id,
   type,
   editable,
+  atPageTop = true,
 }: PageBuilderProps) {
   if (!initialBlocks.length) {
     return null;
@@ -196,7 +203,7 @@ export function PageBuilder({
 
   const keys = blockKeys(initialBlocks);
   const blocks = initialBlocks.map((block, index) =>
-    renderBlock(block, index, id, type, editable)
+    renderBlock(block, atPageTop && index === 0, id, type, editable)
   );
   const dataSanity = createSanityDataAttribute({
     id,
