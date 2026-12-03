@@ -19,8 +19,6 @@ import {
 
 import { getBaseUrl } from "@/utils";
 
-// Site origin for absolutizing internal `.md`/page links: the same origin
-// canonicals and llms.txt use, so NEXT_PUBLIC_SITE_URL wins off Vercel.
 const BASE_URL = getBaseUrl();
 
 /** Resolves a Sanity image (by asset `_ref`) to a public CDN URL for Markdown. */
