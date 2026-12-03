@@ -3,10 +3,11 @@ name: E2E Smoke Tests
 on:
   deployment_status:
   # Runs the Presentation suite on demand against a branch of this repository:
-  # `gh workflow run e2e.yml --ref <branch>`. It takes no input on purpose. The
-  # ref picker only offers this repository's branches and tags, and `guard`
-  # still requires the commit to head a branch here, so a fork's code can never
-  # be chosen. The Smoke job does not run: there is no deployment to test.
+  # `gh workflow run e2e.yml --ref <branch>`. Branches only: a tag would skip
+  # every job and show green, so `dispatch-ref` fails it instead. It takes no
+  # input on purpose. `guard` still requires the commit to head a branch here,
+  # so a fork's code can never be chosen. The Smoke job does not run: there is
+  # no deployment to test.
   workflow_dispatch:
 
 # A dispatch has no deployment id, so it keys on its own run id instead of
@@ -16,6 +17,24 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # A dispatch on a tag (or any ref outside refs/heads/) skips `guard`, so every
+  # job after it skips too, and a run of only skipped jobs shows as a pass.
+  # Fail it here so it reads as nothing tested.
+  dispatch-ref:
+    name: Dispatch Ref Is A Branch
+    permissions: {}
+    if: >-
+      github.event_name == 'workflow_dispatch' &&
+      !startsWith(github.ref, 'refs/heads/')
+    runs-on: ubuntu-latest
+    timeout-minutes: 1
+    steps:
+      - env:
+          REF: ${{ github.ref }}
+        run: |
+          echo "::error::Dispatch on a branch only, not $REF" >&2
+          exit 1
+
   # Vercel builds fork pull requests too, and the deployment ref is a bare
   # commit sha, so nothing in the event says which repository the commit came
   # from. Without this gate a fork's own spec files run with the Vercel bypass

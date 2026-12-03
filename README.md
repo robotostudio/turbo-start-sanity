@@ -221,8 +221,9 @@ per dataset — the singletons are shared. CI builds and serves both halves insi
 the runner and runs the same specs after a merge, on the Production deployment
 of the commit at the head of `main`, not on every PR. A newer merge replaces a
 run still waiting in the queue, and a run is cut off after 25 minutes. To run
-it against a branch before merging (it shares that queue, so a dispatch made
-while a merge run waits replaces it):
+it against a branch before merging (branches only: a dispatch on a tag fails;
+it shares that queue, so a dispatch made while a merge run waits replaces
+it):
 
 ```sh
 gh workflow run e2e.yml --ref <branch>
