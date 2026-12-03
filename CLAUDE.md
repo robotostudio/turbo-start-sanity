@@ -41,6 +41,10 @@ pnpm test:e2e         # Playwright smoke tests (apps/web, needs a running/deploy
 pnpm --filter web test:e2e:presentation  # Studio → website loop (Presentation drafts, publish, live update, no leaks); starts Studio on 3333 + `next build && next start` on 3000
 ```
 
+CI runs the Presentation suite only after a merge (the Production deployment of
+`main`'s head commit), or on demand with `gh workflow run e2e.yml --ref <branch>`.
+PRs get lint, types, unit tests and the Smoke suite.
+
 Note: `pnpm test` at the root is `turbo run test`, which reaches the five
 packages with a `test` script: `@workspace/sanity-blocks`, `@workspace/sanity`,
 `@workspace/env`, `apps/web` and `apps/studio`. Run a single suite with
