@@ -149,4 +149,9 @@ test("FaqAccordion renders answers on the server, outside the client module", ()
   expect(html).toMatch(/On the server\./);
   expect(read("./index.tsx")).not.toMatch(/^["']use client["']/);
   expect(read("./faq-accordion-client.tsx")).not.toMatch(/rich-text/);
+  // A value import from the server module would pull RichText, PortableText
+  // and CodeBlock into the client graph. Only `import type` is erased.
+  expect(read("./faq-accordion-client.tsx")).not.toMatch(
+    /^import (?!type )[^;]*from "(\.\/index|@workspace\/sanity-blocks\/faq-accordion\/index)"/m
+  );
 });
