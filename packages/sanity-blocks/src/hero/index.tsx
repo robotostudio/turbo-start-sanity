@@ -181,13 +181,11 @@ export function HeroBlock({
         className="relative flex min-h-svh flex-col bg-background"
         id="hero"
       >
-        <div className="relative min-h-0 flex-1 overflow-hidden">
-          {banner}
+        <div className="relative min-h-36 flex-1 overflow-hidden">{banner}</div>
+        <div className="relative z-10 bg-background pt-6 pb-8 md:pt-8 md:pb-12">
           <Suspense fallback={null}>
             <HeroVideoToggle video={video} />
           </Suspense>
-        </div>
-        <div className="relative z-10 bg-background pt-6 pb-8 md:pt-8 md:pb-12">
           {copy}
         </div>
       </section>
@@ -197,20 +195,21 @@ export function HeroBlock({
   return (
     <>
       <div
-        className="hero-park relative z-0 h-[calc(100svh-var(--hero-copy))] overflow-hidden bg-background lg:sticky lg:top-0"
+        className="hero-park relative z-0 h-[calc(100svh-var(--hero-copy))] min-h-36 overflow-hidden bg-background lg:sticky lg:top-0"
         data-sanity={dataSanity}
         id="hero"
       >
         <div className="hero-blur absolute inset-0">{banner}</div>
-        {/* Outside the blur, so the pause control stays sharp as it scrolls. */}
-        <Suspense fallback={null}>
-          <HeroVideoToggle video={video} />
-        </Suspense>
       </div>
       <div
         className="relative z-10 bg-background pt-6 pb-8 md:pt-8 md:pb-12"
         data-sanity={dataSanity}
       >
+        {/* On the copy's top edge, outside the banner's blur and clip: it
+            rides up with the copy, so the copy never covers it. */}
+        <Suspense fallback={null}>
+          <HeroVideoToggle video={video} />
+        </Suspense>
         {copy}
       </div>
     </>

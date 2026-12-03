@@ -426,9 +426,11 @@ export function HeroVideo({
  * outside the scroll blur, and in its own Suspense boundary, so loading the
  * lazy Mux player never hides the button that was just pressed.
  *
- * Top corner, not bottom: the hero copy scrolls up over the banner from the
- * bottom, so a bottom toggle is covered while most of the clip still moves.
- * `top-24` clears the 64px navbar and its progressive blur.
+ * It sits 56px above the top edge of the copy panel, so it overlays the
+ * banner's bottom-right corner without being clipped by it, and on wide
+ * screens, where the copy scrolls up over the pinned banner, it rides up with
+ * the copy and stays over the part of the clip still showing. Both banners
+ * keep `min-h-36`, so it never lands under the 64px navbar.
  */
 export function HeroVideoToggle({
   video,
@@ -439,7 +441,7 @@ export function HeroVideoToggle({
   }
   return (
     <MotionToggle
-      className="absolute top-24 right-4 z-10 md:right-6"
+      className="absolute -top-14 right-4 z-10 md:right-6"
       label="Pause background video"
       onToggle={() => setChoice(paused ? "playing" : "paused")}
       paused={paused}
