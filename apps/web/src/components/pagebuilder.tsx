@@ -13,9 +13,11 @@ import { VideoFeature } from "@workspace/sanity-blocks/video-feature/index";
 import { cn } from "@workspace/tailwind-config/utils";
 import { createDataAttribute } from "next-sanity";
 
+import { subscribeNewsletter } from "@/app/actions/subscribe-newsletter";
 import { BlockGrid } from "@/components/block-grid";
 import { OptimisticBlockOrder } from "@/components/optimistic-block-order-loader";
 import { blockKeys } from "@/lib/block-order";
+import { isNewsletterConfigured } from "@/lib/newsletter";
 import type { PageBuilderBlock, PagebuilderType } from "@/types";
 
 export type PageBuilderProps = {
@@ -75,6 +77,7 @@ function renderBlockComponent(
       return (
         <SubscribeNewsletter
           {...(block as PagebuilderType<"subscribeNewsletter">)}
+          action={isNewsletterConfigured() ? subscribeNewsletter : undefined}
         />
       );
     case "logoCloud":
