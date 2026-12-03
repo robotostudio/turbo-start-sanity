@@ -233,6 +233,18 @@ export const openListening = async (context: BrowserContext, path: string) => {
   return tab;
 };
 
+/**
+ * `test.skip` for a fixture or setting this run lacks, except under CI: there
+ * a skip shrinks coverage and still goes green, so the test fails instead and
+ * names what is missing.
+ */
+export const skipUnlessCI = (missing: boolean, reason: string) => {
+  if (process.env.CI) {
+    expect(missing, `CI must provide this: ${reason}`).toBe(false);
+  }
+  test.skip(missing, reason);
+};
+
 export const test = base.extend<
   Record<never, never>,
   { e2eDataset: undefined }
