@@ -26,6 +26,8 @@ export const handler = syncTagInvalidateEventHandler(
       },
       body: JSON.stringify({ syncTags }),
       signal: AbortSignal.timeout(10_000),
+      // Never follow a redirect with the Bearer secret attached.
+      redirect: "error",
     });
 
     if (!res.ok) {

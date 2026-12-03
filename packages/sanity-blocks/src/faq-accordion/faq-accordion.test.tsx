@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { FaqAccordion } from "@workspace/sanity-blocks/faq-accordion/index";
 import { renderToStaticMarkup } from "react-dom/server";
 
@@ -116,4 +117,47 @@ test("FaqAccordion ends with an ask-your-own-question row", () => {
   expect(html).toMatch(/Can&#x27;t find it\? Type your own question here…/);
   expect(html).not.toMatch(/aria-label="Ask"/);
   expect(html).not.toMatch(/>\s*Clear\s*</);
+});
+
+test("FaqAccordion renders answers on the server, outside the client module", () => {
+  const read = (file: string) =>
+    readFileSync(new URL(file, import.meta.url), "utf8");
+  const html = renderToStaticMarkup(
+    <FaqAccordion
+      categories={[
+        {
+          _key: "cat-1",
+          title: "General",
+          faqs: [
+            {
+              _id: "faq-1",
+              title: "Where do answers render?",
+              richText: [
+                {
+                  _type: "block",
+                  _key: "block-1",
+                  children: [{ _type: "span", text: "On the server." }],
+                },
+              ],
+            },
+          ],
+        },
+      ]}
+    />
+  );
+
+  expect(html).toMatch(/On the server\./);
+  expect(read("./index.tsx")).not.toMatch(/^["']use client["']/);
+  expect(read("./faq-accordion-client.tsx")).not.toMatch(/rich-text/);
+  // A value import from the server module would pull RichText, PortableText
+  // and CodeBlock into the client graph. Only `import type` is erased.
+  // Strip the type-only imports, then no path to the server module may remain:
+  // not a value import, a side-effect import or a re-export.
+  const clientValueImports = read("./faq-accordion-client.tsx").replace(
+    /^import type [^;]*;/gm,
+    ""
+  );
+  expect(clientValueImports).not.toMatch(
+    /["'](\.|\.\/index(\.tsx?)?|\.\.\/faq-accordion\/index|@workspace\/sanity-blocks\/faq-accordion\/index)["']/
+  );
 });

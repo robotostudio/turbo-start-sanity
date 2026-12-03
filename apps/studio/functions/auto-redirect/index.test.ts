@@ -7,43 +7,61 @@ type Redirect = {
   destination: { current: string };
 };
 
-// A tiny in-memory dataset behind the two client calls the Function makes.
-// The status clause is applied only when the query has it, so dropping it
-// from the Function makes a test below fail.
+// A tiny in-memory dataset behind the client calls the Function makes. The
+// fetch stub applies each filter clause only when the query has it, and hides
+// drafts and release versions unless the query asks for the raw perspective, so dropping a clause
+// or the perspective from the Function makes a test below fail.
 const store = vi.hoisted(() => ({
   redirects: [] as Redirect[],
   mutations: [] as unknown[],
   failWrites: false,
 }));
 
+function matches(
+  query: string,
+  params: Record<string, string>,
+  r: Redirect
+): boolean {
+  if (!query.includes('_type == "redirect"')) {
+    throw new Error(`Query without a _type filter: ${query}`);
+  }
+  const clauses: [RegExp, (value: string) => boolean][] = [
+    [/status == "active"/, () => r.status === "active"],
+    [
+      /!\(_id in path\("versions\.\*\*"\)\)/,
+      () => !r._id.startsWith("versions."),
+    ],
+    [/source\.current == \$(\w+)/, (p) => r.source.current === params[p]],
+    [/source\.current != \$(\w+)/, (p) => r.source.current !== params[p]],
+    [
+      /destination\.current == \$(\w+)/,
+      (p) => r.destination.current === params[p],
+    ],
+  ];
+  return clauses.every(([pattern, test]) => {
+    const match = query.match(pattern);
+    return !match || test(match[1] ?? "");
+  });
+}
+
 vi.mock("@sanity/client", () => ({
   createClient: () => ({
-    fetch: (query: string, params: Record<string, string>) => {
-      const { redirects } = store;
+    fetch: (
+      query: string,
+      params: Record<string, string>,
+      options: { perspective?: string } = {}
+    ) => {
+      const visible = store.redirects.filter(
+        (r) =>
+          options.perspective === "raw" ||
+          !(r._id.startsWith("drafts.") || r._id.startsWith("versions."))
+      );
+      const found = visible.filter((r) => matches(query, params, r));
       if (query.endsWith("]._id")) {
-        return Promise.resolve(
-          redirects
-            .filter(
-              (r) =>
-                r.destination.current === params.beforeSlug &&
-                (!query.includes('status == "active"') || r.status === "active")
-            )
-            .map((r) => r._id)
-        );
+        return Promise.resolve(found.map((r) => r._id));
       }
-      if (query.includes("source.current == $slug")) {
-        return Promise.resolve(
-          redirects.find(
-            (r) =>
-              r.source.current === params.slug &&
-              r.destination.current === params.beforeSlug
-          ) ?? null
-        );
-      }
-      if (query.includes("source.current == $beforeSlug")) {
-        return Promise.resolve(
-          redirects.find((r) => r.source.current === params.beforeSlug) ?? null
-        );
+      if (query.endsWith("][0]")) {
+        return Promise.resolve(found[0] ?? null);
       }
       throw new Error(`Unexpected query: ${query}`);
     },
@@ -85,6 +103,14 @@ const created = (from: string, to: string) => ({
   }),
 });
 
+const repointed = (id: string, to: string) => ({
+  patch: { id, set: { "destination.current": to } },
+});
+
+const deactivated = (id: string) => ({
+  patch: { id, set: { status: "inactive" } },
+});
+
 describe("auto-redirect", () => {
   beforeEach(() => {
     store.redirects = [];
@@ -104,8 +130,29 @@ describe("auto-redirect", () => {
     await rename("/b", "/c");
 
     expect(store.mutations).toEqual([
+      [repointed("r-a", "/c"), created("/b", "/c")],
+    ]);
+  });
+
+  it("repoints a draft redirect too, so publishing it later stays one hop", async () => {
+    store.redirects = [
+      redirect("r-a", "/a", "/b"),
+      redirect("drafts.r-a", "/a", "/b"),
+      redirect("drafts.r-x", "/x", "/b"),
+      // A scheduled release locks its versions, so patching one would fail
+      // the whole transaction: release versions are the editor's call.
+      redirect("versions.rel.r-a", "/a", "/b"),
+      // Unrelated to the rename.
+      redirect("r-q", "/q", "/z"),
+    ];
+
+    await rename("/b", "/c");
+
+    expect(store.mutations).toEqual([
       [
-        { patch: { id: "r-a", set: { "destination.current": "/c" } } },
+        repointed("r-a", "/c"),
+        repointed("drafts.r-a", "/c"),
+        repointed("drafts.r-x", "/c"),
         created("/b", "/c"),
       ],
     ]);
@@ -119,12 +166,120 @@ describe("auto-redirect", () => {
     expect(store.mutations).toEqual([[created("/b", "/c")]]);
   });
 
-  it("writes nothing when the reverse redirect exists", async () => {
-    store.redirects = [redirect("r-c", "/c", "/b")];
+  it("is not blocked by an inactive redirect from the old slug", async () => {
+    store.redirects = [{ ...redirect("r-b", "/b", "/x"), status: "inactive" }];
+
+    await rename("/b", "/c");
+
+    expect(store.mutations).toEqual([[created("/b", "/c")]]);
+  });
+
+  it("writes nothing when an active redirect from the old slug exists", async () => {
+    store.redirects = [redirect("r-b", "/b", "/x")];
 
     await rename("/b", "/c");
 
     expect(store.mutations).toEqual([]);
+  });
+
+  it("still deactivates a redirect away from the live slug when one from the old slug exists", async () => {
+    store.redirects = [
+      redirect("r-b", "/b", "/x"),
+      redirect("r-c", "/c", "/b"),
+    ];
+
+    await rename("/b", "/c");
+
+    expect(store.mutations).toEqual([[deactivated("r-c")]]);
+  });
+
+  it("on a rename back, deactivates the redirect away from the live slug", async () => {
+    store.redirects = [redirect("r-a", "/a", "/b")];
+
+    await rename("/b", "/a");
+
+    // /a -> /b is deactivated, not repointed to /a -> /a.
+    expect(store.mutations).toEqual([
+      [deactivated("r-a"), created("/b", "/a")],
+    ]);
+  });
+
+  it("deactivates draft redirects away from the live slug too", async () => {
+    store.redirects = [
+      redirect("r-c", "/c", "/b"),
+      redirect("drafts.r-c", "/c", "/b"),
+      redirect("versions.rel.r-c", "/c", "/b"),
+      { ...redirect("r-old", "/c", "/y"), status: "inactive" },
+    ];
+
+    await rename("/b", "/c");
+
+    expect(store.mutations).toEqual([
+      [deactivated("r-c"), deactivated("drafts.r-c"), created("/b", "/c")],
+    ]);
+  });
+
+  it.each([
+    ["/a", "//evil.com"],
+    ["//evil.com", "/a"],
+    ["/a", "https://evil.com"],
+    ["/a", "/\\evil.com"],
+    ["a", "/b"],
+    // next.config.ts redirects() reads a source as a path-to-regexp pattern,
+    // so any of these would catch every one-segment page.
+    ["/:x", "/b"],
+    ["/(.*)", "/b"],
+    ["/a*", "/b"],
+    ["/a+", "/b"],
+    ["/a?b", "/b"],
+    ["/a", "/b c"],
+    // Dot-only segments and a trailing slash are not slugs the Studio writes.
+    ["/..", "/b"],
+    ["/a/../b", "/c"],
+    ["/a/", "/b"],
+    // Routes the web app owns: a redirect there would break the app itself.
+    ["/old", "/api/revalidate-sync-tags"],
+    ["/api", "/b"],
+    ["/_next/static/x.js", "/b"],
+    ["/blog", "/b"],
+    ["/old", "/blog"],
+    ["/robots.txt", "/b"],
+    ["/sitemap.xml", "/b"],
+    ["/llms.txt", "/b"],
+    ["/favicon.ico", "/b"],
+    // proxy.ts serves any "<page>.md" as Markdown.
+    ["/about.md", "/b"],
+  ])(
+    "writes nothing for a slug that is not a site path: %s -> %s",
+    async (beforeSlug, slug) => {
+      await rename(beforeSlug, slug);
+
+      expect(store.mutations).toEqual([]);
+    }
+  );
+
+  it.each([
+    "/a/b-c",
+    "/blog/my-post-2",
+    "/about-us/team",
+    "/apis",
+    "/v1.2",
+    "/blogging",
+    "/blog/x",
+    "/robots",
+  ])("accepts a slug the Studio's validator accepts: %s", async (slug) => {
+    await rename("/old", slug);
+
+    expect(store.mutations).toEqual([[created("/old", slug)]]);
+  });
+
+  it("rejects a long non-path slug quickly, without catastrophic backtracking", async () => {
+    const started = performance.now();
+
+    await rename("/a", `/${"a".repeat(40)}!`);
+
+    expect(store.mutations).toEqual([]);
+    expect(performance.now() - started).toBeLessThan(100);
   });
 
   it("throws when the write fails, instead of swallowing it", async () => {
