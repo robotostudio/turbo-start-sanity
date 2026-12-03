@@ -1,4 +1,5 @@
 import { readdirSync, readFileSync } from "node:fs";
+import { createRequire } from "node:module";
 import { join } from "node:path";
 
 import * as lucideMock from "./lucide-react.mock";
@@ -42,4 +43,16 @@ test("every lucide icon used in src is stubbed in the mock", () => {
     .sort();
 
   expect(missing).toEqual([]);
+});
+
+// The reverse gap: a stub for an icon lucide no longer exports (v1 dropped the
+// brand icons) lets a test render an import that fails in production.
+// `require` skips the Vite alias that points `lucide-react` at the mock.
+test("every icon stubbed in the mock is a real lucide export", () => {
+  const realLucide = createRequire(import.meta.url)("lucide-react");
+  const stale = Object.keys(lucideMock)
+    .filter((icon) => !(icon in realLucide))
+    .sort();
+
+  expect(stale).toEqual([]);
 });

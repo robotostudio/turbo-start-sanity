@@ -143,13 +143,6 @@ const pageBuilderFragment = /* groq */ `
   }
 `;
 
-/** Type-reference only — never fetched; drives TS inference for image objects. */
-export const queryImageType = defineQuery(`
-  *[_type == "page" && defined(image)][0]{
-    ${imageFragment}
-  }.image
-`);
-
 export const queryHomePageData =
   defineQuery(`*[_type == "homePage" && _id == "homePage"][0]{
     ...,
@@ -193,7 +186,7 @@ export const queryBlogListTotal = defineQuery(`
  * twice or paginated into a gap.
  */
 export const queryBlogIndexPage = defineQuery(`
-  *[_type == "blogIndex"][0]{
+  *[_type == "blogIndex" && _id == "blogIndex"][0]{
     ...,
     _id,
     _type,
@@ -324,7 +317,7 @@ export const querySitemapData = defineQuery(`{
   }
 }`);
 export const queryGlobalSeoSettings = defineQuery(`
-  *[_type == "settings"][0]{
+  *[_type == "settings" && _id == "settings"][0]{
     _id,
     _type,
     siteTitle,
@@ -357,7 +350,7 @@ export const queryGlobalSeoSettings = defineQuery(`
 `);
 
 export const querySettingsData = defineQuery(`
-  *[_type == "settings"][0]{
+  *[_type == "settings" && _id == "settings"][0]{
     _id,
     _type,
     siteTitle,

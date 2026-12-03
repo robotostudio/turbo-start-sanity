@@ -4,7 +4,8 @@ import type { CSSProperties } from "react";
 
 import { sanitizeHref } from "./safe-href";
 import type { SanityImageData } from "./sanity-image";
-import { resolveAssetId, SanityImage } from "./sanity-image";
+import { SanityImage } from "./sanity-image";
+import { resolveAssetId } from "./sanity-image-asset";
 
 export interface LogoLinkCellProps {
   image?: SanityImageData | null;

@@ -54,6 +54,9 @@
     "test": {
       "dependsOn": ["transit"]
     },
+    "test:coverage": {
+      "dependsOn": ["transit"]
+    },
     "dev": {
       "cache": false,
       "persistent": true
@@ -61,7 +64,14 @@
     "test:e2e": {
       "cache": false,
       "inputs": ["$TURBO_DEFAULT$", ".env*", "tests/**"],
-      "outputs": ["playwright-report/**", "test-results/**"]
+      "outputs": ["playwright-report/**", "test-results/**"],
+      "passThroughEnv": [
+        "VERCEL_AUTOMATION_BYPASS_SECRET",
+        "SANITY_E2E_SESSION_TOKEN",
+        "SANITY_E2E_DATASET",
+        "SANITY_E2E_FUNCTIONS_DEPLOYED",
+        "CI"
+      ]
     }
   }
 }
