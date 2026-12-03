@@ -167,6 +167,40 @@ describe("PageBuilder", () => {
   });
 });
 
+// The first block takes the page's h1 only where the page builder starts the
+// page. The blog index renders it under its own h1, so no block may claim one.
+describe("PageBuilder first block", () => {
+  const heroes = [
+    { _type: "hero", _key: "a", title: "One" },
+    { _type: "hero", _key: "b", title: "Two" },
+  ] as unknown as PageBuilderBlock[];
+
+  const isFirstOf = (atPageTop?: boolean) => {
+    const page = PageBuilder({
+      pageBuilder: heroes,
+      id: "doc",
+      type: "page",
+      editable: false,
+      atPageTop,
+    });
+    const grid: Map<
+      string,
+      React.ReactElement<{ children: React.ReactElement<{ isFirst: boolean }> }>
+    > = page?.props.blocks;
+    return [...grid.values()].map(
+      (block) => block.props.children.props.isFirst
+    );
+  };
+
+  it("marks only the first block first at the top of the page", () => {
+    expect(isFirstOf()).toEqual([true, false]);
+  });
+
+  it("marks no block first below another heading", () => {
+    expect(isFirstOf(false)).toEqual([false, false]);
+  });
+});
+
 describe("reorderBlockKeys", () => {
   const keys = ["a", "b", "c"];
   const action = (pageBuilder: unknown, id = "doc") => ({
