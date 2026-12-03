@@ -185,11 +185,11 @@ function ArrowGlyph() {
 
 function Thinking() {
   return (
-    <span className="inline-flex items-center gap-2 text-zinc-500 dark:text-zinc-400">
+    <span className="inline-flex items-center gap-2">
       <ArrowGlyph />
-      <span className="animate-pulse motion-reduce:animate-none">
-        Thinking...
-      </span>
+      {/* No pulse on the words: fading them to half opacity dropped them
+          under 4.5:1. The glyph's blinking dots carry the motion. */}
+      <span>Thinking...</span>
     </span>
   );
 }

@@ -9,6 +9,7 @@ catalog:
   "@types/node": ^24.19.2
   "@types/react": ^19.3.0
   "@types/react-dom": ^19.3.0
+  "@vitest/coverage-v8": ^4.1.12
   # v1 dropped 19 brand icons (github, slack, facebook, linkedin, youtube,
   # figma, twitch, ...). sanity-plugin-lucide-icon-picker bundles its own
   # lucide-react ^0.532.0, so the Studio picker still offers them and
@@ -18,7 +19,6 @@ catalog:
   next-themes: ^0.4.6
   react: ^19.2.8
   react-dom: ^19.2.8
-  react-is: ^19.2.8
   # Table editing needs the Portable Text table plugin, bundled since 6.6.0.
   sanity: ^6.22.0
   tailwindcss: ^4.3.5
