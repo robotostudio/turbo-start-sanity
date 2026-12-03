@@ -11,7 +11,7 @@ import { Suspense } from "react";
 
 import { muxPlaybackId, muxThumbnailUrl } from "../internal/mux";
 import type { HeroVideoData, HeroVideoVariant } from "./hero-video";
-import { HeroVideo } from "./hero-video";
+import { HeroVideo, HeroVideoToggle } from "./hero-video";
 import { isMuxPath, mediaTypeOf } from "./media-type";
 
 export type { HeroVideoData, HeroVideoVariant } from "./hero-video";
@@ -181,7 +181,12 @@ export function HeroBlock({
         className="relative flex min-h-svh flex-col bg-background"
         id="hero"
       >
-        <div className="relative min-h-0 flex-1 overflow-hidden">{banner}</div>
+        <div className="relative min-h-0 flex-1 overflow-hidden">
+          {banner}
+          <Suspense fallback={null}>
+            <HeroVideoToggle video={video} />
+          </Suspense>
+        </div>
         <div className="relative z-10 bg-background pt-6 pb-8 md:pt-8 md:pb-12">
           {copy}
         </div>
@@ -197,6 +202,10 @@ export function HeroBlock({
         id="hero"
       >
         <div className="hero-blur absolute inset-0">{banner}</div>
+        {/* Outside the blur, so the pause control stays sharp as it scrolls. */}
+        <Suspense fallback={null}>
+          <HeroVideoToggle video={video} />
+        </Suspense>
       </div>
       <div
         className="relative z-10 bg-background pt-6 pb-8 md:pt-8 md:pb-12"

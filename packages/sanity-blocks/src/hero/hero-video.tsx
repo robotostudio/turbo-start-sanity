@@ -8,11 +8,11 @@ import { useTheme } from "next-themes";
 import {
   lazy,
   type Ref,
-  Suspense,
   use,
   useEffect,
   useRef,
   useState,
+  useSyncExternalStore,
 } from "react";
 import { browser } from "react-dom";
 
@@ -300,6 +300,58 @@ function storeChoice(choice: Exclude<MotionChoice, null>) {
 }
 
 /**
+ * The visitor's choice, shared by every hero video and toggle on the page:
+ * the toggle renders outside the hero's scroll blur, so it cannot sit in the
+ * video's own state. Read from storage on first use, in the browser only.
+ */
+let currentChoice: MotionChoice | undefined;
+const choiceListeners = new Set<() => void>();
+
+function getChoice(): MotionChoice {
+  if (currentChoice === undefined) {
+    currentChoice = readStoredChoice();
+  }
+  return currentChoice;
+}
+
+function setChoice(choice: Exclude<MotionChoice, null>) {
+  storeChoice(choice);
+  currentChoice = choice;
+  for (const listener of choiceListeners) {
+    listener();
+  }
+}
+
+function subscribeToChoice(listener: () => void) {
+  choiceListeners.add(listener);
+  return () => {
+    choiceListeners.delete(listener);
+  };
+}
+
+/**
+ * The variant on screen and whether it is paused. Both components render only
+ * in the browser (`use(browser())`), so the stored choice is read directly.
+ */
+function useHeroMotion(video?: HeroVideoData | null) {
+  use(browser());
+  const { resolvedTheme } = useTheme();
+  const prefersReducedMotion = useMediaQuery(
+    "(prefers-reduced-motion: reduce)"
+  );
+  const choice = useSyncExternalStore(subscribeToChoice, getChoice, getChoice);
+  // Dark falls back to the light variant so a single upload still works.
+  const variant =
+    resolvedTheme === "dark" && hasSource(video?.dark)
+      ? video?.dark
+      : video?.light;
+  return {
+    paused: isMotionPaused(choice, prefersReducedMotion),
+    variant: variant && hasSource(variant) ? variant : null,
+  };
+}
+
+/**
  * Background video for the hero, layered over the poster.
  *
  * Renders nothing until the clip can play, then fades in, so the poster covers
@@ -310,21 +362,15 @@ function storeChoice(choice: Exclude<MotionChoice, null>) {
  * Which element renders is the variant's own `mediaType`, so one page can be
  * served by Mux and another by the Sanity CDN with nothing else differing.
  *
- * A pause toggle sits in the corner (WCAG 2.2.2). Reduced motion starts it
- * paused, and a clip that has never played is not mounted at all, so neither
- * its bytes nor the Mux player load until the visitor presses play.
+ * `HeroVideoToggle` pauses it (WCAG 2.2.2). Reduced motion starts it paused,
+ * and a clip that has never played is not mounted at all, so neither its
+ * bytes nor the Mux player load until the visitor presses play.
  */
 export function HeroVideo({
   className,
   video,
 }: Readonly<{ className?: string; video?: HeroVideoData | null }>) {
-  use(browser());
-  const { resolvedTheme } = useTheme();
-  const prefersReducedMotion = useMediaQuery(
-    "(prefers-reduced-motion: reduce)"
-  );
-  const [choice, setChoice] = useState<MotionChoice>(readStoredChoice);
-  const paused = isMotionPaused(choice, prefersReducedMotion);
+  const { paused, variant } = useHeroMotion(video);
   // Latched: once a clip has played, pausing keeps the element, so play
   // resumes from the same frame instead of refetching from the start.
   const [started, setStarted] = useState(false);
@@ -335,12 +381,6 @@ export function HeroVideo({
   // The clip that decoded a frame, not a boolean: a theme toggle mounts a
   // fresh element, so readiness expires with the source it was earned for.
   const [readyKey, setReadyKey] = useState<string | null>(null);
-
-  // Dark falls back to the light variant so a single upload still works.
-  const variant =
-    resolvedTheme === "dark" && hasSource(video?.dark)
-      ? video?.dark
-      : video?.light;
   const sourceKey = sourceKeyOf(variant);
 
   // `autoPlay` covers a fresh element; this covers the one already on screen.
@@ -359,15 +399,9 @@ export function HeroVideo({
     });
   }, [paused]);
 
-  if (!(variant && hasSource(variant))) {
+  if (!(variant && started)) {
     return null;
   }
-
-  const toggle = () => {
-    const next = paused ? "playing" : "paused";
-    storeChoice(next);
-    setChoice(next);
-  };
 
   const shared = cn(
     BACKGROUND_CLASS,
@@ -375,29 +409,37 @@ export function HeroVideo({
     className
   );
   const onReady = () => setReadyKey(sourceKey);
-  const props = {
-    autoPlay: !paused,
-    className: shared,
-    onReady,
-    ref: videoRef,
-    variant,
-  };
 
   return (
-    <>
-      {/* Its own boundary: the Mux player is lazy, so a press of play on a
-          Mux hero suspends here, and the outer boundary would hide the
-          toggle that was just pressed and drop its focus. */}
-      <Suspense fallback={null}>
-        {started && <HeroBackground {...props} />}
-      </Suspense>
-      <MotionToggle
-        className="absolute right-4 bottom-4 z-10 md:right-6 md:bottom-6"
-        label="Pause background video"
-        onToggle={toggle}
-        paused={paused}
-      />
-    </>
+    <HeroBackground
+      autoPlay={!paused}
+      className={shared}
+      onReady={onReady}
+      ref={videoRef}
+      variant={variant}
+    />
+  );
+}
+
+/**
+ * The hero video's pause toggle. Its own component so the hero can place it
+ * outside the scroll blur, and in its own Suspense boundary, so loading the
+ * lazy Mux player never hides the button that was just pressed.
+ */
+export function HeroVideoToggle({
+  video,
+}: Readonly<{ video?: HeroVideoData | null }>) {
+  const { paused, variant } = useHeroMotion(video);
+  if (!variant) {
+    return null;
+  }
+  return (
+    <MotionToggle
+      className="absolute right-4 bottom-4 z-10 md:right-6 md:bottom-6"
+      label="Pause background video"
+      onToggle={() => setChoice(paused ? "playing" : "paused")}
+      paused={paused}
+    />
   );
 }
 
