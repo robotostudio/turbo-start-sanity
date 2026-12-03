@@ -40,7 +40,9 @@ export function SubscribeResult({
       aria-live="polite"
       className={cn(
         "min-h-5 text-sm leading-5",
-        state.status === "error"
+        // useActionState keeps the last state while a retry is pending, so
+        // the pending text must not inherit the error's red.
+        !pending && state.status === "error"
           ? "text-destructive-foreground"
           : "text-foreground"
       )}

@@ -108,6 +108,8 @@ test("SubscribeResult reads Subscribing while pending, so a repeat is announced"
   );
 
   expect(html).toMatch(/<p[^>]*>Subscribing…<\/p>/);
+  // A retry after a failed submit: still the error state, but pending.
+  expect(html).not.toContain("text-destructive-foreground");
 });
 
 test("SubscribeNewsletter is a server component; only the form parts are client", () => {
