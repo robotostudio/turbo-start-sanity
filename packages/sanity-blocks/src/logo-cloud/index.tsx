@@ -37,18 +37,37 @@ function Logo({ logo }: Readonly<{ logo: LogoCloudLogo }>) {
 }
 
 // Each cycle must be at least as wide as the viewport, or the loop shows a gap
-// before the copy slides in. 3840px covers a 4K screen at 100%.
-const MAX_VIEWPORT_WIDTH = 3840;
+// before the copy slides in. 5120px covers a 5K or super-ultrawide screen at
+// 100%, and a 1920px screen zoomed out to 37.5%.
+const MAX_VIEWPORT_WIDTH = 5120;
 // The cycle's `gap-12 pr-12` in `marquee-track.tsx`: 48px after each logo.
 const LOGO_GAP = 48;
 // The old floor: 20 logos per cycle. Kept as a ceiling, so the cap never
 // renders more than before.
 const MAX_LOGOS_PER_CYCLE = 20;
 
+// A raster logo renders its crop, so it is narrower (or shorter) than the
+// asset. An SVG renders the original file, crop and all, so it keeps the
+// asset's ratio. A half-filled crop is ignored, as `SanityImage` ignores it.
+function croppedAspectRatio(image: SanityImageData | null | undefined) {
+  const aspectRatio = aspectRatioFromId(image);
+  const crop = image?.crop;
+  if (!(aspectRatio && crop) || image?.id?.endsWith("-svg")) {
+    return aspectRatio;
+  }
+  const { top, bottom, left, right } = crop;
+  if (![top, bottom, left, right].every(Number.isFinite)) {
+    return aspectRatio;
+  }
+  const width = 1 - left - right;
+  const height = 1 - top - bottom;
+  return width > 0 && height > 0 ? (aspectRatio * width) / height : aspectRatio;
+}
+
 // An id with no dimensions counts as a square at the smallest height: the
 // narrowest guess, so the cycle errs towards an extra repeat, not a gap.
 function estimatedLogoWidth(logo: LogoCloudLogo) {
-  const aspectRatio = aspectRatioFromId(logo.image);
+  const aspectRatio = croppedAspectRatio(logo.image);
   if (!aspectRatio) {
     return LOGO_HEIGHT.min;
   }

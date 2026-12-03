@@ -1,5 +1,8 @@
 import { readFileSync } from "node:fs";
-import { LogoCloud } from "@workspace/sanity-blocks/logo-cloud/index";
+import {
+  LogoCloud,
+  logoCloudRepeats,
+} from "@workspace/sanity-blocks/logo-cloud/index";
 import { renderToStaticMarkup } from "react-dom/server";
 
 test("LogoCloud renders the logos", () => {
@@ -73,9 +76,10 @@ test("LogoCloud is a server component and renders two viewport-wide cycles", () 
   expect(html.match(/<img /g)).toHaveLength(54);
 });
 
-test("LogoCloud repeats a wide list only until a cycle spans 3840px", () => {
+test("LogoCloud repeats a wide list until a cycle spans 5120px", () => {
   // Four 400x40 logos: 240px wide at the 24px floor height, plus the 48px gap,
-  // so 1,152px a list. Four lists span 3,840px; the old floor was five.
+  // so 1,152px a list. Five lists span 5,120px, as many as main rendered, so a
+  // 5120px-wide screen sees no gap.
   const html = renderToStaticMarkup(
     <LogoCloud
       logos={Array.from({ length: 4 }, (_, index) => ({
@@ -85,6 +89,20 @@ test("LogoCloud repeats a wide list only until a cycle spans 3840px", () => {
     />
   );
 
-  // Two cycles of four lists of four logos: 32 images. It rendered 40.
-  expect(html.match(/<img /g)).toHaveLength(32);
+  // Two cycles of five lists of four logos: 40 images, as on main.
+  expect(html.match(/<img /g)).toHaveLength(40);
+});
+
+test("logoCloudRepeats measures a raster logo by its cropped width", () => {
+  // A 2000x40 png renders 24px high. Uncropped it is 1,200px wide; cropped to
+  // its middle 40% it is 480px, plus the 48px gap: 528px, so ten repeats.
+  const logo = {
+    _key: "wide",
+    image: {
+      id: "image-wide-2000x40-png",
+      crop: { top: 0, bottom: 0, left: 0.3, right: 0.3 },
+    },
+  };
+
+  expect(logoCloudRepeats([logo])).toBe(10);
 });
