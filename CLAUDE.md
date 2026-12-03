@@ -36,16 +36,22 @@ pnpm --filter studio extract   # Refresh the committed apps/studio/schema.json
 pnpm type                      # Generate types from schema.json (root via turbo, or apps/studio)
 
 # Tests
-pnpm test             # Vitest unit tests (@workspace/sanity-blocks, @workspace/env, apps/web, apps/studio)
+pnpm test             # Vitest unit tests (@workspace/sanity-blocks, @workspace/sanity, @workspace/env, apps/web, apps/studio)
 pnpm test:e2e         # Playwright smoke tests (apps/web, needs a running/deployed site)
 pnpm --filter web test:e2e:presentation  # Studio → website loop (Presentation drafts, publish, live update, no leaks); starts Studio on 3333 + `next build && next start` on 3000
 ```
 
-Note: `pnpm test` at the root is `turbo run test`, which reaches the four
-packages with a `test` script: `@workspace/sanity-blocks`, `@workspace/env`,
-`apps/web` and `apps/studio`. Run a single suite with
-`pnpm --filter @workspace/sanity-blocks test`, `pnpm --filter @workspace/env test`,
-`pnpm --filter web test` or `pnpm --filter studio test`.
+CI runs the Presentation suite only after a merge (the Production deployment of
+`main`'s head commit), or on demand with `gh workflow run e2e.yml --ref <branch>`.
+PRs get lint, types, unit tests and the Smoke suite.
+
+Note: `pnpm test` at the root is `turbo run test`, which reaches the five
+packages with a `test` script: `@workspace/sanity-blocks`, `@workspace/sanity`,
+`@workspace/env`, `apps/web` and `apps/studio`. Run a single suite with
+`pnpm --filter @workspace/sanity-blocks test`,
+`pnpm --filter @workspace/sanity test`, `pnpm --filter @workspace/env test`,
+`pnpm --filter web test` or `pnpm --filter studio test`. CI runs sanity-blocks
+as `test:coverage`, which also fails under the 55% lines floor.
 
 ## Monorepo Structure
 
@@ -122,7 +128,7 @@ The hero is the one block that offers a choice of delivery. Each theme variant c
 
 `mediaTypeOf` in `packages/sanity-blocks/src/hero/media-type.ts` is the only way to read that choice, and `isMuxPath` is how callers ask "does this resolve a playback id" without caring which Mux path it is. `mediaTypeOf` **infers** rather than defaults when the field is absent, because the field arrived after the documents did — a blank value means "read what the variant actually carries", so heroes authored before the toggle keep rendering. Nothing ever infers to `mux-mp4`: static renditions are opt-in per asset, so that path is only reached by an explicit choice. The rule itself is `pickMediaType` in `hero/pick-media-type.ts`, which imports nothing: the Studio schema uses it too, so the fields it shows for a blank value match what renders. The Studio sees only the Mux asset reference, so a blank variant holding a signed or errored Mux asset shows the Mux field while the site falls back to the files. `mediaTypeOf` lives outside `hero-video.tsx` on purpose: that is a client module pulling in the Mux player graph, and the Markdown serializer needs the same answer without paying for hls.js.
 
-Heroes saved before `mediaType` became required cannot be published until it is set. `apps/studio/migrations/hero-media-type` backfills it with the same answer `mediaTypeOf` infers. Content migrations live in `apps/studio/migrations/<name>/` and run from `apps/studio` with `npx sanity migration run <name>` (a dry run until you add `--no-dry-run`).
+Heroes saved before `mediaType` existed publish and render with it blank, because the Studio and the site both infer it. `apps/studio/migrations/hero-media-type` is optional: it pins the inferred value, and it catches a signed or errored Mux asset, which the Studio cannot see. Content migrations live in `apps/studio/migrations/<name>/` and run from `apps/studio` with `npx sanity migration run <name>` (a dry run until you add `--no-dry-run`).
 
 Because `lazy` resolves only when the adaptive element renders, a hero set to `sanity` or `mux-mp4` never downloads the player — measured at 793 bytes of JS between them, against 648,817 bytes for the hls.js bundle. That isolation is what makes `/sanity-video-delivery`, `/mux-video-delivery` and `/mux-mp4-video-delivery` — three `page` documents cloning the homepage page builder with only `mediaType` flipped — a fair measurement of one delivery path against another.
 

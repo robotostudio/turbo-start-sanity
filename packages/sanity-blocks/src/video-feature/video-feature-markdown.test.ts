@@ -1,13 +1,6 @@
 import { heroToMarkdown } from "../hero/markdown";
+import { para } from "../internal/testing/fixtures";
 import { videoFeatureToMarkdown } from "./markdown";
-
-const para = (text: string) => [
-  {
-    _type: "block",
-    style: "normal",
-    children: [{ _type: "span", text }],
-  },
-];
 
 const READY = { playbackId: "abc123", policy: "public", status: "ready" };
 

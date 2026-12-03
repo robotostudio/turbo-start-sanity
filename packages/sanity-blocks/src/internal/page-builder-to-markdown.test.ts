@@ -3,9 +3,7 @@ import {
   pageBuilderToMarkdown,
 } from "@workspace/sanity-blocks/internal/page-builder-to-markdown";
 
-const para = (text: string) => [
-  { _type: "block", style: "normal", children: [{ _type: "span", text }] },
-];
+import { para } from "./testing/fixtures";
 
 test("returns empty string for missing input", () => {
   expect(pageBuilderToMarkdown(undefined)).toBe("");

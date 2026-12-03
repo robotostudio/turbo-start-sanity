@@ -101,6 +101,7 @@ async function BlogIndexShell() {
         activeCategory=""
         currentPage={1}
         data={data}
+        editable={false}
         featuredBlogs={data.featuredBlogs}
         searchQuery=""
         searchResults={[]}
@@ -161,6 +162,7 @@ async function BlogIndexView({ searchParams }: BlogPageProps) {
       activeCategory={activeCategory}
       currentPage={currentPage}
       data={data}
+      editable={stega}
       featuredBlogs={allPostsPage?.featuredBlogs ?? []}
       searchQuery={searchQuery}
       searchResults={searchResults}
@@ -170,6 +172,7 @@ async function BlogIndexView({ searchParams }: BlogPageProps) {
 
 function BlogIndexBody({
   data,
+  editable,
   activeCategory,
   currentPage,
   featuredBlogs,
@@ -177,6 +180,7 @@ function BlogIndexBody({
   searchResults,
 }: Readonly<{
   data: BlogIndexPageData;
+  editable: boolean;
   activeCategory: string;
   currentPage: number;
   featuredBlogs: Blog[];
@@ -203,6 +207,7 @@ function BlogIndexBody({
         {data.pageBuilder && data.pageBuilder.length > 0 ? (
           <div className="pb-16">
             <PageBuilder
+              editable={editable}
               id={data._id}
               pageBuilder={data.pageBuilder}
               type={data._type}

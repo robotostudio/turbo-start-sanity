@@ -180,7 +180,7 @@ pnpm format:check     # Check formatting without writing
 pnpm check-types      # TypeScript checks across the workspace
 pnpm type             # Run Sanity type generation tasks
 
-pnpm test             # Vitest unit tests (sanity-blocks, env, web, studio)
+pnpm test             # Vitest unit tests (sanity-blocks, sanity, env, web, studio)
 pnpm test:e2e         # Playwright smoke tests against a running or deployed site
 pnpm --filter web test:e2e:presentation   # Studio → website loop, see Tests
 ```
@@ -218,7 +218,16 @@ because the singleton test publishes into the real `navbar`, `footer` and
 `settings`, which cannot carry a prefix. Everything else is prefixed
 `e2e-<runId>-` and deleted afterwards. Still one run at a time
 per dataset — the singletons are shared. CI builds and serves both halves inside
-the runner and runs the same specs on every PR.
+the runner and runs the same specs after a merge, on the Production deployment
+of the commit at the head of `main`, not on every PR. A newer merge replaces a
+run still waiting in the queue, and a run is cut off after 20 minutes. To run
+it against a branch before merging (branches only: a dispatch on a tag fails;
+it shares that queue, so a dispatch made while a merge run waits replaces
+it):
+
+```sh
+gh workflow run e2e.yml --ref <branch>
+```
 
 ## Content model
 
@@ -523,8 +532,9 @@ The repository currently ships with:
 
 - `.github/workflows/ci.yml`: lint, format check, type check, and unit tests on
   push/PR to `main`
-- `.github/workflows/e2e.yml`: Playwright smoke and Presentation tests on
-  successful deployment status events
+- `.github/workflows/e2e.yml`: Playwright smoke tests on every successful
+  deployment, and Presentation tests on the Production deployment of `main`
+  or a manual dispatch
 - `.github/workflows/deploy-sanity.yml`: manual Studio deploy workflow
 - `.github/workflows/sanity-template.yml`: Sanity template validation on `main`
 
