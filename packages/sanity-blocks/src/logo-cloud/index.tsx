@@ -36,12 +36,10 @@ function Logo({ logo }: Readonly<{ logo: LogoCloudLogo }>) {
   );
 }
 
-const CYCLE_CLASS = "flex shrink-0 items-center gap-12 pr-12";
-
 // Each cycle must be at least as wide as the viewport, or the loop shows a gap
-// before the copy slides in. 2560px covers 1440p and 4K at 150%.
-const MAX_VIEWPORT_WIDTH = 2560;
-// The cycle's `gap-12 pr-12`: 48px after each logo.
+// before the copy slides in. 3840px covers a 4K screen at 100%.
+const MAX_VIEWPORT_WIDTH = 3840;
+// The cycle's `gap-12 pr-12` in `marquee-track.tsx`: 48px after each logo.
 const LOGO_GAP = 48;
 // The old floor: 20 logos per cycle. Kept as a ceiling, so the cap never
 // renders more than before.
@@ -75,33 +73,12 @@ export function LogoCloud({ logos }: Readonly<LogoCloudProps>) {
   }
 
   const repeats = logoCloudRepeats(logos);
-  const loopLogos = Array.from({ length: repeats }, () => logos).flat();
-  const fillerCycles = Math.max(0, repeats - 1);
 
   return (
-    <MarqueeTrack durationSeconds={repeats * 35}>
-      <div className={CYCLE_CLASS}>
-        {logos.map((logo) => (
-          <Logo key={logo._key} logo={logo} />
-        ))}
-      </div>
-      {Array.from({ length: fillerCycles }, (_, cycle) => (
-        <div
-          aria-hidden="true"
-          className={CYCLE_CLASS}
-          inert
-          key={`fill-${cycle}`}
-        >
-          {logos.map((logo) => (
-            <Logo key={`fill-${cycle}-${logo._key}`} logo={logo} />
-          ))}
-        </div>
-      ))}
-      <div aria-hidden="true" className={CYCLE_CLASS} inert>
-        {loopLogos.map((logo, index) => (
-          <Logo key={`dup-${logo._key}-${index}`} logo={logo} />
-        ))}
-      </div>
-    </MarqueeTrack>
+    <MarqueeTrack
+      cycle={logos.map((logo) => <Logo key={logo._key} logo={logo} />)}
+      durationSeconds={repeats * 35}
+      repeats={repeats}
+    />
   );
 }

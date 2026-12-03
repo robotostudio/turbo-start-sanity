@@ -20,6 +20,8 @@ export interface SubscribeNewsletterProps {
   action?: ComponentProps<"form">["action"];
   helperText?: RichTextValue;
   method?: ComponentProps<"form">["method"];
+  // A function cannot cross from a server component, so only a client caller
+  // can pass this.
   onSubmit?: ComponentProps<"form">["onSubmit"];
   subTitle?: RichTextValue;
   testimonial?: NewsletterTestimonial | null;

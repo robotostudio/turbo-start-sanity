@@ -68,7 +68,23 @@ test("LogoCloud is a server component and renders two viewport-wide cycles", () 
   );
 
   expect(source).not.toMatch(/^["']use client["']/);
-  // Each cycle repeats the 9 logos twice (about 1,330px, so two spans
-  // 2,560px), and the loop needs two cycles: 36 images. It rendered 54.
-  expect(html.match(/<img /g)).toHaveLength(36);
+  // Each cycle repeats the 9 logos 3 times (about 1,320px each, so 3 span
+  // 3,840px), and the loop needs two cycles: 54 images.
+  expect(html.match(/<img /g)).toHaveLength(54);
+});
+
+test("LogoCloud repeats a wide list only until a cycle spans 3840px", () => {
+  // Four 400x40 logos: 240px wide at the 24px floor height, plus the 48px gap,
+  // so 1,152px a list. Four lists span 3,840px; the old floor was five.
+  const html = renderToStaticMarkup(
+    <LogoCloud
+      logos={Array.from({ length: 4 }, (_, index) => ({
+        _key: `logo-${index}`,
+        image: { id: `image-w${index}-400x40-svg`, alt: `Logo ${index}` },
+      }))}
+    />
+  );
+
+  // Two cycles of four lists of four logos: 32 images. It rendered 40.
+  expect(html.match(/<img /g)).toHaveLength(32);
 });
