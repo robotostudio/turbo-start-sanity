@@ -12,7 +12,7 @@ const CYCLE_CLASS = "flex shrink-0 items-center gap-12 pr-12";
 // Reduced motion: the first list wraps into centred rows so every logo is on
 // screen (a frozen `w-max` track would hide the overflow but keep its links
 // tabbable), and the copies, which exist only for the loop, drop out.
-const FIRST_CYCLE_CLASS = `${CYCLE_CLASS} motion-reduce:shrink motion-reduce:flex-wrap motion-reduce:justify-center motion-reduce:gap-y-6 motion-reduce:px-6`;
+const FIRST_CYCLE_CLASS = `${CYCLE_CLASS} motion-reduce:w-full motion-reduce:shrink motion-reduce:flex-wrap motion-reduce:justify-center motion-reduce:gap-y-6 motion-reduce:px-6`;
 const COPY_CLASS = `${CYCLE_CLASS} motion-reduce:hidden`;
 
 function repeat(times: number, content: ReactNode) {
@@ -74,7 +74,7 @@ export function MarqueeTrack({
         </div>
       </div>
       <MotionToggle
-        className="mr-4 ml-2 md:mr-6 motion-reduce:hidden"
+        className="mr-4 ml-2 focus-visible:outline-accent-green-foreground md:mr-6 motion-reduce:hidden"
         label="Pause scrolling logos"
         onToggle={() => setPaused(!paused)}
         paused={paused}

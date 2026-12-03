@@ -43,7 +43,7 @@ export function MotionToggle({
       aria-label={label}
       aria-pressed={paused}
       className={cn(
-        "grid size-10 place-items-center rounded-full bg-background/80 text-foreground backdrop-blur transition-colors duration-150 ease-out hover:bg-background outline-none focus-visible:[outline:2px_dotted_currentColor] focus-visible:[outline-offset:2px] motion-reduce:transition-none",
+        "grid size-10 place-items-center rounded-full bg-background/80 text-foreground backdrop-blur transition-colors duration-150 ease-out hover:bg-background outline-none focus-visible:outline-2 focus-visible:outline-current focus-visible:outline-offset-2 focus-visible:outline-dotted motion-reduce:transition-none",
         className
       )}
       onClick={onToggle}
