@@ -4,9 +4,9 @@ import { RichText } from "@workspace/sanity-blocks/internal/rich-text";
 import type { SanityImageData } from "@workspace/sanity-blocks/internal/sanity-image";
 import { SanityImage } from "@workspace/sanity-blocks/internal/sanity-image";
 import { cn } from "@workspace/tailwind-config/utils";
-import type { ComponentProps } from "react";
 
-import { SubscribeNewsletterButton } from "./subscribe-newsletter-button";
+import { SubscribeNewsletterForm } from "./subscribe-newsletter-form";
+import type { NewsletterSignup } from "./subscribe-state";
 
 export interface NewsletterTestimonial {
   authorImage?: SanityImageData | null;
@@ -17,12 +17,11 @@ export interface NewsletterTestimonial {
 }
 
 export interface SubscribeNewsletterProps {
-  action?: ComponentProps<"form">["action"];
   helperText?: RichTextValue;
-  method?: ComponentProps<"form">["method"];
-  // A function cannot cross from a server component, so only a client caller
-  // can pass this.
-  onSubmit?: ComponentProps<"form">["onSubmit"];
+  // The form with the server action that signs an email up. With no
+  // newsletter provider: a note for an editor in Presentation, and nothing
+  // for a visitor.
+  signup?: NewsletterSignup;
   subTitle?: RichTextValue;
   testimonial?: NewsletterTestimonial | null;
   title?: string | null;
@@ -72,13 +71,23 @@ function TestimonialPanel({
   );
 }
 
+// Tells an editor why the preview has no form. Visitors never get it.
+function SetupNote() {
+  return (
+    <p className="border border-muted-foreground/40 border-dashed px-4 py-3 text-muted-foreground text-sm leading-5">
+      Sign-up form hidden: set{" "}
+      <code className="font-mono text-foreground">
+        NEWSLETTER_SUBSCRIBE_URL
+      </code>
+    </p>
+  );
+}
+
 export function SubscribeNewsletter({
-  action,
+  signup = { status: "hidden" },
   title,
   subTitle,
   helperText,
-  method,
-  onSubmit,
   testimonial,
 }: Readonly<SubscribeNewsletterProps>) {
   // A cleared Sanity object is still truthy; only treat the testimonial as
@@ -118,30 +127,21 @@ export function SubscribeNewsletter({
                 />
               )}
             </div>
-            <div className="flex w-full flex-col items-start gap-3">
-              <form
-                action={action}
-                className="flex w-full items-center gap-1.5 bg-muted py-1.5 pr-1.5 pl-4 has-[input:focus-visible]:[outline:2px_dotted_var(--foreground)] has-[input:focus-visible]:outline-offset-2"
-                method={method ?? "post"}
-                onSubmit={onSubmit}
-              >
-                <input
-                  aria-label="Email address"
-                  className="w-full min-w-0 flex-1 bg-transparent py-1.5 text-base text-foreground outline-none [--autofill-bg:var(--muted)] placeholder:text-muted-foreground focus-visible:ring-0 focus-visible:ring-offset-0"
-                  name="email"
-                  placeholder="Enter your email address"
-                  required
-                  type="email"
-                />
-                <SubscribeNewsletterButton />
-              </form>
-              {helperText && (
-                <RichText
-                  className="text-muted-foreground text-sm leading-5 [&_a]:rounded-none [&_a]:font-medium [&_a]:text-foreground [&_a]:underline [&_a]:decoration-solid"
-                  richText={helperText}
-                />
-              )}
-            </div>
+            {signup.status !== "hidden" && (
+              <div className="flex w-full flex-col items-start gap-3">
+                {signup.status === "form" ? (
+                  <SubscribeNewsletterForm action={signup.action} />
+                ) : (
+                  <SetupNote />
+                )}
+                {helperText && (
+                  <RichText
+                    className="text-muted-foreground text-sm leading-5 [&_a]:rounded-none [&_a]:font-medium [&_a]:text-foreground [&_a]:underline [&_a]:decoration-solid"
+                    richText={helperText}
+                  />
+                )}
+              </div>
+            )}
           </div>
           {hasTestimonialContent && testimonial && (
             <TestimonialPanel testimonial={testimonial} />
