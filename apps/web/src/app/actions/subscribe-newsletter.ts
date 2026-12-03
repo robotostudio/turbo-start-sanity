@@ -1,0 +1,39 @@
+"use server";
+
+import { Logger } from "@workspace/logger";
+import {
+  HONEYPOT_FIELD,
+  type SubscribeState,
+} from "@workspace/sanity-blocks/subscribe-newsletter/subscribe-state";
+
+import { subscribeEmail } from "@/lib/newsletter";
+
+const MAX_EMAIL_LENGTH = 254;
+// A loose shape check (something@domain.tld); the provider does the real one.
+const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+const logger = new Logger("SubscribeNewsletter");
+
+function readField(formData: FormData, name: string): string {
+  const value = formData.get(name);
+  return typeof value === "string" ? value.trim() : "";
+}
+
+export async function subscribeNewsletter(
+  _previous: SubscribeState,
+  formData: FormData
+): Promise<SubscribeState> {
+  const email = readField(formData, "email");
+  if (email.length > MAX_EMAIL_LENGTH || !EMAIL.test(email)) {
+    return { status: "error", error: "invalid-email", email };
+  }
+  if (readField(formData, HONEYPOT_FIELD)) {
+    logger.info("Dropped a sign-up that filled the honeypot field");
+    return { status: "success" };
+  }
+  const result = await subscribeEmail(email);
+  if (!result.ok) {
+    return { status: "error", error: "failed", email };
+  }
+  return { status: "success" };
+}
