@@ -102,6 +102,12 @@ function HeroPoster({
   );
 }
 
+function withoutPreview(still: HeroStill): HeroStill {
+  return still.image
+    ? { ...still, image: { ...still.image, preview: null } }
+    : still;
+}
+
 /**
  * The still under the clip, and the whole background when there is no video.
  * Split light/dark in CSS: this renders on the server, which has no theme.
@@ -128,8 +134,15 @@ function HeroPosters({
       {/* Never eager: the server cannot know the theme, so preloading both
           halves of a CSS-split pair always wastes one full-size download and
           earns a "preloaded but not used" warning. The light one carries the
-          priority; the dark one arrives a beat later in dark mode. */}
-      {split && <HeroPoster className="hidden dark:block" still={dark} />}
+          priority; the dark one arrives a beat later in dark mode. In dark
+          mode it is the LCP, so the leading hero drops its LQIP preview,
+          which would hide it until hydration as it did the light one. */}
+      {split && (
+        <HeroPoster
+          className="hidden dark:block"
+          still={eager ? withoutPreview(dark) : dark}
+        />
+      )}
     </>
   );
 }
@@ -145,7 +158,7 @@ export function HeroBlock({
 }: Readonly<HeroBlockProps>) {
   const banner = (
     <>
-      <HeroPosters eager video={video} />
+      <HeroPosters eager={isFirst} video={video} />
       <Suspense fallback={null}>
         <HeroVideo className={bannerFill} video={video} />
       </Suspense>
