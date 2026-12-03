@@ -2,33 +2,117 @@ import { readFileSync } from "node:fs";
 import { SubscribeNewsletter } from "@workspace/sanity-blocks/subscribe-newsletter/index";
 import { renderToStaticMarkup } from "react-dom/server";
 
+import { SubscribeResult } from "./subscribe-newsletter-form";
+import type { SubscribeState } from "./subscribe-state";
+
+const subTitle = [
+  {
+    _type: "block",
+    _key: "block-1",
+    children: [{ _type: "span", text: "Product updates." }],
+  },
+];
+
+const helperText = [
+  {
+    _type: "block",
+    _key: "block-2",
+    children: [{ _type: "span", text: "One email a month." }],
+  },
+];
+
+async function noopAction(): Promise<SubscribeState> {
+  return { status: "success" };
+}
+
 test("SubscribeNewsletter renders text sections", () => {
   const html = renderToStaticMarkup(
-    <SubscribeNewsletter
-      action="/api/subscribe"
-      method="post"
-      title="Subscribe"
-      subTitle={[
-        {
-          _type: "block",
-          _key: "block-1",
-          children: [{ _type: "span", text: "Product updates." }],
-        },
-      ]}
-    />
+    <SubscribeNewsletter subTitle={subTitle} title="Subscribe" />
   );
 
   expect(html).toMatch(/Subscribe/);
   expect(html).toMatch(/Product updates/);
-  expect(html).toContain('action="/api/subscribe"');
-  expect(html).toContain('method="post"');
 });
 
-test("SubscribeNewsletter is a server component; only the button is client", () => {
+test("SubscribeNewsletter shows no form and no helper text without an action", () => {
+  const html = renderToStaticMarkup(
+    <SubscribeNewsletter
+      helperText={helperText}
+      subTitle={subTitle}
+      title="Subscribe"
+    />
+  );
+
+  expect(html).not.toContain("<form");
+  expect(html).not.toContain('name="email"');
+  expect(html).not.toMatch(/One email a month/);
+});
+
+test("SubscribeNewsletter renders the form and an empty live region with an action", () => {
+  const html = renderToStaticMarkup(
+    <SubscribeNewsletter
+      action={noopAction}
+      helperText={helperText}
+      title="Subscribe"
+    />
+  );
+
+  expect(html).toContain("<form");
+  expect(html).toContain('name="email"');
+  expect(html).toMatch(/One email a month/);
+  expect(html).toMatch(
+    /<p[^>]*aria-live="polite"[^>]*role="status"[^>]*><\/p>/
+  );
+  // A server action form posts back to the page, never with a plain
+  // `method="post"` the route cannot answer.
+  expect(html).not.toContain('method="post"');
+});
+
+test.each([
+  [{ status: "idle" }, ""],
+  [{ status: "success" }, "Thanks, you&#x27;re subscribed."],
+  [
+    { status: "error", error: "invalid-email", email: "x" },
+    "Enter a valid email address.",
+  ],
+  [
+    { status: "error", error: "failed", email: "x@example.com" },
+    "Something went wrong. Please try again.",
+  ],
+] satisfies [SubscribeState, string][])(
+  "SubscribeResult announces %o inline",
+  (state, message) => {
+    const html = renderToStaticMarkup(
+      <SubscribeResult id="result" state={state} />
+    );
+
+    expect(html).toContain('aria-live="polite"');
+    expect(html).toContain('role="status"');
+    expect(html).toContain(`>${message}</p>`);
+    expect(html.includes("text-destructive")).toBe(state.status === "error");
+  }
+);
+
+test("SubscribeResult clears while a submit is pending, so a repeat is announced", () => {
+  const html = renderToStaticMarkup(
+    <SubscribeResult
+      id="result"
+      pending
+      state={{ status: "error", error: "failed", email: "x@example.com" }}
+    />
+  );
+
+  expect(html).toMatch(/<p[^>]*><\/p>/);
+});
+
+test("SubscribeNewsletter is a server component; only the form parts are client", () => {
   const read = (file: string) =>
     readFileSync(new URL(file, import.meta.url), "utf8");
 
   expect(read("./index.tsx")).not.toMatch(/^["']use client["']/);
+  expect(read("./subscribe-newsletter-form.tsx")).toMatch(
+    /^["']use client["']/
+  );
   expect(read("./subscribe-newsletter-button.tsx")).toMatch(
     /^["']use client["']/
   );
