@@ -52,6 +52,16 @@ const DISCLOSURE_CLOSE_MS = 400;
 
 const SCROLL_SETTLE_MS = 150;
 
+/**
+ * Reduced motion jumps straight to the heading instead of gliding there.
+ * `instant`, not `auto`: `auto` defers to the page's CSS `scroll-behavior`.
+ */
+export function scrollBehavior(): ScrollBehavior {
+  return globalThis.matchMedia?.("(prefers-reduced-motion: reduce)").matches
+    ? "instant"
+    : "smooth";
+}
+
 function flattenHeadings(headings: TocHeading[]): TocHeading[] {
   return headings.flatMap((heading) => [
     heading,
@@ -188,12 +198,12 @@ function TableOfContentAnchor({
       details.open = false;
       window.setTimeout(() => {
         onSelect(slug);
-        target.scrollIntoView({ behavior: "smooth" });
+        target.scrollIntoView({ behavior: scrollBehavior() });
       }, DISCLOSURE_CLOSE_MS);
       return;
     }
     onSelect(slug);
-    target.scrollIntoView({ behavior: "smooth" });
+    target.scrollIntoView({ behavior: scrollBehavior() });
   };
 
   return (
