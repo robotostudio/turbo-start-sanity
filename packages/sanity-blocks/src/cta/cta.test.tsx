@@ -13,3 +13,9 @@ test("CTABlock renders primary content", () => {
   expect(html).toMatch(/Launch with confidence/);
   expect(html).toMatch(/Contact us/);
 });
+
+test("CTABlock renders no empty heading without a title", () => {
+  const html = renderToStaticMarkup(<CTABlock title={null} />);
+
+  expect(html).not.toContain("<h2");
+});
