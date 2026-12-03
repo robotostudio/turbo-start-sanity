@@ -1,0 +1,96 @@
+"use client";
+
+import { cn } from "@workspace/tailwind-config/utils";
+import { useActionState, useId } from "react";
+
+import { SubscribeNewsletterButton } from "./subscribe-newsletter-button";
+import {
+  HONEYPOT_FIELD,
+  INITIAL_SUBSCRIBE_STATE,
+  type SubscribeAction,
+  type SubscribeState,
+} from "./subscribe-state";
+
+const MESSAGES = {
+  success: "Thanks, you're subscribed.",
+  "invalid-email": "Enter a valid email address.",
+  failed: "Something went wrong. Please try again.",
+} as const;
+
+export function subscribeMessage(state: SubscribeState): string {
+  if (state.status === "idle") {
+    return "";
+  }
+  return state.status === "success" ? MESSAGES.success : MESSAGES[state.error];
+}
+
+// Rendered from the first paint, so a screen reader is already watching the
+// region when the result text arrives, and announces it. Empty while a submit
+// is pending, so a retry that ends in the same message is announced again.
+export function SubscribeResult({
+  id,
+  pending = false,
+  state,
+}: Readonly<{ id: string; pending?: boolean; state: SubscribeState }>) {
+  return (
+    <p
+      aria-live="polite"
+      className={cn(
+        "min-h-5 text-sm leading-5",
+        state.status === "error" ? "text-destructive" : "text-foreground"
+      )}
+      id={id}
+      role="status"
+    >
+      {pending ? "" : subscribeMessage(state)}
+    </p>
+  );
+}
+
+// The client part of the newsletter block: `useActionState` needs a client
+// component. Without JavaScript the form still posts to the server action.
+export function SubscribeNewsletterForm({
+  action,
+}: Readonly<{ action: SubscribeAction }>) {
+  const [state, formAction, pending] = useActionState(
+    action,
+    INITIAL_SUBSCRIBE_STATE
+  );
+  const resultId = useId();
+  const isInvalid = state.status === "error" && state.error === "invalid-email";
+
+  return (
+    <>
+      <form
+        action={formAction}
+        className="relative flex w-full items-center gap-1.5 bg-muted py-1.5 pr-1.5 pl-4 has-[input:focus-visible]:[outline:2px_dotted_var(--foreground)] has-[input:focus-visible]:outline-offset-2"
+      >
+        <input
+          aria-describedby={resultId}
+          aria-invalid={isInvalid || undefined}
+          aria-label="Email address"
+          autoComplete="email"
+          className="w-full min-w-0 flex-1 bg-transparent py-1.5 text-base text-foreground outline-none [--autofill-bg:var(--muted)] placeholder:text-muted-foreground focus-visible:ring-0 focus-visible:ring-offset-0"
+          // React clears the form after each submit. Keep what was typed when
+          // it was not accepted, so a typo can be fixed in place.
+          defaultValue={state.status === "error" ? state.email : ""}
+          name="email"
+          placeholder="Enter your email address"
+          required
+          type="email"
+        />
+        <div aria-hidden="true" className="absolute -left-[9999px] size-px">
+          <input
+            autoComplete="off"
+            defaultValue=""
+            name={HONEYPOT_FIELD}
+            tabIndex={-1}
+            type="text"
+          />
+        </div>
+        <SubscribeNewsletterButton />
+      </form>
+      <SubscribeResult id={resultId} pending={pending} state={state} />
+    </>
+  );
+}
