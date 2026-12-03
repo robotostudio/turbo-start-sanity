@@ -40,6 +40,22 @@ export interface MuxVideoProps {
 }
 
 /**
+ * How the clip starts. Reduced motion turns autoplay into the play button.
+ * Until the preference is known (the server, the first render) an autoplay
+ * clip shows only its poster: neither a player a reduced-motion visitor would
+ * download for nothing, nor a play button everyone else would see flash.
+ */
+export function startOf(
+  autoPlay: boolean,
+  prefersReducedMotion: boolean | undefined
+): "autoplay" | "press" | "waiting" {
+  if (!autoPlay || prefersReducedMotion) {
+    return "press";
+  }
+  return prefersReducedMotion === undefined ? "waiting" : "autoplay";
+}
+
+/**
  * A Mux clip for content, which waits to be asked for: until then it is a
  * poster and a play button, so neither the player nor the video bytes Mux
  * bills are spent on someone who never watches.
@@ -55,10 +71,8 @@ export function MuxVideo({
   const prefersReducedMotion = useMediaQuery(
     "(prefers-reduced-motion: reduce)"
   );
-  // Reduced motion turns autoplay into the play button. An unknown preference
-  // (the server, the first render) waits too, so a reduced-motion visitor
-  // never downloads a player that is unmounted a frame later.
-  const autoPlay = Boolean(options?.autoPlay) && prefersReducedMotion === false;
+  const start = startOf(Boolean(options?.autoPlay), prefersReducedMotion);
+  const autoPlay = start === "autoplay";
   // Derived, not seeded: Presentation keeps the instance mounted across edits,
   // so state initialised at mount would ignore the editor's toggle.
   const [pressed, setPressed] = useState(false);
@@ -106,7 +120,7 @@ export function MuxVideo({
           streamType="on-demand"
           thumbnailTime={video?.thumbTime ?? undefined}
         />
-      ) : (
+      ) : start === "waiting" ? null : (
         <button
           aria-label={videoTitle ? `Play video: ${videoTitle}` : "Play video"}
           className="group absolute inset-0 grid place-items-center"
