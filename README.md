@@ -450,7 +450,7 @@ until you deploy the blueprint, and `deploy-sanity.yml` does not deploy it.
 | Function | Runs on | Does |
 | --- | --- | --- |
 | `invalidate-tags` | Every sync-tag invalidation in this dataset | POSTs the tags to the web app's `/api/revalidate-sync-tags`, so published edits show up without a rebuild |
-| `auto-redirect` | Publishing a `page` or `blog` whose slug changed | Writes a `redirect` from the old slug to the new one, repoints redirects (drafts included, not release versions) that ended at the old slug, and deactivates any that start at the new slug |
+| `auto-redirect` | Publishing a `page` or `blog` whose slug changed | Writes a `redirect` from the old slug to the new one (or turns an inactive one back on), repoints redirects (drafts included, not release versions) that ended at the old slug, and deactivates any that start at the new slug |
 
 Deploy from `apps/studio`, with `NEXT_PUBLIC_SITE_URL` set to the deployed
 `https` web root (no path) in `apps/studio/.env` (or your shell), then give

@@ -27,6 +27,7 @@ function matches(
   }
   const clauses: [RegExp, (value: string) => boolean][] = [
     [/status == "active"/, () => r.status === "active"],
+    [/status != "active"/, () => r.status !== "active"],
     [
       /!\(_id in path\("versions\.\*\*"\)\)/,
       () => !r._id.startsWith("versions."),
@@ -42,6 +43,32 @@ function matches(
     const match = query.match(pattern);
     return !match || test(match[1] ?? "");
   });
+}
+
+type Mutation =
+  | { create: Omit<Redirect, "_id"> }
+  | { patch: { id: string; set: Record<string, string> } };
+
+// Write the mutations back into the store, so a test can run several renames
+// in a row against what the earlier ones left.
+function applyAll(mutations: Mutation[]) {
+  for (const m of mutations) {
+    if ("create" in m) {
+      store.redirects.push({
+        ...m.create,
+        _id: `created-${store.redirects.length}`,
+      });
+      continue;
+    }
+    const doc = store.redirects.find((r) => r._id === m.patch.id);
+    for (const [key, value] of Object.entries(m.patch.set)) {
+      if (doc && key === "destination.current") {
+        doc.destination = { current: value };
+      } else if (doc && key === "status") {
+        doc.status = value;
+      }
+    }
+  }
 }
 
 vi.mock("@sanity/client", () => ({
@@ -70,6 +97,7 @@ vi.mock("@sanity/client", () => ({
         return Promise.reject(new Error("write rejected"));
       }
       store.mutations.push(mutations);
+      applyAll(mutations as Mutation[]);
       return Promise.resolve({});
     },
   }),
@@ -105,6 +133,10 @@ const created = (from: string, to: string) => ({
 
 const repointed = (id: string, to: string) => ({
   patch: { id, set: { "destination.current": to } },
+});
+
+const reused = (id: string, to: string) => ({
+  patch: { id, set: { status: "active", "destination.current": to } },
 });
 
 const deactivated = (id: string) => ({
@@ -166,12 +198,29 @@ describe("auto-redirect", () => {
     expect(store.mutations).toEqual([[created("/b", "/c")]]);
   });
 
-  it("is not blocked by an inactive redirect from the old slug", async () => {
+  it("turns an inactive redirect from the old slug back on, pointed at the new one", async () => {
     store.redirects = [{ ...redirect("r-b", "/b", "/x"), status: "inactive" }];
 
     await rename("/b", "/c");
 
-    expect(store.mutations).toEqual([[created("/b", "/c")]]);
+    // A second redirect from /b would fail the Studio's "source taken" check.
+    expect(store.mutations).toEqual([[reused("r-b", "/c")]]);
+  });
+
+  it("keeps one redirect per source through a -> b -> a -> b", async () => {
+    await rename("/a", "/b");
+    await rename("/b", "/a");
+    await rename("/a", "/b");
+
+    const live = store.redirects.map((r) => [
+      r.source.current,
+      r.destination.current,
+      r.status,
+    ]);
+    expect(live).toEqual([
+      ["/a", "/b", "active"],
+      ["/b", "/a", "inactive"],
+    ]);
   });
 
   it("writes nothing when an active redirect from the old slug exists", async () => {

@@ -88,6 +88,13 @@ export const handler = documentEventHandler(async ({ context, event }) => {
     { beforeSlug, slug },
     { perspective: "raw" }
   );
+  // The Studio allows one redirect per source, active or not, so turn an
+  // inactive one from the old slug back on rather than add a second.
+  // Published only, like the check above.
+  const inactive: { _id: string } | null = await client.fetch(
+    `*[_type == "redirect" && status != "active" && source.current == $beforeSlug][0]`,
+    { beforeSlug }
+  );
   const redirect = {
     _type: "redirect",
     status: "active",
@@ -107,9 +114,16 @@ export const handler = documentEventHandler(async ({ context, event }) => {
     ...chained.map((id) => ({
       patch: { id, set: { "destination.current": slug } },
     })),
-    { create: redirect },
+    inactive
+      ? {
+          patch: {
+            id: inactive._id,
+            set: { status: "active", "destination.current": slug },
+          },
+        }
+      : { create: redirect },
   ]);
   logger.info(
-    `Redirect from ${beforeSlug} to ${slug} created, ${chained.length} repointed, ${stale.length} deactivated`
+    `Redirect from ${beforeSlug} to ${slug} ${inactive ? "reactivated" : "created"}, ${chained.length} repointed, ${stale.length} deactivated`
   );
 });
