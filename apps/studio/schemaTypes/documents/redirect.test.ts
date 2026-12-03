@@ -2,6 +2,7 @@ import { evaluate, parse } from "groq-js";
 import { describe, expect, it } from "vitest";
 
 import {
+  ACTIVE_REDIRECTS_QUERY,
   findRedirectLoop,
   SOURCE_TAKEN_QUERY,
   validateRedirectDestination,
@@ -92,6 +93,60 @@ describe("SOURCE_TAKEN_QUERY", () => {
   });
 });
 
+describe("ACTIVE_REDIRECTS_QUERY", () => {
+  const dataset = [
+    {
+      _id: "live",
+      _type: "redirect",
+      status: "active",
+      source: { current: "/b" },
+      destination: { current: "/a" },
+    },
+    {
+      _id: "inactive",
+      _type: "redirect",
+      status: "inactive",
+      source: { current: "/c" },
+      destination: { current: "/a" },
+    },
+    {
+      _id: "drafts.other",
+      _type: "redirect",
+      status: "active",
+      source: { current: "/d" },
+      destination: { current: "/a" },
+    },
+    {
+      _id: "versions.r1.other",
+      _type: "redirect",
+      status: "active",
+      source: { current: "/e" },
+      destination: { current: "/a" },
+    },
+    {
+      _id: "no-destination",
+      _type: "redirect",
+      status: "active",
+      source: { current: "/f" },
+    },
+    {
+      _id: "drafts.me",
+      _type: "redirect",
+      status: "active",
+      source: { current: "/a" },
+      destination: { current: "/b" },
+    },
+  ];
+
+  it("returns only other published, active, complete redirects", async () => {
+    const result = await evaluate(parse(ACTIVE_REDIRECTS_QUERY), {
+      dataset,
+      params: { draft: "drafts.me", published: "me" },
+    });
+    expect(await result.get()).toEqual([{ source: "/b", destination: "/a" }]);
+  });
+});
+
 describe("findRedirectLoop ignores case, like Next", () => {
   it("rejects a loop that differs only in capitals", () => {
     const existing = [{ source: "/b", destination: "/old-page" }];
@@ -121,6 +176,7 @@ describe("validateRedirectSource", () => {
     ["/old*", "*"],
     ["/old+page", "+"],
     ["/old{page}", "{"],
+    ["/old\\page", "\\"],
   ])("rejects %s", (path, character) => {
     expect(validateRedirectSource(path)).toBe(
       `The URL can't contain "${character}". Remove it or replace it with a hyphen.`
