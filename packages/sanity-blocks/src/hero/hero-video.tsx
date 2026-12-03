@@ -91,10 +91,11 @@ export function rungFor(width: number, connection?: Connection): DeliveryRung {
 }
 
 /**
- * Read once, at mount. Deliberately not reactive: `key` is the source URL, so
- * re-picking on a resize would remount the element and re-download the clip —
- * worse than leaving an already-buffered loop alone. Safe to call during render
- * because `HeroVideo` only renders in the browser.
+ * Read once per mount, as a `useState` initializer in `useHeroMotion`, and
+ * passed down. Deliberately not reactive: `key` is the source URL, so
+ * re-picking on a resize would remount the element and re-download the clip,
+ * worse than leaving an already-buffered loop alone. The toggle re-renders
+ * `HeroVideo`, so reading it during render would re-pick on the next press.
  */
 function deliveryRung(): DeliveryRung {
   const { connection } = navigator as Navigator & { connection?: Connection };
@@ -141,6 +142,7 @@ type BackgroundProps = Readonly<{
   className?: string;
   onReady: () => void;
   ref: Ref<HTMLVideoElement>;
+  rung: DeliveryRung;
   variant: HeroVideoVariant;
 }>;
 
@@ -150,9 +152,9 @@ function MuxBackground({
   className,
   onReady,
   ref,
+  rung,
   variant,
 }: BackgroundProps) {
-  const rung = deliveryRung();
   const playbackId = muxPlaybackId(variant.mux);
   if (!playbackId) {
     return null;
@@ -212,9 +214,9 @@ function MuxMp4Background({
   className,
   onReady,
   ref,
+  rung,
   variant,
 }: BackgroundProps) {
-  const rung = deliveryRung();
   const playbackId = muxPlaybackId(variant.mux);
   const src = muxMp4Url(playbackId, rung);
   if (!src) {
@@ -247,9 +249,9 @@ function FileBackground({
   className,
   onReady,
   ref,
+  rung,
   variant,
 }: BackgroundProps) {
-  const rung = deliveryRung();
   const sources = pickSources(variant, rung);
   if (!(sources.webm || sources.hevc)) {
     return null;
@@ -322,12 +324,31 @@ function getChoice(): MotionChoice {
   return currentChoice;
 }
 
-function setChoice(choice: Exclude<MotionChoice, null>) {
-  storeChoice(choice);
+/** Shows a state on every toggle without keeping it for the next visit. */
+function publishChoice(choice: Exclude<MotionChoice, null>) {
   currentChoice = choice;
   for (const listener of choiceListeners) {
     listener();
   }
+}
+
+function setChoice(choice: Exclude<MotionChoice, null>) {
+  storeChoice(choice);
+  publishChoice(choice);
+}
+
+/**
+ * Plays the clip, and if the browser refuses (a power saver, say), shows the
+ * toggle as paused so its first press is "play", a gesture that is allowed.
+ * Not stored: the next visit tries to autoplay again. Only a refusal counts;
+ * an `AbortError` is a pause or a new source cutting the request short.
+ */
+function playOrShowPaused(element: HTMLVideoElement) {
+  element.play().catch((error: unknown) => {
+    if (error instanceof DOMException && error.name === "NotAllowedError") {
+      publishChoice("paused");
+    }
+  });
 }
 
 function subscribeToChoice(listener: () => void) {
@@ -348,7 +369,7 @@ function useHeroMotion(video?: HeroVideoData | null) {
     "(prefers-reduced-motion: reduce)"
   );
   const choice = useSyncExternalStore(subscribeToChoice, getChoice, getChoice);
-  const rung = deliveryRung();
+  const [rung] = useState(deliveryRung);
   // Dark falls back to the light variant so a single upload still works.
   const variant =
     resolvedTheme === "dark" && playsOn(video?.dark, rung)
@@ -356,6 +377,7 @@ function useHeroMotion(video?: HeroVideoData | null) {
       : video?.light;
   return {
     paused: isMotionPaused(choice, prefersReducedMotion),
+    rung,
     variant: variant && playsOn(variant, rung) ? variant : null,
   };
 }
@@ -379,7 +401,7 @@ export function HeroVideo({
   className,
   video,
 }: Readonly<{ className?: string; video?: HeroVideoData | null }>) {
-  const { paused, variant } = useHeroMotion(video);
+  const { paused, rung, variant } = useHeroMotion(video);
   // Latched: once a clip has played, pausing keeps the element, so play
   // resumes from the same frame instead of refetching from the start.
   const [started, setStarted] = useState(false);
@@ -402,10 +424,7 @@ export function HeroVideo({
       element.pause();
       return;
     }
-    element.play().catch(() => {
-      // Autoplay refused (a power saver, say): the poster stays, and the
-      // toggle still reads as playing, which a second press corrects.
-    });
+    playOrShowPaused(element);
   }, [paused]);
 
   if (!(variant && started)) {
@@ -417,7 +436,15 @@ export function HeroVideo({
     readyKey === sourceKey ? "opacity-100" : "opacity-0",
     className
   );
-  const onReady = () => setReadyKey(sourceKey);
+  const onReady = () => {
+    setReadyKey(sourceKey);
+    // The lazy Mux element attaches its ref after the effect above has run,
+    // so a refused `autoPlay` there is caught here instead.
+    const element = videoRef.current;
+    if (element?.paused && !paused) {
+      playOrShowPaused(element);
+    }
+  };
 
   return (
     <HeroBackground
@@ -425,6 +452,7 @@ export function HeroVideo({
       className={shared}
       onReady={onReady}
       ref={videoRef}
+      rung={rung}
       variant={variant}
     />
   );

@@ -74,7 +74,7 @@ export function MarqueeTrack({
         </div>
       </div>
       <MotionToggle
-        className="mr-4 ml-2 focus-visible:outline-accent-green-foreground md:mr-6 motion-reduce:hidden"
+        className="mr-4 ml-2 focus-visible:ring-accent-green-foreground focus-visible:ring-offset-accent-green md:mr-6 motion-reduce:hidden"
         label="Pause scrolling logos"
         onToggle={() => setPaused(!paused)}
         paused={paused}
