@@ -51,7 +51,8 @@ export const mainDocuments = defineDocuments([
   },
   {
     route: "/blog",
-    resolve: ({ path }) => resolveMainDocument(path, `_type == "blogIndex"`),
+    resolve: ({ path }) =>
+      resolveMainDocument(path, `_type == "blogIndex" && _id == "blogIndex"`),
   },
   {
     route: "/blog/:slug",
