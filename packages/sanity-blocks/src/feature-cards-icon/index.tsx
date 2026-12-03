@@ -45,7 +45,7 @@ function FeatureCardItem({ card }: Readonly<{ card: FeatureCard }>) {
           </h3>
         ) : null}
         <RichText
-          className="body-text break-words text-muted-foreground transition-colors duration-200 ease-out group-hover:text-accent-green-foreground/80 lg:row-start-3 lg:min-w-0"
+          className="body-text text-muted-foreground transition-colors duration-200 ease-out group-hover:text-accent-green-foreground/80 lg:row-start-3 lg:min-w-0"
           richText={richText}
         />
       </div>
