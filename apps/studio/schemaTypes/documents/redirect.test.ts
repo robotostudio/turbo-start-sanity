@@ -152,6 +152,35 @@ describe("ACTIVE_REDIRECTS_QUERY", () => {
       )
     ).toEqual(["/a", "/g", "/a"]);
   });
+
+  // auto-redirect, on a rename of /b back to /a, switches /a -> /b off and
+  // writes /b -> /a. Publishing /b -> /a must not see a loop then.
+  async function loopFor(status: string) {
+    const result = await evaluate(parse(ACTIVE_REDIRECTS_QUERY), {
+      dataset: [
+        {
+          _id: "r-a",
+          _type: "redirect",
+          status,
+          source: { current: "/a" },
+          destination: { current: "/b" },
+        },
+      ],
+      params: { draft: "drafts.r-b", published: "r-b", release: "" },
+    });
+    return findRedirectLoop(
+      { source: "/b", destination: "/a" },
+      (await result.get()) as RedirectPair[]
+    );
+  }
+
+  it("flags an active redirect back to the same URL", async () => {
+    expect(await loopFor("active")).toEqual(["/b", "/a", "/b"]);
+  });
+
+  it("ignores an inactive one, so a rename back can still be published", async () => {
+    expect(await loopFor("inactive")).toBe(null);
+  });
 });
 
 describe("findRedirectLoop ignores case, like Next", () => {

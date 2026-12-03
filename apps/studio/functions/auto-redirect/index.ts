@@ -5,6 +5,28 @@ import { Logger } from "@workspace/logger";
 
 const logger = new Logger("AutoRedirect");
 
+// A whole-path allowlist of unreserved URL characters, segments joined by a
+// single "/". Anything else can do harm as a redirect source or destination:
+// "//evil.com" or a backslash is an open redirect, and ":x", "(.*)", "*",
+// "+" or "?" turn a source into a path-to-regexp pattern in next.config.ts
+// that catches other pages. Dot-only segments ("/..") and a trailing slash
+// are refused too. Every slug the Studio's validator accepts ([a-z0-9-]
+// segments, no trailing slash) passes. Each repeat starts with "/", so the
+// regex cannot backtrack exponentially.
+const SEGMENT = "(?!\\.+(?:/|$))[A-Za-z0-9._~-]+";
+const SITE_PATH = new RegExp(`^(?:/${SEGMENT})+$`);
+// Routes the web app owns, which a redirect must never shadow. Keep in step
+// with apps/web/src/app (plus /_next, public/ files, and the ".md" URLs that
+// src/proxy.ts serves as Markdown). /blog/<post> stays open: blog posts live
+// there, and their renames are what this Function redirects.
+const RESERVED = [
+  /^\/(?:api|_next)(?:\/|$)/,
+  /^\/(?:blog|robots\.txt|sitemap\.xml|llms\.txt|favicon\.ico|favicon\.svg)$/,
+  /\.md$/,
+];
+const isReserved = (path: string) => RESERVED.some((re) => re.test(path));
+const NOT_RELEASE_VERSION = '!(_id in path("versions.**"))';
+
 export const handler = documentEventHandler(async ({ context, event }) => {
   const client = createClient({
     ...context.clientOptions,
@@ -22,29 +44,49 @@ export const handler = documentEventHandler(async ({ context, event }) => {
     logger.info("Slug did not change");
     return;
   }
+  // The Function writes with a robot token, so the Studio's slug validation
+  // never runs on these redirects: write only plain site paths.
+  if (
+    !(SITE_PATH.test(slug) && SITE_PATH.test(beforeSlug)) ||
+    isReserved(slug) ||
+    isReserved(beforeSlug)
+  ) {
+    logger.warn("Slug is not a site path, no redirect written");
+    return;
+  }
+  // The new slug is live again, so a redirect away from it (a rename back,
+  // or /c -> /b before /b is renamed to /c) would hide the page: deactivate
+  // it. This query and the repoint below read drafts too (raw perspective),
+  // so a draft redirect is fixed before it is published. Release versions are
+  // left to the editor: a scheduled release locks them, and patching one
+  // would fail the whole transaction.
+  const stale: string[] = await client.fetch(
+    `*[_type == "redirect" && status == "active" && source.current == $slug && ${NOT_RELEASE_VERSION}]._id`,
+    { slug },
+    { perspective: "raw" }
+  );
+  const deactivate = stale.map((id) => ({
+    patch: { id, set: { status: "inactive" } },
+  }));
+  // Published only, on purpose: a draft from the old slug is not live yet.
   const existingRedirect = await client.fetch(
-    `*[_type == "redirect" && source.current == $beforeSlug][0]`,
+    `*[_type == "redirect" && status == "active" && source.current == $beforeSlug][0]`,
     { beforeSlug }
   );
   if (existingRedirect) {
     logger.info(`Redirect already exists for source ${beforeSlug}`);
-    return;
-  }
-  // A reverse redirect would bounce the two slugs forever.
-  const loopRedirect = await client.fetch(
-    `*[_type == "redirect" && source.current == $slug && destination.current == $beforeSlug][0]`,
-    { slug, beforeSlug }
-  );
-  if (loopRedirect) {
-    logger.warn("Redirect loop detected");
+    if (deactivate.length > 0) {
+      await client.mutate(deactivate);
+    }
     return;
   }
   // Repoint redirects that land on the old slug, so /a -> /b followed by a
-  // rename of /b to /c leaves /a -> /c, not a two-hop chain. The loop check
-  // above already returned if one of them starts at the new slug.
+  // rename of /b to /c leaves /a -> /c, not a two-hop chain. Those starting
+  // at the new slug are deactivated above instead, never made to loop.
   const chained: string[] = await client.fetch(
-    `*[_type == "redirect" && status == "active" && destination.current == $beforeSlug]._id`,
-    { beforeSlug }
+    `*[_type == "redirect" && status == "active" && destination.current == $beforeSlug && source.current != $slug && ${NOT_RELEASE_VERSION}]._id`,
+    { beforeSlug, slug },
+    { perspective: "raw" }
   );
   const redirect = {
     _type: "redirect",
@@ -58,15 +100,16 @@ export const handler = documentEventHandler(async ({ context, event }) => {
     permanent: "true",
   };
 
-  // One transaction, so /a is never repointed without the /b redirect. No
+  // One transaction, so no redirect changes without the /b redirect. No
   // catch: a failed write errors the invocation and shows in the Function logs.
   await client.mutate([
+    ...deactivate,
     ...chained.map((id) => ({
       patch: { id, set: { "destination.current": slug } },
     })),
     { create: redirect },
   ]);
   logger.info(
-    `Redirect from ${beforeSlug} to ${slug} created, ${chained.length} repointed`
+    `Redirect from ${beforeSlug} to ${slug} created, ${chained.length} repointed, ${stale.length} deactivated`
   );
 });
