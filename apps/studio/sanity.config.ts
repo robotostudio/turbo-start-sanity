@@ -29,6 +29,17 @@ const hiddenTemplateIds = new Set([
   "mux.videoAsset",
 ]);
 
+// A singleton is one document the structure opens by a fixed id, and the
+// queries pin that id. A copy would never be read, and a delete or unpublish
+// blanks every page that reads it, so those actions are hidden on singletons.
+const singletonTypeSet = new Set<string>(singletonTypes);
+const singletonBlockedActions = new Set<string>([
+  "duplicate",
+  "delete",
+  "unpublish",
+  "unpublishVersion",
+]);
+
 export default defineConfig({
   name: "default",
   title,
@@ -76,6 +87,14 @@ export default defineConfig({
         );
       }
       return prev;
+    },
+    actions: (prev, { schemaType }) => {
+      if (!singletonTypeSet.has(schemaType)) {
+        return prev;
+      }
+      return prev.filter(
+        ({ action }) => !(action && singletonBlockedActions.has(action))
+      );
     },
   },
   form: {

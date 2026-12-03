@@ -61,7 +61,7 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
-          node-version: 24.22.3
+          node-version-file: .nvmrc
           cache: "pnpm"
 
       - name: Install dependencies
@@ -137,7 +137,7 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
-          node-version: 24.22.3
+          node-version-file: .nvmrc
           cache: "pnpm"
 
       - name: Install dependencies
@@ -172,7 +172,9 @@ jobs:
           # this. Both servers run inside the runner, hence localhost.
           NEXT_PUBLIC_SANITY_STUDIO_URL: http://localhost:3333
           # `next.config.ts` imports `@workspace/env/server`, so the build this
-          # job's webServer runs fails fast without both tokens.
+          # job's webServer runs fails fast without the read token. The write
+          # token is optional: it is only the fallback for
+          # SANITY_E2E_SESSION_TOKEN.
           SANITY_API_READ_TOKEN: ${{ secrets.SANITY_API_READ_TOKEN }}
           SANITY_API_WRITE_TOKEN: ${{ secrets.SANITY_API_WRITE_TOKEN }}
           SANITY_STUDIO_PROJECT_ID: ${{ secrets.NEXT_PUBLIC_SANITY_PROJECT_ID }}

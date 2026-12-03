@@ -31,7 +31,7 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
-          node-version: 24.22.3
+          node-version-file: .nvmrc
           cache: "pnpm"
 
       - name: Install dependencies
@@ -68,7 +68,10 @@ jobs:
         run: pnpm run check-types
 
       - name: Unit Tests
-        run: pnpm turbo run test
+        run: pnpm turbo run test --filter='!@workspace/sanity-blocks'
+
+      - name: Unit Tests with coverage (sanity-blocks)
+        run: pnpm turbo run test:coverage --filter=@workspace/sanity-blocks
 
       - name: Build Studio
         # apps/web is built by Vercel on every PR; apps/studio is not, so a

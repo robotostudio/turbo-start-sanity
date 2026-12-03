@@ -63,7 +63,12 @@ async function CachedHome({ perspective, stega }: DynamicFetchOptions) {
       <PageBuilderJsonLd pageBuilder={pageBuilder} />
       <main className="-mt-16">
         <PageHeading pageBuilder={pageBuilder ?? []} title={title} />
-        <PageBuilder id={_id} pageBuilder={pageBuilder ?? []} type={_type} />
+        <PageBuilder
+          editable={stega}
+          id={_id}
+          pageBuilder={pageBuilder ?? []}
+          type={_type}
+        />
       </main>
     </>
   );
