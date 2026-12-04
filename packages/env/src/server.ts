@@ -21,6 +21,9 @@ const env = createEnv({
     // FAQ ask box; `/api/ask` returns 503 until both are set.
     SANITY_CONTEXT_ENDPOINT: z.url().optional(),
     SANITY_CONTEXT_TOKEN: z.string().min(1).optional(),
+    // Newsletter block: the provider endpoint that receives a sign-up as a
+    // JSON `{ "email" }` POST. The block hides its form while it is unset.
+    NEWSLETTER_SUBSCRIBE_URL: z.url().optional(),
   },
 
   experimental__runtimeEnv: {

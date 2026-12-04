@@ -4,7 +4,7 @@ type NormalizeOptions = {
   max: number;
 };
 
-function aspectRatioFromId(
+export function aspectRatioFromId(
   image: { id?: string | null } | null | undefined
 ): number | null {
   const id = image?.id;

@@ -1,6 +1,7 @@
 import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { blockSchemas } from "@workspace/sanity-blocks";
+import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 
 import { BlockGrid } from "@/components/block-grid";
@@ -93,6 +94,11 @@ vi.mock("@workspace/env/client", () => ({
   },
 }));
 
+// The newsletter block reads its endpoint from the server env, which needs
+// the site's secrets to validate. Mutable, so a test can set the endpoint.
+const serverEnv = vi.hoisted((): { NEWSLETTER_SUBSCRIBE_URL?: string } => ({}));
+vi.mock("@workspace/env/server", () => ({ env: serverEnv }));
+
 const read = (file: string) => readFileSync(path.join(__dirname, file), "utf8");
 
 describe("page builder client boundary", () => {
@@ -164,6 +170,88 @@ describe("PageBuilder", () => {
     expect(new Set(keys).size).toBe(keys.length);
     expect(keys[0]).toBe("unkeyed-1");
     expect(keys[3]).toBe("unkeyed-3");
+  });
+});
+
+describe("PageBuilder newsletter block", () => {
+  const newsletter = [
+    {
+      _type: "subscribeNewsletter",
+      _key: "nl",
+      title: "Stay in the loop",
+      helperText: [
+        {
+          _type: "block",
+          _key: "h",
+          children: [{ _type: "span", _key: "s", text: "One email a month." }],
+        },
+      ],
+    },
+  ] as unknown as PageBuilderBlock[];
+
+  // A visitor's page renders to HTML whole; an editor's blocks are handed to
+  // the client reorder, so render the block it was given.
+  const render = (url: string | undefined, editable: boolean) => {
+    serverEnv.NEWSLETTER_SUBSCRIBE_URL = url;
+    const page = renderPageBuilder(newsletter, editable);
+    return renderToStaticMarkup(editable ? page?.props.blocks[0] : page);
+  };
+
+  it("renders the sign-up form when an endpoint is configured", () => {
+    const html = render("https://newsletter.example.com/subscribe", false);
+    expect(html).toContain("<form");
+    expect(html).toContain('name="email"');
+    expect(html).toMatch(/One email a month/);
+  });
+
+  it("shows a visitor no form, note or helper text without an endpoint", () => {
+    const html = render(undefined, false);
+    expect(html).toMatch(/Stay in the loop/);
+    expect(html).not.toContain("<form");
+    expect(html).not.toContain("NEWSLETTER_SUBSCRIBE_URL");
+    expect(html).not.toMatch(/One email a month/);
+  });
+
+  it("shows an editor the setup note and helper text without an endpoint", () => {
+    const html = render(undefined, true);
+    expect(html).toMatch(/Sign-up form hidden: set/);
+    expect(html).toContain("NEWSLETTER_SUBSCRIBE_URL");
+    expect(html).toMatch(/One email a month/);
+    expect(html).not.toContain("<form");
+  });
+});
+
+// The first block takes the page's h1 only where the page builder starts the
+// page. The blog index renders it under its own h1, so no block may claim one.
+describe("PageBuilder first block", () => {
+  const heroes = [
+    { _type: "hero", _key: "a", title: "One" },
+    { _type: "hero", _key: "b", title: "Two" },
+  ] as unknown as PageBuilderBlock[];
+
+  const isFirstOf = (atPageTop?: boolean) => {
+    const page = PageBuilder({
+      pageBuilder: heroes,
+      id: "doc",
+      type: "page",
+      editable: false,
+      atPageTop,
+    });
+    const grid: Map<
+      string,
+      React.ReactElement<{ children: React.ReactElement<{ isFirst: boolean }> }>
+    > = page?.props.blocks;
+    return [...grid.values()].map(
+      (block) => block.props.children.props.isFirst
+    );
+  };
+
+  it("marks only the first block first at the top of the page", () => {
+    expect(isFirstOf()).toEqual([true, false]);
+  });
+
+  it("marks no block first below another heading", () => {
+    expect(isFirstOf(false)).toEqual([false, false]);
   });
 });
 

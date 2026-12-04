@@ -890,7 +890,7 @@ export type BlogIndex = {
   _createdAt: string;
   _updatedAt: string;
   _rev: string;
-  title?: string;
+  title: string;
   description?: string;
   slug?: Slug;
   pageBuilder?: PageBuilder;
@@ -907,7 +907,7 @@ export type HomePage = {
   _createdAt: string;
   _updatedAt: string;
   _rev: string;
-  title?: string;
+  title: string;
   description?: string;
   slug?: Slug;
   pageBuilder?: PageBuilder;
@@ -1568,7 +1568,7 @@ export type QueryHomePageDataResult = {
   _createdAt: string;
   _updatedAt: string;
   _rev: string;
-  title: string | null;
+  title: string;
   description: string | null;
   slug: string | null;
   pageBuilder: Array<
@@ -2967,7 +2967,7 @@ export type QueryBlogIndexPageResult = {
   _createdAt: string;
   _updatedAt: string;
   _rev: string;
-  title: string | null;
+  title: string;
   description: string | null;
   slug: string | null;
   pageBuilder: Array<

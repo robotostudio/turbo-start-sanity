@@ -11,8 +11,8 @@ import { Suspense } from "react";
 
 import { muxPlaybackId, muxThumbnailUrl } from "../internal/mux";
 import type { HeroVideoData, HeroVideoVariant } from "./hero-video";
-import { HeroVideo } from "./hero-video";
-import { isMuxPath, mediaTypeOf } from "./media-type";
+import { HeroVideo, HeroVideoToggle } from "./hero-video";
+import { hasVideoSource, isMuxPath, mediaTypeOf } from "./media-type";
 
 export type { HeroVideoData, HeroVideoVariant } from "./hero-video";
 
@@ -102,6 +102,12 @@ function HeroPoster({
   );
 }
 
+function withoutPreview(still: HeroStill): HeroStill {
+  return still.image
+    ? { ...still, image: { ...still.image, preview: null } }
+    : still;
+}
+
 /**
  * The still under the clip, and the whole background when there is no video.
  * Split light/dark in CSS: this renders on the server, which has no theme.
@@ -128,8 +134,15 @@ function HeroPosters({
       {/* Never eager: the server cannot know the theme, so preloading both
           halves of a CSS-split pair always wastes one full-size download and
           earns a "preloaded but not used" warning. The light one carries the
-          priority; the dark one arrives a beat later in dark mode. */}
-      {split && <HeroPoster className="hidden dark:block" still={dark} />}
+          priority; the dark one arrives a beat later in dark mode. In dark
+          mode it is the LCP, so the leading hero drops its LQIP preview,
+          which would hide it until hydration as it did the light one. */}
+      {split && (
+        <HeroPoster
+          className="hidden dark:block"
+          still={eager ? withoutPreview(dark) : dark}
+        />
+      )}
     </>
   );
 }
@@ -143,25 +156,37 @@ export function HeroBlock({
   isFirst,
   video,
 }: Readonly<HeroBlockProps>) {
+  // Room for the pause toggle below the navbar, kept only when there is a
+  // video to pause, so a hero without one keeps its old layout.
+  const bannerFloor =
+    hasVideoSource(video?.light) || hasVideoSource(video?.dark)
+      ? "min-h-36 [--hero-banner-floor:9rem]"
+      : "min-h-0";
+
   const banner = (
     <>
-      <HeroPosters eager video={video} />
+      <HeroPosters eager={isFirst} video={video} />
       <Suspense fallback={null}>
         <HeroVideo className={bannerFill} video={video} />
       </Suspense>
     </>
   );
 
+  // Only the hero that leads the page holds its one h1.
+  const Heading = isFirst ? "h1" : "h2";
+
   const copy = (
     <div className="container grid gap-8 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-end lg:gap-12">
       <div className="grid gap-5">
         <BlockEyebrow eyebrow={badge} />
-        <h1
-          className="hero-enter max-w-[827px] text-pretty break-words font-normal text-4xl text-foreground leading-[1.1] tracking-[-0.24px] sm:text-5xl lg:text-[64px]"
-          data-inline-edit
-        >
-          {title}
-        </h1>
+        {title ? (
+          <Heading
+            className="hero-enter max-w-[827px] text-pretty break-words font-normal text-4xl text-foreground leading-[1.1] tracking-[-0.24px] sm:text-5xl lg:text-[64px]"
+            data-inline-edit
+          >
+            {title}
+          </Heading>
+        ) : null}
         <RichText
           className="body-text hero-enter max-w-[633px] text-muted-foreground [animation-delay:80ms]"
           richText={richText}
@@ -181,8 +206,13 @@ export function HeroBlock({
         className="relative flex min-h-svh flex-col bg-background"
         id="hero"
       >
-        <div className="relative min-h-0 flex-1 overflow-hidden">{banner}</div>
+        <div className={cn("relative flex-1 overflow-hidden", bannerFloor)}>
+          {banner}
+        </div>
         <div className="relative z-10 bg-background pt-6 pb-8 md:pt-8 md:pb-12">
+          <Suspense fallback={null}>
+            <HeroVideoToggle video={video} />
+          </Suspense>
           {copy}
         </div>
       </section>
@@ -192,7 +222,10 @@ export function HeroBlock({
   return (
     <>
       <div
-        className="hero-park relative z-0 h-[calc(100svh-var(--hero-copy))] overflow-hidden bg-background lg:sticky lg:top-0"
+        className={cn(
+          "hero-park relative z-0 h-[calc(100svh-var(--hero-copy))] overflow-hidden bg-background lg:sticky lg:top-0",
+          bannerFloor
+        )}
         data-sanity={dataSanity}
         id="hero"
       >
@@ -202,6 +235,11 @@ export function HeroBlock({
         className="relative z-10 bg-background pt-6 pb-8 md:pt-8 md:pb-12"
         data-sanity={dataSanity}
       >
+        {/* On the copy's top edge, outside the banner's blur and clip: it
+            rides up with the copy, so the copy never covers it. */}
+        <Suspense fallback={null}>
+          <HeroVideoToggle video={video} />
+        </Suspense>
         {copy}
       </div>
     </>

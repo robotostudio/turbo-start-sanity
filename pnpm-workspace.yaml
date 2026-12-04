@@ -13,7 +13,7 @@ catalog:
   # v1 dropped 19 brand icons (github, slack, facebook, linkedin, youtube,
   # figma, twitch, ...). sanity-plugin-lucide-icon-picker bundles its own
   # lucide-react ^0.532.0, so the Studio picker still offers them and
-  # DynamicIcon falls back to a warning triangle. Brand marks live in
+  # SanityIcon falls back to a warning triangle. Brand marks live in
   # sanity-blocks/src/internal/icons.tsx instead.
   lucide-react: ^1.73.0
   next-themes: ^0.4.6

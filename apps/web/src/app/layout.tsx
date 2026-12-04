@@ -14,6 +14,7 @@ import { preconnect, prefetchDNS } from "react-dom";
 import { revalidateSyncTags } from "@/app/actions/revalidate";
 import { CachedFooter, DynamicFooter } from "@/components/footer";
 import { CombinedJsonLd } from "@/components/json-ld";
+import { menuLinkIcons } from "@/components/elements/menu-link-icons";
 import { Navbar } from "@/components/navbar";
 import { PreviewBar } from "@/components/preview-bar";
 import { Providers } from "@/components/providers";
@@ -126,7 +127,13 @@ async function PublishedNavbar() {
     perspective: "published",
     stega: false,
   });
-  return <Navbar navbarData={navbarData} settingsData={settingsData} />;
+  return (
+    <Navbar
+      menuIcons={menuLinkIcons(navbarData)}
+      navbarData={navbarData}
+      settingsData={settingsData}
+    />
+  );
 }
 
 async function CachedNavbar({ perspective, stega }: DynamicFetchOptions) {
@@ -137,6 +144,11 @@ async function CachedNavbar({ perspective, stega }: DynamicFetchOptions) {
   const stars = await getGithubStars(navbarData?.gitHubUrl);
 
   return (
-    <Navbar navbarData={navbarData} settingsData={settingsData} stars={stars} />
+    <Navbar
+      menuIcons={menuLinkIcons(navbarData)}
+      navbarData={navbarData}
+      settingsData={settingsData}
+      stars={stars}
+    />
   );
 }

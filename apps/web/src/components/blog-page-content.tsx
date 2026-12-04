@@ -52,8 +52,12 @@ export function BlogPageContent({
           }
           featured={
             featuredBlogs.length > 0
-              ? featuredBlogs.map((blog) => (
-                  <FeaturedBlogCard blog={blog} key={blog._id} />
+              ? featuredBlogs.map((blog, index) => (
+                  <FeaturedBlogCard
+                    blog={blog}
+                    key={blog._id}
+                    priority={index === 0}
+                  />
                 ))
               : null
           }

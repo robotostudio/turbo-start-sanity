@@ -28,7 +28,8 @@ import { Suspense, useEffect, useState } from "react";
 import { MenuLink } from "@/components/elements/menu-link";
 import { NavLink } from "@/components/elements/nav-link";
 import { Logo } from "@/components/logo";
-import type { ColumnLink, NavigationData } from "@/types";
+import { menuLinkIconKey } from "@/lib/menu-link-icon-key";
+import type { ColumnLink, MenuLinkIcons, NavigationData } from "@/types";
 
 const TABLET_QUERY = "(min-width: 768px) and (max-width: 1023.98px)";
 const DESKTOP_QUERY = "(min-width: 1024px)";
@@ -48,7 +49,8 @@ const POPUP_SLIDE = {
 export function MobileMenu({
   navbarData,
   settingsData,
-}: Readonly<NavigationData>) {
+  menuIcons,
+}: Readonly<NavigationData & { menuIcons?: MenuLinkIcons }>) {
   const [isOpen, setIsOpen] = useState(false);
   const isTablet = useMediaQuery(TABLET_QUERY);
   const isDesktop = useMediaQuery(DESKTOP_QUERY);
@@ -179,7 +181,11 @@ export function MobileMenu({
                                   <MenuLink
                                     description={link.description || ""}
                                     href={link.href || ""}
-                                    icon={link.icon}
+                                    icon={
+                                      menuIcons?.[
+                                        menuLinkIconKey(column._key, link._key)
+                                      ]
+                                    }
                                     key={link._key}
                                     name={link.name || ""}
                                     onClick={closeMenu}

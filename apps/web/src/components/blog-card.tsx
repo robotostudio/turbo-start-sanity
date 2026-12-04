@@ -4,15 +4,23 @@ import { cn } from "@workspace/tailwind-config/utils";
 import Link from "next/link";
 
 import { getBlogCategoryLabel } from "@/lib/blog-categories";
+import { hasHeadingText } from "@/lib/heading-text";
 import type { Blog } from "@/types";
 import { formatDate } from "@/utils";
 
 type BlogImageProps = {
   image: Blog["image"];
   className?: string;
+  priority?: boolean;
 };
 
-function BlogImage({ image, className }: Readonly<BlogImageProps>) {
+// Only the first featured card can be the LCP. The rest load lazily and keep
+// their LQIP preview, so they never compete with it for bandwidth.
+function BlogImage({
+  image,
+  className,
+  priority = false,
+}: Readonly<BlogImageProps>) {
   if (!image?.id) {
     return null;
   }
@@ -23,10 +31,10 @@ function BlogImage({ image, className }: Readonly<BlogImageProps>) {
         "absolute inset-0 size-full rounded-none object-cover",
         className
       )}
-      fetchPriority="high"
+      fetchPriority={priority ? "high" : undefined}
       height={600}
       image={image}
-      loading="eager"
+      loading={priority ? "eager" : "lazy"}
       sizes="(min-width: 1440px) 700px, (min-width: 1024px) calc((100vw - 40px) / 2), calc(100vw - 40px)"
       width={800}
     />
@@ -119,7 +127,10 @@ function BlogMeta({
   );
 }
 
-export function FeaturedBlogCard({ blog }: BlogCardProps) {
+export function FeaturedBlogCard({
+  blog,
+  priority = false,
+}: Readonly<BlogCardProps & { priority?: boolean }>) {
   const { title, publishedAt, slug, description, image, authors, category } =
     blog ?? {};
 
@@ -142,7 +153,7 @@ export function FeaturedBlogCard({ blog }: BlogCardProps) {
         </div>
       </div>
       <div className="relative order-first min-h-60 overflow-hidden border-border border-b lg:order-last lg:min-h-full lg:border-b-0 lg:border-s">
-        <BlogImage image={image} />
+        <BlogImage image={image} priority={priority} />
       </div>
     </article>
   );
@@ -185,9 +196,11 @@ export function BlogHeader({
 }) {
   return (
     <div className="grid gap-6">
-      <h1 className="text-balance font-normal text-4xl tracking-tight sm:text-5xl">
-        {title}
-      </h1>
+      {hasHeadingText(title) ? (
+        <h1 className="text-balance font-normal text-4xl tracking-tight sm:text-5xl">
+          {title}
+        </h1>
+      ) : null}
       {description ? (
         <p className="body-text max-w-2xl text-muted-foreground">
           {description}
