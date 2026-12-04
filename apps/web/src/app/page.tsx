@@ -8,7 +8,6 @@ import {
 import { queryHomePageData } from "@workspace/sanity/query";
 import type { Metadata } from "next";
 import { draftMode } from "next/headers";
-import { Suspense } from "react";
 
 import { PageBuilderJsonLd } from "@/components/page-builder-json-ld";
 import { PageHeading } from "@/components/page-heading";
@@ -27,12 +26,12 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function Page() {
   const { isEnabled: isDraftMode } = await draftMode();
 
+  // Presentation sessions and local dev take the draft-aware path. No
+  // Suspense: draft mode disables `use cache` entirely, so a boundary would
+  // always paint its empty fallback; blocking keeps the previous page on
+  // screen, as editors expect.
   if (isDraftMode || DRAFTS_WITHOUT_SESSION) {
-    return (
-      <Suspense fallback={null}>
-        <HomeContent />
-      </Suspense>
-    );
+    return <HomeContent />;
   }
 
   return <CachedHome perspective="published" stega={false} />;

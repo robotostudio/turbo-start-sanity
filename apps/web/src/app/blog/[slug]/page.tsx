@@ -28,6 +28,8 @@ import { seoFromDocument } from "@/lib/seo";
 import { formatDate, getBaseUrl, PLACEHOLDER_SLUG } from "@/utils";
 
 export const ensureStatic = "navigation";
+// next dev logs an "instant" insight on draft navigations: expected, as the
+// draft path blocks on purpose. No instant = false here (see 71e18fa5).
 
 const logger = new Logger("BlogSlug");
 

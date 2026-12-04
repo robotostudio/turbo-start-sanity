@@ -11,7 +11,6 @@ import { querySlugPageData, querySlugPagePaths } from "@workspace/sanity/query";
 import type { Metadata } from "next";
 import { draftMode } from "next/headers";
 import { notFound } from "next/navigation";
-import { Suspense } from "react";
 
 import {
   ancestorCrumbs,
@@ -25,6 +24,8 @@ import { seoFromDocument } from "@/lib/seo";
 import { PLACEHOLDER_SLUG } from "@/utils";
 
 export const ensureStatic = "navigation";
+// next dev logs an "instant" insight on draft navigations: expected, as the
+// draft path blocks on purpose. No instant = false here (see 71e18fa5).
 
 const logger = new Logger("PageSlug");
 
@@ -79,12 +80,12 @@ export default async function SlugPage({
 }: Readonly<{ params: Promise<SlugParams> }>) {
   const { isEnabled: isDraftMode } = await draftMode();
 
+  // Presentation sessions and local dev take the draft-aware path. No
+  // Suspense: draft mode disables `use cache` entirely, so a boundary would
+  // always paint its empty fallback; blocking keeps the previous page on
+  // screen, as editors expect.
   if (isDraftMode || DRAFTS_WITHOUT_SESSION) {
-    return (
-      <Suspense fallback={null}>
-        <SlugPageInner params={params} />
-      </Suspense>
-    );
+    return <SlugPageInner params={params} />;
   }
 
   // Published render, with a real 404 — not a soft one streamed inside
