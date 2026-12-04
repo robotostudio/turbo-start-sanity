@@ -40,33 +40,15 @@ const NAV_BUTTON_CLASS = cn(
   NAV_OUTLINE_ADAPTIVE
 );
 
-// Anchored in px from the wrapper's bottom (`to top`), so the bar keeps this
-// progression at rest.
-const BLUR_LAYERS = [
-  {
-    radius: 24,
-    mask: "linear-gradient(to top, transparent 45px, black 56px, black 83px, transparent 83px)",
-  },
-  {
-    radius: 8,
-    mask: "linear-gradient(to top, transparent 33px, black 45px, black 56px, transparent 66px)",
-  },
-  {
-    radius: 4,
-    mask: "linear-gradient(to top, transparent 23px, black 33px, black 45px, transparent 56px)",
-  },
-  {
-    radius: 2,
-    mask: "linear-gradient(to top, transparent 13px, black 23px, black 33px, transparent 45px)",
-  },
-  {
-    radius: 1,
-    mask: "linear-gradient(to top, transparent 3px, black 13px, black 23px, transparent 33px)",
-  },
-];
-
-const SATURATE_MASK =
-  "linear-gradient(to bottom, black 0%, black 50%, transparent 95%)";
+// One backdrop layer: the compositor re-filters every backdrop-filter element
+// under the sticky bar on each scroll frame, so the blur and the saturate
+// share a single filter and a single mask. The mask stays solid through most
+// of the bar: a mask that fades early lets fine detail (the dot grid, a
+// heading) show through sharp behind the links. Replaces five stacked radii
+// that cost about twice as much to composite while scrolling (ROB-4664).
+const BACKDROP_FILTER = "blur(8px) saturate(1.5)";
+const BACKDROP_MASK =
+  "linear-gradient(to bottom, black 0%, black 70%, transparent 95%)";
 
 function ProgressiveBlur() {
   return (
@@ -75,23 +57,14 @@ function ProgressiveBlur() {
       className="pointer-events-none absolute inset-x-0 top-0 h-[130%]"
     >
       <div
-        className="absolute inset-0 [-webkit-backdrop-filter:saturate(1.5)] [backdrop-filter:saturate(1.5)]"
-        style={{ WebkitMaskImage: SATURATE_MASK, maskImage: SATURATE_MASK }}
+        className="absolute inset-0"
+        style={{
+          WebkitBackdropFilter: BACKDROP_FILTER,
+          backdropFilter: BACKDROP_FILTER,
+          WebkitMaskImage: BACKDROP_MASK,
+          maskImage: BACKDROP_MASK,
+        }}
       />
-      <div className="absolute inset-x-0 top-0 bottom-0">
-        {BLUR_LAYERS.map(({ radius, mask }) => (
-          <div
-            className="absolute inset-0"
-            key={radius}
-            style={{
-              WebkitMaskImage: mask,
-              maskImage: mask,
-              WebkitBackdropFilter: `blur(${radius}px)`,
-              backdropFilter: `blur(${radius}px)`,
-            }}
-          />
-        ))}
-      </div>
       <div className="absolute inset-0 bg-gradient-to-b from-background/30 via-30% via-background/25 to-transparent dark:from-background/70 dark:via-background/45" />
     </div>
   );
