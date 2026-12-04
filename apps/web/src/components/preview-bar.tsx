@@ -32,7 +32,7 @@ export const PreviewBar: FC = () => {
           </div>
           {pending ? (
             <span className="text-xs text-zinc-500 dark:text-zinc-400">
-              Disabling draft mode...
+              Disabling draft mode…
             </span>
           ) : (
             <button
