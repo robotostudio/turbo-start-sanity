@@ -1,0 +1,23 @@
+import { renderToStaticMarkup } from "react-dom/server";
+import { expect, test, vi } from "vitest";
+
+vi.mock("@workspace/env/client", () => ({
+  env: {
+    NEXT_PUBLIC_SANITY_PROJECT_ID: "test-project-id",
+    NEXT_PUBLIC_SANITY_DATASET: "production",
+  },
+}));
+
+const { Logo } = await import("@/components/logo");
+
+const image = { id: "image-abc123def456-420x64-png" };
+
+// The footer and drawer logos sit below the fold or behind a closed drawer.
+test("a logo loads lazily unless it asks for priority", () => {
+  const lazy = renderToStaticMarkup(<Logo image={image} />);
+  const eager = renderToStaticMarkup(<Logo image={image} priority />);
+
+  expect(lazy).toContain('loading="lazy"');
+  expect(lazy).not.toContain('loading="eager"');
+  expect(eager).toContain('loading="eager"');
+});
