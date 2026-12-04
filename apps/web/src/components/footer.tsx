@@ -17,6 +17,10 @@ import {
   YoutubeIcon,
 } from "@workspace/sanity-blocks/internal/icons";
 import { normalizedLogoHeight } from "@workspace/sanity-blocks/internal/logo-height";
+import {
+  NEW_TAB_NOTE,
+  NewTabNote,
+} from "@workspace/sanity-blocks/internal/new-tab-note";
 import { SanityImage } from "@workspace/sanity-blocks/internal/sanity-image";
 import Link from "next/link";
 import { type CSSProperties, Fragment } from "react";
@@ -96,7 +100,7 @@ function SocialLinks({ data }: Readonly<SocialLinksProps>) {
       {socialLinks.map(({ url, Icon, label }, index) => (
         <li key={`social-link-${url}-${index.toString()}`}>
           <Link
-            aria-label={label}
+            aria-label={`${label}${NEW_TAB_NOTE}`}
             className="focus-ring-inset group inline-flex cursor-pointer items-center justify-center p-1.5 focus-visible:outline-accent-green-foreground!"
             href={url ?? "#"}
             prefetch={false}
@@ -104,7 +108,6 @@ function SocialLinks({ data }: Readonly<SocialLinksProps>) {
             target="_blank"
           >
             <Icon className="h-[18px] w-auto fill-accent-green-foreground transition-opacity duration-200 group-hover:opacity-75" />
-            <span className="sr-only">{label}</span>
           </Link>
         </li>
       ))}
@@ -255,29 +258,33 @@ function Footer({ data, settingsData }: Readonly<FooterProps>) {
             <div className="grid w-full grid-cols-2 gap-x-8 gap-y-10 sm:grid-cols-4 sm:gap-14 lg:w-auto">
               {columns.map((column, index) => (
                 <div key={`column-${column?._key}-${index}`}>
-                  <h3 className="mb-2 font-light font-mono text-accent-green-foreground/60 text-sm uppercase tracking-[0.28px]">
+                  <h3 className="mb-2 font-light font-mono text-accent-green-foreground/70 text-sm uppercase tracking-[0.28px]">
                     {column?.title}
                   </h3>
-                  {column?.links && column?.links?.length > 0 && (
+                  {column?.links?.some((link) => link.href) && (
                     <ul className="space-y-1 text-accent-green-foreground text-sm leading-6">
-                      {column?.links?.map((link, columnIndex) => (
-                        <li
-                          key={`${link?._key}-${columnIndex}-column-${column?._key}`}
-                        >
-                          <Link
-                            className="link-underline after:-bottom-0.5! rounded-sm focus-ring after:transition-none! outline-accent-green-foreground!"
-                            href={link.href ?? "#"}
-                            rel={
-                              link.openInNewTab
-                                ? "noopener noreferrer"
-                                : undefined
-                            }
-                            target={link.openInNewTab ? "_blank" : undefined}
+                      {/* A link with no target is skipped, not shipped as "#". */}
+                      {column?.links?.map((link, columnIndex) =>
+                        link.href ? (
+                          <li
+                            key={`${link?._key}-${columnIndex}-column-${column?._key}`}
                           >
-                            {link.name}
-                          </Link>
-                        </li>
-                      ))}
+                            <Link
+                              className="link-underline after:-bottom-0.5! rounded-sm focus-ring after:transition-none! outline-accent-green-foreground!"
+                              href={link.href}
+                              rel={
+                                link.openInNewTab
+                                  ? "noopener noreferrer"
+                                  : undefined
+                              }
+                              target={link.openInNewTab ? "_blank" : undefined}
+                            >
+                              {link.name}
+                              {link.openInNewTab ? <NewTabNote /> : null}
+                            </Link>
+                          </li>
+                        ) : null
+                      )}
                     </ul>
                   )}
                 </div>
@@ -333,6 +340,7 @@ function Footer({ data, settingsData }: Readonly<FooterProps>) {
                             target="_blank"
                           >
                             {creditContent}
+                            <NewTabNote />
                           </a>
                         ) : (
                           creditContent

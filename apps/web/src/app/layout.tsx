@@ -19,6 +19,7 @@ import { Navbar } from "@/components/navbar";
 import { PreviewBar } from "@/components/preview-bar";
 import { Providers } from "@/components/providers";
 import { ScrollToTop } from "@/components/scroll-to-top";
+import { SkipLink } from "@/components/skip-link";
 import { StickyFooter } from "@/components/sticky-footer";
 import { VisualEditingLayer } from "@/components/visual-editing-layer";
 import { fontMono, fontSans } from "@/lib/fonts";
@@ -43,6 +44,7 @@ export default async function RootLayout({
       <body
         className={`${fontSans.variable} ${fontMono.variable} font-sans antialiased`}
       >
+        <SkipLink />
         {/* No-JS fallback: the footer is revealed by a JS-set --footer-height,
             so with JS off drop it into normal flow. Images render their own
             plain <img> in a per-image noscript (SanityImage); hide the lib's

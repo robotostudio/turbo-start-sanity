@@ -3,6 +3,7 @@ import { Button } from "@workspace/ui/components/button";
 import Link from "next/link";
 import type { ComponentProps } from "react";
 
+import { NewTabNote } from "./new-tab-note";
 import { sanitizeHref } from "./safe-href";
 
 export interface ButtonProps {
@@ -73,9 +74,7 @@ function SanityButton({
         target={openInNewTab ? "_blank" : "_self"}
       >
         {text}
-        {openInNewTab ? (
-          <span className="sr-only"> (opens in a new tab)</span>
-        ) : null}
+        {openInNewTab ? <NewTabNote /> : null}
       </Link>
     </Button>
   );

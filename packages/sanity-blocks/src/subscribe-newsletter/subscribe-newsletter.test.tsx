@@ -90,6 +90,30 @@ test("SubscribeNewsletter renders the form and an empty live region with an acti
   expect(html).not.toContain('method="post"');
 });
 
+test("SubscribeNewsletter gives the email input a visible label and ties the helper text to it", () => {
+  const html = renderToStaticMarkup(
+    <SubscribeNewsletter
+      helperText={helperText}
+      signup={{ status: "form", action: noopAction }}
+      title="Subscribe"
+    />
+  );
+  const input = html.match(/<input[^>]*name="email"[^>]*>/)?.[0] ?? "";
+  const inputId = input.match(/ id="([^"]+)"/)?.[1];
+  const describedBy = input.match(/aria-describedby="([^"]+)"/)?.[1] ?? "";
+  const helperId = html.match(
+    /<div id="([^"]+)">(?:(?!<\/div>).)*One email a month/
+  )?.[1];
+
+  expect(inputId).toBeTruthy();
+  expect(html).toContain(
+    `<label class="font-medium text-foreground text-sm leading-5" for="${inputId}">Email address</label>`
+  );
+  expect(input).not.toContain("aria-label=");
+  expect(helperId).toBeTruthy();
+  expect(describedBy.split(" ")).toContain(helperId);
+});
+
 test.each([
   [{ status: "idle" }, ""],
   [{ status: "success" }, "Thanks, you&#x27;re subscribed."],

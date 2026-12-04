@@ -51,7 +51,6 @@ export function MarqueeTrack({
     <section
       aria-label="Logo cloud"
       className="grid grid-cols-[minmax(0,1fr)_auto] items-center bg-accent-green py-6"
-      id="logo-cloud"
       onMouseEnter={() => setPlaybackRate(HOVER_PLAYBACK_RATE)}
       onMouseLeave={() => setPlaybackRate(1)}
     >

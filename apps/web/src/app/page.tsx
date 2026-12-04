@@ -13,6 +13,7 @@ import { Suspense } from "react";
 import { PageBuilderJsonLd } from "@/components/page-builder-json-ld";
 import { PageHeading } from "@/components/page-heading";
 import { PageBuilder } from "@/components/pagebuilder";
+import { MAIN_CONTENT_ID } from "@/components/skip-link";
 import { seoFromDocument } from "@/lib/seo";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -52,7 +53,11 @@ async function CachedHome({ perspective, stega }: DynamicFetchOptions) {
   });
 
   if (!homePageData) {
-    return <div>No home page data</div>;
+    return (
+      <main id={MAIN_CONTENT_ID}>
+        <p>No home page data</p>
+      </main>
+    );
   }
 
   const { _id, _type, pageBuilder, title } = homePageData ?? {};
@@ -60,7 +65,7 @@ async function CachedHome({ perspective, stega }: DynamicFetchOptions) {
   return (
     <>
       <PageBuilderJsonLd pageBuilder={pageBuilder} />
-      <main className="-mt-16">
+      <main className="-mt-16" id={MAIN_CONTENT_ID}>
         <PageHeading pageBuilder={pageBuilder ?? []} title={title} />
         <PageBuilder
           editable={stega}

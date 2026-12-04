@@ -7,6 +7,7 @@ import {
   RedditIcon,
   XIcon,
 } from "@workspace/sanity-blocks/internal/icons";
+import { NEW_TAB_NOTE } from "@workspace/sanity-blocks/internal/new-tab-note";
 import type { TocHeading } from "@workspace/sanity-blocks/internal/table-of-contents";
 import {
   COPY_STATUS_CLASS,
@@ -251,6 +252,8 @@ type ShareTarget = {
   readonly webShare?: boolean;
 };
 
+// Each control's accessible name starts with its visible `label`, so a
+// voice-control user can say what they see ("Post", "Share").
 const SHARE_TARGETS: readonly ShareTarget[] = [
   {
     network: "X",
@@ -311,7 +314,7 @@ function ShareOptions({
         if (target.webShare) {
           return (
             <button
-              aria-label={`Share on ${target.network}`}
+              aria-label={`${target.label} on ${target.network}`}
               className={shareClass}
               key={target.network}
               onClick={() =>
@@ -326,7 +329,7 @@ function ShareOptions({
         }
         return (
           <a
-            aria-label={`Share on ${target.network}`}
+            aria-label={`${target.label} on ${target.network}${NEW_TAB_NOTE}`}
             className={shareClass}
             href={target.url(encodedUrl, encodedTitle)}
             key={target.network}

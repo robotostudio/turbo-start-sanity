@@ -76,6 +76,29 @@ export function StickyFooter({ children }: Readonly<{ children: ReactNode }>) {
     };
   }, []);
 
+  // A fixed element can't be scrolled into view, so a link tabbed to while the
+  // page still covers the footer would take focus out of sight. Scroll to the
+  // end, where the pinned footer is fully revealed. Keyboard focus only: a
+  // click focuses too, and must not jump the page.
+  useEffect(() => {
+    const el = ref.current;
+    if (!pinned || !el) {
+      return;
+    }
+    const reveal = (event: FocusEvent) => {
+      if (
+        !(event.target instanceof Element) ||
+        !event.target.matches(":focus-visible")
+      ) {
+        return;
+      }
+      const root = document.documentElement;
+      window.scrollTo({ top: root.scrollHeight, behavior: "instant" });
+    };
+    el.addEventListener("focusin", reveal);
+    return () => el.removeEventListener("focusin", reveal);
+  }, [pinned]);
+
   // Real-time playback when the mark is crossed too fast to scrub, handed back
   // on the way up. Pinned only — in flow the range uses the CSS fallback.
   useEffect(() => {

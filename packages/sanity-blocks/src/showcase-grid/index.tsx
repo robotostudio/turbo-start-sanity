@@ -6,6 +6,7 @@ import { resolveAssetId } from "@workspace/sanity-blocks/internal/sanity-image-a
 import { cn } from "@workspace/tailwind-config/utils";
 
 import { normalizedLogoHeight } from "../internal/logo-height";
+import { NewTabNote } from "../internal/new-tab-note";
 import { sanitizeHref } from "../internal/safe-href";
 
 export interface ShowcaseGridItem {
@@ -62,17 +63,25 @@ function cmsToView(item: ShowcaseGridItem): CardView {
   };
 }
 
+// Inside a link, a logo's alt would only repeat the name the link already
+// reads out, so linked cards pass `decorative` and their images go silent.
 function AttributionLogo({
   item,
   base = 20,
   className,
-}: Readonly<{ item: CardView; base?: number; className?: string }>) {
+  decorative,
+}: Readonly<{
+  item: CardView;
+  base?: number;
+  className?: string;
+  decorative: boolean;
+}>) {
   if (!item.logo) {
     return null;
   }
   return (
     <SanityImage
-      alt={`${item.name} logo`}
+      alt={decorative ? "" : `${item.name} logo`}
       className={cn("w-auto shrink-0 object-contain", className)}
       height={24}
       image={item.logo}
@@ -88,12 +97,15 @@ function AttributionLogo({
   );
 }
 
-function AttributionMark({ item }: Readonly<{ item: CardView }>) {
+function AttributionMark({
+  item,
+  decorative,
+}: Readonly<{ item: CardView; decorative: boolean }>) {
   return (
     <span className="flex size-6 shrink-0 items-center justify-center overflow-hidden bg-zinc-900 text-white">
       {item.logo ? (
         <SanityImage
-          alt={`${item.name} logo`}
+          alt={decorative ? "" : `${item.name} logo`}
           className="size-full object-contain"
           height={24}
           image={item.logo}
@@ -114,17 +126,19 @@ function ScreenshotImage({
   sizes,
   className,
   loading,
+  decorative,
 }: Readonly<{
   screenshot: ImageSource;
   name: string;
   sizes: string;
   className?: string;
   loading?: "eager" | "lazy";
+  decorative: boolean;
 }>) {
   if (screenshot.kind === "sanity") {
     return (
       <SanityImage
-        alt={`${name} website screenshot`}
+        alt={decorative ? "" : `${name} website screenshot`}
         className={cn("absolute inset-0 size-full object-cover", className)}
         height={810}
         image={screenshot.image}
@@ -205,6 +219,7 @@ function FeaturedBanner({
         <AttributionLogo
           base={28}
           className="invert group-hover:invert-0 group-focus-visible:invert-0 dark:invert-0"
+          decorative={clickable}
           item={featured}
         />
       ) : (
@@ -233,6 +248,7 @@ function FeaturedBanner({
       data-nav-contrast="dark"
     >
       <ScreenshotImage
+        decorative={clickable}
         loading="lazy"
         name={featured.name}
         screenshot={featured.screenshot}
@@ -273,6 +289,7 @@ function FeaturedBanner({
         >
           <span className="sr-only">{`Visit ${featured.name}`}</span>
           {inner}
+          <NewTabNote />
         </a>
       ) : (
         inner
@@ -298,7 +315,7 @@ function CardCaption({
       ) : null}
 
       <div className="relative flex min-w-0 items-center gap-2">
-        <AttributionMark item={item} />
+        <AttributionMark decorative={clickable} item={item} />
         <span
           className={cn(
             "truncate font-normal text-base text-foreground leading-6 tracking-[-0.015em]",
@@ -333,6 +350,7 @@ function ShowcaseCard({ item }: Readonly<{ item: CardView }>) {
         data-nav-contrast="dark"
       >
         <ScreenshotImage
+          decorative={clickable}
           loading="lazy"
           name={item.name}
           screenshot={item.screenshot}
@@ -353,6 +371,7 @@ function ShowcaseCard({ item }: Readonly<{ item: CardView }>) {
       >
         <span className="sr-only">{`Visit ${item.name}`}</span>
         {body}
+        <NewTabNote />
       </a>
     );
   }
@@ -387,7 +406,7 @@ export function ShowcaseGrid({
 
   if (featuredItems.length === 0) {
     return (
-      <section className="block-section" id="showcase">
+      <section className="block-section">
         {title ? null : <h2 className="sr-only">{label}</h2>}
         <div className="container">
           <ShowcaseHeader description={description} title={title} />
@@ -397,7 +416,7 @@ export function ShowcaseGrid({
   }
 
   return (
-    <section className="block-section" id="showcase">
+    <section className="block-section">
       {title ? null : <h2 className="sr-only">{label}</h2>}
       <div className="flex flex-col gap-16">
         <div className="container">
