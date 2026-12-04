@@ -178,3 +178,48 @@ test("HeroBlock renders no heading without a title", () => {
 
   expect(html).not.toMatch(/<h[12][\s>]/);
 });
+
+// Only the leading hero's poster can be the LCP. A hero lower down that still
+// asked for high priority would compete with the real LCP for bandwidth.
+test("only the leading hero's poster loads eagerly at high priority", () => {
+  const video = {
+    light: {
+      poster: {
+        id: "image-abc123def456-1440x900-jpg",
+        preview: "data:image/svg+xml;base64,AAAA",
+      },
+    },
+  };
+  const first = renderToStaticMarkup(
+    <HeroBlock isFirst title="Top" video={video} />
+  );
+  const later = renderToStaticMarkup(<HeroBlock title="Lower" video={video} />);
+
+  expect(first).toContain('fetchPriority="high"');
+  expect(first).toContain('loading="eager"');
+  expect(later).not.toContain('fetchPriority="high"');
+  expect(later).not.toContain('loading="eager"');
+});
+
+// The server cannot know the theme, so in dark mode the LCP is the dark
+// poster. It stays lazy (no wasted download in light mode), but it must not
+// wait for hydration either: no LQIP preview that hides the real <img>.
+test("the leading hero's dark poster paints without waiting for hydration", () => {
+  const poster = (id: string) => ({
+    poster: { id, preview: "data:image/svg+xml;base64,AAAA" },
+  });
+  const video = {
+    light: poster("image-aaa111-1440x900-jpg"),
+    dark: poster("image-bbb222-1440x900-jpg"),
+  };
+  const first = renderToStaticMarkup(
+    <HeroBlock isFirst title="Top" video={video} />
+  );
+  const later = renderToStaticMarkup(<HeroBlock title="Lower" video={video} />);
+
+  expect(first).not.toContain("data-lqip");
+  expect(first).not.toContain("opacity:0");
+  // Still lazy: eager would make light mode download the dark still too.
+  expect(first).toContain('loading="lazy"');
+  expect(later.match(/data-lqip/g)).toHaveLength(2);
+});
