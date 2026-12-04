@@ -96,11 +96,15 @@ function useNavContrast(headerRef: React.RefObject<HTMLElement | null>) {
     }
     const behindBar = new Map<HTMLElement, DOMRect>();
 
+    // Reads every rect before the first write: a write between two reads
+    // forces a fresh layout for each link.
     const paint = () => {
       const items = header.querySelectorAll<HTMLElement>("[data-nav-adaptive]");
-      for (const item of items) {
+      const placed = Array.from(items, (item) => {
         const rect = item.getBoundingClientRect();
-        const middle = rect.left + rect.width / 2;
+        return { item, middle: rect.left + rect.width / 2 };
+      });
+      for (const { item, middle } of placed) {
         let value = "";
         for (const [section, sectionRect] of behindBar) {
           if (sectionRect.left < middle && sectionRect.right > middle) {
@@ -179,6 +183,7 @@ export function Navbar({
               className="h-5 w-auto object-left"
               image={logos?.logo}
               imageDark={logos?.logoDark}
+              priority
             />
           </div>
 

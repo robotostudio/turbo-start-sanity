@@ -11,6 +11,7 @@ type LogoProps = {
   alt?: string | null;
   className?: string;
   linkClassName?: string;
+  /** Loads eagerly. Only the logo above the fold (the navbar) sets it. */
   priority?: boolean;
 };
 
@@ -20,7 +21,7 @@ export function Logo({
   alt = "logo",
   className,
   linkClassName,
-  priority = true,
+  priority = false,
 }: LogoProps) {
   if (!image?.id) {
     return (
