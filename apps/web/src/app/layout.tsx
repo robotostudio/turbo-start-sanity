@@ -6,7 +6,7 @@ import {
   getDynamicFetchOptions,
   SanityLive,
 } from "@workspace/sanity/live";
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { draftMode } from "next/headers";
 import { Suspense } from "react";
 import { preconnect, prefetchDNS } from "react-dom";
@@ -29,6 +29,14 @@ import { FALLBACK_SITE_CONFIG } from "@/lib/seo";
 export const metadata: Metadata = {
   title: FALLBACK_SITE_CONFIG.title,
   description: FALLBACK_SITE_CONFIG.description,
+};
+
+// Browser chrome follows the OS scheme: --background in each theme.
+export const viewport: Viewport = {
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#ffffff" },
+    { media: "(prefers-color-scheme: dark)", color: "#000000" },
+  ],
 };
 
 export default async function RootLayout({

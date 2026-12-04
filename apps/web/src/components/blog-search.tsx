@@ -98,7 +98,8 @@ export function SearchInput({
         />
 
         <Input
-          className="h-auto rounded-none border-border bg-transparent py-1.5 pr-10 pl-9.5 text-sm shadow-none"
+          className="h-auto rounded-none border-border bg-transparent py-1.5 pr-10 pl-9.5 text-sm shadow-none [&::-webkit-search-cancel-button]:appearance-none"
+          autoComplete="off"
           enterKeyHint="search"
           id="blog-search-input"
           maxLength={MAX_SEARCH_LENGTH}
@@ -106,6 +107,7 @@ export function SearchInput({
           onChange={(event) => handleChange(event.target.value)}
           placeholder={placeholder}
           ref={inputRef}
+          type="search"
           value={value}
         />
 
