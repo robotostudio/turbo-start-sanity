@@ -414,6 +414,13 @@
   }
 }
 
+/* The blur tracks the scroll, so under reduced motion the banner stays sharp. */
+@media (prefers-reduced-motion: reduce) {
+  .hero-blur {
+    animation-name: none;
+  }
+}
+
 /* No `to`, so settled is the element's own state and anything ignoring the
    animation still shows the stroke. User units: SVG % needs `transform-box`. */
 @keyframes mark-frame {
