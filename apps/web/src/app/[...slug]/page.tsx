@@ -24,9 +24,8 @@ import { seoFromDocument } from "@/lib/seo";
 import { PLACEHOLDER_SLUG } from "@/utils";
 
 export const ensureStatic = "navigation";
-// Draft navigations block on purpose (no Suspense, so Presentation never
-// flashes blank). ensureStatic still holds the published path static.
-export const instant = false;
+// next dev logs an "instant" insight on draft navigations: expected, as the
+// draft path blocks on purpose. No instant = false here (see 71e18fa5).
 
 const logger = new Logger("PageSlug");
 
