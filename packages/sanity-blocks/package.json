@@ -60,6 +60,7 @@
     "./internal/block-eyebrow": "./src/internal/block-eyebrow.tsx",
     "./internal/block-header": "./src/internal/block-header.tsx",
     "./internal/blog-categories": "./src/internal/blog-categories.ts",
+    "./internal/groq-fragments": "./src/internal/groq-fragments.ts",
     "./internal/heading-slug": "./src/internal/heading-slug.ts",
     "./internal/icons": "./src/internal/icons.tsx",
     "./internal/logo-height": "./src/internal/logo-height.ts",

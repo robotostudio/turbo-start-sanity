@@ -10,7 +10,6 @@ import { formatDate } from "@/utils";
 
 type BlogImageProps = {
   image: Blog["image"];
-  title?: string | null;
   className?: string;
   priority?: boolean;
 };
@@ -19,7 +18,6 @@ type BlogImageProps = {
 // their LQIP preview, so they never compete with it for bandwidth.
 function BlogImage({
   image,
-  title,
   className,
   priority = false,
 }: Readonly<BlogImageProps>) {
@@ -29,7 +27,6 @@ function BlogImage({
 
   return (
     <SanityImage
-      alt={title ?? "Blog post"}
       className={cn(
         "absolute inset-0 size-full rounded-none object-cover",
         className
@@ -84,7 +81,7 @@ function BlogAuthor({
       {author.image?.id ? (
         <span className="flex size-6 shrink-0 items-center justify-center overflow-hidden rounded-full bg-muted">
           <SanityImage
-            alt={author.name}
+            alt=""
             className="h-full w-full object-cover"
             height={24}
             image={author.image}
@@ -156,7 +153,7 @@ export function FeaturedBlogCard({
         </div>
       </div>
       <div className="relative order-first min-h-60 overflow-hidden border-border border-b lg:order-last lg:min-h-full lg:border-b-0 lg:border-s">
-        <BlogImage image={image} priority={priority} title={title} />
+        <BlogImage image={image} priority={priority} />
       </div>
     </article>
   );

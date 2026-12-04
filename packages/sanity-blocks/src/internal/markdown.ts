@@ -9,12 +9,14 @@ import {
   absolutizeUrl,
   escapeMarkdown,
   formatUrl,
+  imageToMarkdown,
   type MarkdownImage,
   type MarkdownOptions,
   type PortableTextValue,
 } from "./portable-text-to-markdown";
 
 export type { MarkdownImage, MarkdownOptions, PortableTextValue };
+export { imageToMarkdown };
 
 export interface MarkdownButton {
   _key?: string | null;
@@ -160,23 +162,6 @@ export function buttonsToMarkdown(
     })
     .filter(Boolean)
     .join("\n");
-}
-
-export function imageToMarkdown(
-  image: MarkdownImage | null | undefined,
-  options: MarkdownOptions
-): string {
-  const alt = (image?.alt ?? "").trim();
-  const caption = (image?.caption ?? "").trim();
-  const url = image?.id ? options.resolveImageUrl?.(image) : undefined;
-  // Mirror portable-text: image when a URL resolves, else caption/alt text.
-  if (url) {
-    const img = `![${escapeMarkdown(alt)}](${formatUrl(url)})`;
-    return caption && caption !== alt
-      ? `${img}\n\n_${escapeMarkdown(caption)}_`
-      : img;
-  }
-  return escapeMarkdown(caption || alt);
 }
 
 /** Enough for a reader; a source-resolution still would be pointless here. */

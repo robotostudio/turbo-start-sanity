@@ -1,13 +1,28 @@
 export const imageFields = /* groq */ `
   "id": asset._ref,
   "preview": asset->metadata.lqip,
-  "alt": coalesce(
-    alt,
-    asset->altText,
-    caption,
-    asset->originalFilename,
-    "untitled"
-  ),
+  "alt": coalesce(alt, asset->altText, caption),
+  hotspot {
+    x,
+    y
+  },
+  crop {
+    bottom,
+    left,
+    right,
+    top
+  }
+`;
+
+// A rich-text image's alt is the editor's alt, then the asset's alt text, or
+// "" when marked decorative. No caption fallback: the caption already renders
+// beside the image as its figcaption, so reusing it as alt makes screen
+// readers say it twice.
+const richTextImageFields = /* groq */ `
+  "id": asset._ref,
+  "preview": asset->metadata.lqip,
+  "alt": select(decorative == true => "", coalesce(alt, asset->altText)),
+  "caption": caption,
   hotspot {
     x,
     y
@@ -52,8 +67,7 @@ export const richTextFragment = /* groq */ `
       ${markDefsFragment}
     },
     _type == "image" => {
-      ${imageFields},
-      "caption": caption
+      ${richTextImageFields}
     },
     _type == "table" => {
       ...,

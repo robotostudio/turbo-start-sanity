@@ -8,6 +8,8 @@ import {
   defineField,
 } from "sanity";
 
+import { altTextRule } from "./alt-text";
+
 // Single source of truth for portable text member names
 const PORTABLE_TEXT_MEMBER_NAMES = {
   block: "block",
@@ -89,6 +91,17 @@ const richTextMembers = [
         type: "string",
         title: "Alternative Text",
         description: "Describe the image for screen readers and search engines",
+        // Decorative images render with alt="", so alt text typed here would
+        // be dropped. altTextRule skips them too, so hiding it never blocks.
+        hidden: ({ parent }) => parent?.decorative === true,
+        validation: altTextRule,
+      }),
+      defineField({
+        name: "decorative",
+        type: "boolean",
+        title: "Decorative image",
+        description:
+          "Turn on only if the image adds nothing a reader would miss, like a divider or background pattern. Screen readers then skip it and no alt text is needed.",
       }),
       defineField({
         name: "caption",

@@ -172,6 +172,23 @@ test("renders images via the resolver and falls back to text without one", () =>
   expect(withoutUrl).toBe("A diagram");
 });
 
+test("escapes image alt and caption so brackets cannot break the syntax", () => {
+  const md = portableTextToMarkdown(
+    [
+      {
+        _type: "image",
+        id: "image-abc",
+        alt: "Chart [Q1]",
+        caption: "Sales_by_region *draft*",
+      },
+    ],
+    { resolveImageUrl: () => "https://cdn.example.com/img.webp" }
+  );
+  expect(md).toBe(
+    "![Chart \\[Q1\\]](https://cdn.example.com/img.webp)\n\n_Sales\\_by\\_region \\*draft\\*_"
+  );
+});
+
 test("keeps code-span text raw and fences embedded backticks", () => {
   expect(
     portableTextToMarkdown([
