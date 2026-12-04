@@ -65,6 +65,8 @@ test.each([
     expect(html).toMatch(/Recorded live/);
     expect(html).not.toMatch(/Play video/);
     expect(html).not.toMatch(/image\.mux\.com/);
+    // No figure left holding only its caption.
+    expect(html).not.toMatch(/<figure|<figcaption/);
   }
 );
 
