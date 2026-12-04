@@ -1,7 +1,7 @@
 // The query parameter that holds the open FAQ category, so a filtered FAQ can
 // be linked to and survives a reload or a trip back through history. One per
 // page: a second FAQ block reads and writes the same parameter.
-export const FAQ_CATEGORY_PARAM = "faq";
+const FAQ_CATEGORY_PARAM = "faq";
 
 /** A category title as it appears in the URL: "Billing & plans" is
  * "billing-plans". Only ASCII letters and digits survive, so Presentation's
