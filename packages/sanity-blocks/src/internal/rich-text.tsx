@@ -13,6 +13,7 @@ import {
   type HeadingSlugs,
   headingSlug,
 } from "./heading-slug";
+import { NewTabNote } from "./new-tab-note";
 import { sanitizeHref } from "./safe-href";
 import { SanityImage } from "./sanity-image";
 import { TableBlock } from "./table-block";
@@ -128,9 +129,7 @@ const components: Partial<PortableTextReactComponents> = {
           target={value.openInNewTab ? "_blank" : "_self"}
         >
           {children}
-          {value.openInNewTab ? (
-            <span className="sr-only"> (opens in a new tab)</span>
-          ) : null}
+          {value.openInNewTab ? <NewTabNote /> : null}
         </Link>
       );
     },
