@@ -52,7 +52,7 @@ export function CTABlock({
   const hasLogos = logos.length > 0;
 
   return (
-    <section className="block-section" id="cta">
+    <section className="block-section">
       <div className="container">
         <div className="flex flex-col gap-10 lg:flex-row lg:items-center lg:justify-between lg:gap-16">
           <div className="flex max-w-[690px] flex-col items-start gap-6 lg:min-w-0">
