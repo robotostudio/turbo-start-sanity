@@ -16,6 +16,10 @@ import {
   useTransition,
 } from "react";
 
+import {
+  faqCategoryIndexFromSearch,
+  searchWithFaqCategory,
+} from "./faq-category-param";
 import type { FaqAccordionProps, FaqLink } from "./index";
 
 const ASK_ENDPOINT = "/api/ask";
@@ -171,7 +175,7 @@ function Thinking() {
       <ArrowGlyph />
       {/* No pulse on the words: fading them to half opacity dropped them
           under 4.5:1. The glyph's blinking dots carry the motion. */}
-      <span>Thinking...</span>
+      <span>Thinking…</span>
     </span>
   );
 }
@@ -541,6 +545,13 @@ function FaqContactLink({ link }: Readonly<{ link: FaqLink }>) {
   );
 }
 
+// Only categories with at least one titled FAQ get a tab.
+function categoriesWithQuestions(categories: ClientFaqCategory[]) {
+  return categories.filter((category) =>
+    category.faqs.some((faq) => faq?.title)
+  );
+}
+
 export function FaqAccordionClient({
   _key,
   categories,
@@ -553,9 +564,29 @@ export function FaqAccordionClient({
 >) {
   const [activeIndex, setActiveIndex] = useState(0);
 
-  const validCategories = categories.filter((category) =>
-    category.faqs.some((faq) => faq?.title)
-  );
+  const validCategories = categoriesWithQuestions(categories);
+  const titles = validCategories.map((category) => category.title);
+
+  // Opens the category the URL names once hydrated. Not in useState: the
+  // server has no query string here, and the first render must match its HTML.
+  useEffect(() => {
+    const valid = categoriesWithQuestions(categories);
+    setActiveIndex(
+      faqCategoryIndexFromSearch(
+        window.location.search,
+        valid.map((category) => category.title)
+      )
+    );
+  }, [categories]);
+
+  // replaceState, not a push: switching tabs is not a navigation, so Back
+  // leaves the page instead of stepping through every tab clicked.
+  const selectCategory = (index: number) => {
+    setActiveIndex(index);
+    const { pathname, search, hash } = window.location;
+    const next = searchWithFaqCategory(search, titles, index);
+    window.history.replaceState(null, "", `${pathname}${next}${hash}`);
+  };
 
   const hasCategories = validCategories.length > 0;
   const boundedIndex = hasCategories
@@ -582,7 +613,7 @@ export function FaqAccordionClient({
               <CategoryTabs
                 activeIndex={boundedIndex}
                 categories={validCategories}
-                onSelect={setActiveIndex}
+                onSelect={selectCategory}
               />
             )}
 
