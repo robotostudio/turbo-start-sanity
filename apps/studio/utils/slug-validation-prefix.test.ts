@@ -25,6 +25,19 @@ describe("page slug reserved prefixes", () => {
   ])("refuses %s, under the reserved %s path", (current, prefix) => {
     expect(validatePage({ current })).toContain(`"${prefix}" prefix`);
   });
+
+  it("refuses /index, which collides with the home page's /index.md", () => {
+    expect(validatePage({ current: "/index" })).toBe(
+      'Pages cannot use "/index" - reserved for the home page\'s Markdown URL (/index.md)'
+    );
+  });
+
+  it.each(["/indexing", "/index/about", "/about/index"])(
+    "accepts %s, which /index.md does not claim",
+    (current) => {
+      expect(validatePage({ current })).toBe(true);
+    }
+  );
 });
 
 describe("blog slug required prefix", () => {

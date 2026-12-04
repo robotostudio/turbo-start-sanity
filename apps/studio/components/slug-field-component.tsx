@@ -12,9 +12,8 @@ import {
 } from "sanity";
 
 import { ValidationMessages } from "@/components/url-slug/validation-messages";
+import { getPresentationUrl } from "@/utils/helper";
 import { generateSlugFromTitle } from "@/utils/slug-validation";
-
-const presentationOriginUrl = process.env.SANITY_STUDIO_PRESENTATION_URL;
 
 const monoStyle = { fontFamily: "monospace" } as const;
 
@@ -53,7 +52,7 @@ export function PathnameFieldComponent(props: ObjectFieldProps<SlugValue>) {
   const localizedPathname = currentSlug.startsWith("/")
     ? currentSlug
     : `/${currentSlug}`;
-  const fullUrl = `${presentationOriginUrl ?? ""}${localizedPathname}`;
+  const fullUrl = `${getPresentationUrl()}${localizedPathname}`;
 
   const handleChange = useCallback(
     (newValue?: string) => {
