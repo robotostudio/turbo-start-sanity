@@ -21,6 +21,7 @@ import {
 import { PageBuilderJsonLd } from "@/components/page-builder-json-ld";
 import { PageHeading } from "@/components/page-heading";
 import { PageBuilder } from "@/components/pagebuilder";
+import { MAIN_CONTENT_ID } from "@/components/skip-link";
 import { seoFromDocument } from "@/lib/seo";
 import { PLACEHOLDER_SLUG } from "@/utils";
 
@@ -153,12 +154,15 @@ function SlugPageContent({
 
   if (!Array.isArray(pageBuilder) || pageBuilder.length === 0) {
     return (
-      <div className="flex min-h-[50vh] flex-col items-center justify-center p-4 text-center">
+      <main
+        className="flex min-h-[50vh] flex-col items-center justify-center p-4 text-center"
+        id={MAIN_CONTENT_ID}
+      >
         <h1 className="mb-4 font-semibold text-2xl capitalize">{title}</h1>
         <p className="mb-6 text-muted-foreground">
           This page has no content blocks yet.
         </p>
-      </div>
+      </main>
     );
   }
 
@@ -176,7 +180,10 @@ function SlugPageContent({
       ) : (
         <Breadcrumbs crumbs={crumbs} />
       )}
-      <main className={hasLeadingHero ? "-mt-16" : undefined}>
+      <main
+        className={hasLeadingHero ? "-mt-16" : undefined}
+        id={MAIN_CONTENT_ID}
+      >
         <PageHeading pageBuilder={pageBuilder} title={title} />
         <PageBuilder
           editable={editable}

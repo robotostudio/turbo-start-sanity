@@ -24,6 +24,7 @@ import {
   TableOfContent,
 } from "@/components/elements/table-of-content";
 import { ArticleJsonLd } from "@/components/json-ld";
+import { MAIN_CONTENT_ID } from "@/components/skip-link";
 import { seoFromDocument } from "@/lib/seo";
 import { formatDate, getBaseUrl, PLACEHOLDER_SLUG } from "@/utils";
 
@@ -159,7 +160,7 @@ function BlogPageContent({ data }: Readonly<{ data: BlogPageData }>) {
   const tocHeadings = getTableOfContents(richText);
 
   return (
-    <main className="bg-background">
+    <main className="bg-background" id={MAIN_CONTENT_ID}>
       <ArticleJsonLd article={data} />
       <Breadcrumbs
         crumbs={[
