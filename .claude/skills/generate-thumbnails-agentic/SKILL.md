@@ -197,10 +197,16 @@ directly from `@workspace/sanity-blocks/<kebab>/index` — not through
 `PageBuilder`, which needs Visual Editing context.
 
 <HARD-GATE>
-Mark it `"use client"`. Several blocks pass function props to client libraries
-(`DynamicIcon` fallbacks, Radix primitives, `useFormStatus`) which cannot cross
-the RSC boundary — a server component throws "Functions cannot be passed
-directly to Client Components".
+Split the page in two. Put every block except `feature-cards-icon` in
+`apps/web/src/app/thumbnails/previews.tsx`, marked `"use client"`: several
+blocks pass function props to client libraries (Radix primitives,
+`useFormStatus`), which cannot cross the RSC boundary, so a server component
+throws "Functions cannot be passed directly to Client Components".
+
+Keep `page.tsx` a server component that renders `<Previews />` and
+`feature-cards-icon` itself. Its icons come from `SanityIcon`, which imports
+`server-only`: a `"use client"` file that imports `feature-cards-icon` fails
+the build, because it would ship every lucide icon to the browser.
 </HARD-GATE>
 
 Wrap each block so the screenshot step can find it. Use the **directory name**,
@@ -476,7 +482,7 @@ files and their synced copies under `apps/studio/static/thumbnails/`.
 | **camelCase filename** | **Use the kebab-case directory name (`feature-cards-icon`), not the schema type (`featureCardsIcon`)** |
 | **Raw image refs in mock data** | **Blocks take projected `{ id, alt, preview, hotspot, crop }` — `{ asset: { _ref } }` renders nothing** |
 | **Cropping with `fit: cover`** | **Scale width to 1200 first, then crop/pad height** |
-| Preview page as a server component | Must be `"use client"` — function props can't cross the RSC boundary |
+| Previews in one file | Client blocks go in `"use client"` `previews.tsx` (function props can't cross the RSC boundary); `feature-cards-icon` renders from the server `page.tsx` |
 | Adding `insertMenu` config | Already wired and generated from `blockSchemas` — nothing to add |
 | **Letting the browser pick the colour scheme** | **A fresh Playwright Chromium renders light, a dev session renders dark — pin it, and pad to match** |
 | **Layout chrome baked into tall tiles** | **The sticky `header` (z-40) stitches into the middle of any block taller than the viewport — hide `header,footer,nextjs-portal` first** |
@@ -497,7 +503,8 @@ files and their synced copies under `apps/studio/static/thumbnails/`.
 - Your mock image is `{ asset: { _ref: … } }` — **stop**, that renders blank here
 - You're adding `insertMenu` config to `pagebuilder.ts` — **stop**, it's generated
 - You're about to `fit: 'cover'` — **stop**, it clips wide blocks
-- The preview page has no `"use client"` — **stop**, it will crash
+- `previews.tsx` has no `"use client"`, or it imports `feature-cards-icon`:
+  **stop**, the first crashes and the second fails the build
 - Image areas are blank on a capture — **stop**, fix before processing (check you
   scrolled the block into view first; the images are lazy)
 - You haven't pinned the colour scheme — **stop**, the tiles won't match Studio
