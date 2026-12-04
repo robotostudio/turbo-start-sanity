@@ -14,15 +14,14 @@ export const imageFields = /* groq */ `
   }
 `;
 
-// A rich-text image's alt is the editor's alt, or "" when marked decorative.
-// No caption or asset fallback: the caption already renders beside the image
-// as its figcaption, so reusing it as alt makes screen readers say it twice.
-// Module-local: only richTextFragment reads it. packages/sanity/src/query.ts
-// keeps its own copy, and groq-fragments.test.ts pins the two alts equal.
+// A rich-text image's alt is the editor's alt, then the asset's alt text, or
+// "" when marked decorative. No caption fallback: the caption already renders
+// beside the image as its figcaption, so reusing it as alt makes screen
+// readers say it twice.
 const richTextImageFields = /* groq */ `
   "id": asset._ref,
   "preview": asset->metadata.lqip,
-  "alt": select(decorative == true => "", alt),
+  "alt": select(decorative == true => "", coalesce(alt, asset->altText)),
   "caption": caption,
   hotspot {
     x,

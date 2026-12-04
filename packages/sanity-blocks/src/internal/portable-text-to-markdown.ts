@@ -171,6 +171,23 @@ function renderTable(node: PortableTextNode, options: MarkdownOptions): string {
   ].join("\n");
 }
 
+export function imageToMarkdown(
+  image: MarkdownImage | null | undefined,
+  options: MarkdownOptions
+): string {
+  const alt = (image?.alt ?? "").trim();
+  const caption = (image?.caption ?? "").trim();
+  const url = image?.id ? options.resolveImageUrl?.(image) : undefined;
+  // An image when a URL resolves; else its caption or alt, never broken markup.
+  if (url) {
+    const img = `![${escapeMarkdown(alt)}](${formatUrl(url)})`;
+    return caption && caption !== alt
+      ? `${img}\n\n_${escapeMarkdown(caption)}_`
+      : img;
+  }
+  return escapeMarkdown(caption || alt);
+}
+
 /**
  * Converts a portable-text array to a Markdown string.
  *
@@ -211,27 +228,8 @@ export function portableTextToMarkdown(
       table: ({ value }) => renderTable(value as PortableTextNode, options),
       // Sanity images carry `{id, alt, caption}`, not `{src, alt, title}`.
       // Resolve the CDN URL via the caller-supplied resolver when available.
-      image: ({ value, isInline }) => {
-        if (isInline) {
-          return "";
-        }
-        const node = value as PortableTextNode;
-        const alt = (node.alt ?? "").trim();
-        const caption = (node.caption ?? "").trim();
-        const url = node.id
-          ? options.resolveImageUrl?.(node as MarkdownImage)
-          : undefined;
-
-        if (url) {
-          const img = `![${escapeMarkdown(alt)}](${formatUrl(url)})`;
-          return caption && caption !== alt
-            ? `${img}\n\n_${escapeMarkdown(caption)}_`
-            : img;
-        }
-
-        // No resolvable URL — keep textual content instead of broken markup.
-        return escapeMarkdown(caption || alt);
-      },
+      image: ({ value, isInline }) =>
+        isInline ? "" : imageToMarkdown(value as MarkdownImage, options),
     },
     // Suppress unknown block types; the default emits a JSON code block.
     unknownType: () => "",

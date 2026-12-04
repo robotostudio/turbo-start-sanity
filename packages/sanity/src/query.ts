@@ -3,6 +3,10 @@ import { faqAccordionGroqProjection } from "@workspace/sanity-blocks/faq-accordi
 import { featureCardsIconGroqProjection } from "@workspace/sanity-blocks/feature-cards-icon/feature-cards-icon.groq";
 import { heroGroqProjection } from "@workspace/sanity-blocks/hero/hero.groq";
 import { heroSplitGroqProjection } from "@workspace/sanity-blocks/hero-split/hero-split.groq";
+import {
+  imageFields,
+  richTextFragment,
+} from "@workspace/sanity-blocks/internal/groq-fragments";
 import { logoCloudGroqProjection } from "@workspace/sanity-blocks/logo-cloud/logo-cloud.groq";
 import { richTextBlockGroqProjection } from "@workspace/sanity-blocks/rich-text-block/rich-text-block.groq";
 import { showcaseGridGroqProjection } from "@workspace/sanity-blocks/showcase-grid/showcase-grid.groq";
@@ -11,91 +15,9 @@ import { subscribeNewsletterGroqProjection } from "@workspace/sanity-blocks/subs
 import { videoFeatureGroqProjection } from "@workspace/sanity-blocks/video-feature/video-feature.groq";
 import { defineQuery } from "next-sanity";
 
-const imageFields = /* groq */ `
-  "id": asset._ref,
-  "preview": asset->metadata.lqip,
-  "alt": coalesce(alt, asset->altText, caption),
-  hotspot {
-    x,
-    y
-  },
-  crop {
-    bottom,
-    left,
-    right,
-    top
-  }
-`;
-// A rich-text image's alt is the editor's alt, or "" when marked decorative.
-// No caption or asset fallback: the caption already renders beside the image
-// as its figcaption, so reusing it as alt makes screen readers say it twice.
-const richTextImageFields = /* groq */ `
-  "id": asset._ref,
-  "preview": asset->metadata.lqip,
-  "alt": select(decorative == true => "", alt),
-  "caption": caption,
-  hotspot {
-    x,
-    y
-  },
-  crop {
-    bottom,
-    left,
-    right,
-    top
-  }
-`;
-
 const imageFragment = /* groq */ `
   image {
     ${imageFields}
-  }
-`;
-
-const customLinkFragment = /* groq */ `
-  ...customLink{
-    openInNewTab,
-    "href": select(
-      type == "internal" => internal->slug.current,
-      type == "external" => external,
-      "#"
-    ),
-  }
-`;
-
-const markDefsFragment = /* groq */ `
-  markDefs[]{
-    ...,
-    ${customLinkFragment}
-  }
-`;
-
-const richTextFragment = /* groq */ `
-  richText[]{
-    ...,
-    _type == "block" => {
-      ...,
-      ${markDefsFragment}
-    },
-    _type == "image" => {
-      ${richTextImageFields}
-    },
-    _type == "table" => {
-      ...,
-      rows[]{
-        ...,
-        cells[]{
-          ...,
-          value[]{
-            ...,
-            _type == "block" => {
-              ...,
-              ${markDefsFragment}
-            }
-          }
-        }
-      }
-    }
   }
 `;
 

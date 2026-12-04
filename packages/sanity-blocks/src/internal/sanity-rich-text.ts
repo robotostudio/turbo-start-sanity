@@ -91,6 +91,9 @@ const richTextMembers = [
         type: "string",
         title: "Alternative Text",
         description: "Describe the image for screen readers and search engines",
+        // Decorative images render with alt="", so alt text typed here would
+        // be dropped. altTextRule skips them too, so hiding it never blocks.
+        hidden: ({ parent }) => parent?.decorative === true,
         validation: altTextRule,
       }),
       defineField({
