@@ -25,12 +25,12 @@
   ],
   "dependencies": {
     "@robotostudio/sanity-plugin-lucide-icon-picker": "^1.0.2",
-    "@sanity/assist": "^6.3.0",
+    "@sanity/assist": "^6.3.1",
     "@sanity/client": "catalog:",
-    "@sanity/functions": "^1.11.0",
-    "@sanity/icons": "^5.2.1",
-    "@sanity/ui": "^4.0.6",
-    "@sanity/vision": "^6.23.0",
+    "@sanity/functions": "^1.11.1",
+    "@sanity/icons": "^5.4.0",
+    "@sanity/ui": "^4.4.14",
+    "@sanity/vision": "^6.25.0",
     "@workspace/env": "workspace:*",
     "@workspace/logger": "workspace:*",
     "@workspace/sanity-blocks": "workspace:*",
@@ -40,18 +40,18 @@
     "react": "catalog:",
     "react-dom": "catalog:",
     "sanity": "catalog:",
-    "sanity-plugin-asset-source-unsplash": "^7.0.31",
-    "sanity-plugin-media": "^6.6.3",
-    "sanity-plugin-mux-input": "^5.3.0",
+    "sanity-plugin-asset-source-unsplash": "^7.0.32",
+    "sanity-plugin-media": "^6.6.6",
+    "sanity-plugin-mux-input": "^5.4.1",
     "slugify": "^1.6.9",
-    "styled-components": "^6.6.0"
+    "styled-components": "^6.7.0"
   },
   "devDependencies": {
     "@sanity/blueprints": "^0.24.0",
     "@types/react": "catalog:",
     "groq-js": "^2.0.3",
     "typescript": "catalog:",
-    "vite": "^8.3.8",
+    "vite": "^8.4.0",
     "vitest": "catalog:"
   }
 }
