@@ -13,7 +13,7 @@
   "dependencies": {
     "@sanity/asset-utils": "^2.3.0",
     "@sanity/client": "catalog:",
-    "@sanity/image-url": "^2.1.1",
+    "@sanity/image-url": "^2.2.0",
     "@workspace/env": "workspace:*",
     "@workspace/sanity-blocks": "workspace:*",
     "next-sanity": "13.3.4"
