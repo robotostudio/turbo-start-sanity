@@ -21,6 +21,7 @@ import {
   pageToMarkdown,
 } from "@/lib/markdown";
 import { normalizeMarkdownPath } from "@/lib/markdown-path";
+import { matchRedirect } from "@/lib/redirects";
 import { calculateBlogPaginationMetadata, parseBlogPageParam } from "@/utils";
 
 const logger = new Logger("MarkdownRoute");
@@ -173,10 +174,7 @@ async function findRedirect(
   path: string
 ): Promise<{ destination: string; permanent: boolean } | null> {
   const data = await fetchRedirects();
-  const match = (data ?? []).find((redirect) => redirect.source === path);
-  return match
-    ? { destination: match.destination, permanent: match.permanent }
-    : null;
+  return matchRedirect(data ?? [], path);
 }
 
 async function resolveFetchOptions(): Promise<DynamicFetchOptions> {
