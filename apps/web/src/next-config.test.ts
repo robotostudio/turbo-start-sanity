@@ -112,6 +112,7 @@ describe("next.config redirects()", () => {
     ["/old/:id?", "/new"],
     ["/go/:x*", "/:x*/evil.com/login"],
     ["/:a/:b", "/x/:a*:b"],
+    ["/:a:b", "/new"],
   ])("drops %s -> %s (unbuildable or unsafe)", async (source, destination) => {
     fetchRedirects.mockResolvedValue([
       { source, destination, permanent: true },

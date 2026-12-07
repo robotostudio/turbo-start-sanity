@@ -73,6 +73,13 @@ function problemWith({ source, destination }: SiteRedirect): string | null {
   ) {
     return "destination is not a path on this site";
   }
+  try {
+    // Next compiles the source with plain path-to-regexp too (no fallback
+    // for adjacent params); this throws where that would fail the build.
+    matcherOf(source);
+  } catch {
+    return "source is not a valid route pattern";
+  }
   const sourceParams = paramsOf(source);
   // Next reads params from the destination's path and hash, not its query.
   const destinationParams = paramsOf(destination, true);
