@@ -1,5 +1,6 @@
 import {
   absolutizeUrl,
+  type PortableTextSpan,
   portableTextToMarkdown,
 } from "@workspace/sanity-blocks/internal/portable-text-to-markdown";
 
@@ -547,112 +548,10 @@ test("a carriage return in span text cannot start a reference definition", () =>
   expect(md).not.toMatch(/^\[ref\]:/m);
 });
 
-// The library escapes a `\` only when it sees punctuation after it, and it
-// never sees the `[` the link renderer writes. A plain span ending in `\` right
-// before a link would escape that `[`, so the link never forms.
-test("a backslash right before a link cannot escape the link", () => {
-  const md = portableTextToMarkdown([
-    {
-      _type: "block",
-      style: "normal",
-      markDefs: [
-        {
-          _key: "l",
-          _type: "customLink",
-          href: "https://x.com/ [x](javascript:alert(1))",
-        },
-      ],
-      children: [
-        { _type: "span", _key: "a", text: "see \\", marks: [] },
-        { _type: "span", _key: "b", text: "click", marks: ["l"] },
-      ],
-    },
-  ]);
-
-  expect(md).toBe(`see \\\u200C[click](<${BREAKOUT_HREF}>)`);
-});
-
-// Whatever sits between the `\` and the link (an empty span, an inline object
-// that renders nothing, a mark that renders its text bare), the `\` still lands
-// right before the `[`.
-test.each([
-  ["an empty span", { _type: "span", _key: "e", text: "", marks: [] }],
-  ["an inline image", { _type: "image", _key: "i" }],
-  ["an unknown inline object", { _type: "widget", _key: "w" }],
-])("a backslash cannot escape a link across %s", (_, between) => {
-  const md = portableTextToMarkdown([
-    {
-      _type: "block",
-      style: "normal",
-      markDefs: [{ _key: "l", _type: "customLink", href: BREAKOUT_HREF }],
-      children: [
-        { _type: "span", _key: "a", text: "see \\", marks: [] },
-        between,
-        { _type: "span", _key: "b", text: "click", marks: ["l"] },
-      ],
-    },
-  ]);
-
-  expect(md).toBe(`see \\\u200C[click](<${BREAKOUT_HREF}>)`);
-});
-
-test("a backslash in underlined text cannot escape a link", () => {
-  const md = portableTextToMarkdown([
-    {
-      _type: "block",
-      style: "normal",
-      markDefs: [{ _key: "l", _type: "customLink", href: BREAKOUT_HREF }],
-      children: [
-        { _type: "span", _key: "a", text: "see \\", marks: ["underline"] },
-        { _type: "span", _key: "b", text: "click", marks: ["l"] },
-      ],
-    },
-  ]);
-
-  expect(md).toBe(`see \\\u200C[click](<${BREAKOUT_HREF}>)`);
-});
-
-// When the link shares the text's decorator, the `**` closes after the link,
-// so the `\` sits right before the `[` again.
-test("a backslash in bold text cannot escape a bold link", () => {
-  const md = portableTextToMarkdown([
-    {
-      _type: "block",
-      style: "normal",
-      markDefs: [{ _key: "l", _type: "customLink", href: BREAKOUT_HREF }],
-      children: [
-        { _type: "span", _key: "a", text: "see \\", marks: ["strong"] },
-        { _type: "span", _key: "b", text: "click", marks: ["strong", "l"] },
-      ],
-    },
-  ]);
-
-  expect(md).toBe(`**see \\\u200C[click](<${BREAKOUT_HREF}>)**`);
-});
-
-// The pad is invisible and not whitespace, so bold and italic still close.
-test.each([
-  ["strong", "**bold \\\u200C** after"],
-  ["em", "_bold \\\u200C_ after"],
-])("a backslash at the end of %s text keeps it closing", (mark, out) => {
-  const md = portableTextToMarkdown([
-    {
-      _type: "block",
-      style: "normal",
-      children: [
-        { _type: "span", _key: "a", text: "bold \\", marks: [mark] },
-        { _type: "span", _key: "b", text: " after", marks: [] },
-      ],
-    },
-  ]);
-
-  expect(md).toBe(out);
-});
-
-// Markdown links can't nest: in `[[x](/a)](<b>)` only the inner one forms, and
-// the outer target's own text parses as Markdown. A span keeps one link.
-test("a span with two link marks renders one link", () => {
-  const md = portableTextToMarkdown([
+// A paragraph of `children` whose `l` mark links to BREAKOUT_HREF and whose
+// `l2` mark links to `/other`.
+const breakoutParagraph = (children: PortableTextSpan[]) =>
+  portableTextToMarkdown([
     {
       _type: "block",
       style: "normal",
@@ -660,9 +559,66 @@ test("a span with two link marks renders one link", () => {
         { _key: "l", _type: "customLink", href: BREAKOUT_HREF },
         { _key: "l2", _type: "customLink", href: "/other" },
       ],
-      children: [{ _type: "span", text: "click", marks: ["l", "l2"] }],
+      children,
     },
   ]);
 
-  expect(md).toBe(`[click](<${BREAKOUT_HREF}>)`);
+const span = (text: string, marks: string[] = []) => ({
+  _type: "span",
+  text,
+  marks,
+});
+const LINK = `[click](<${BREAKOUT_HREF}>)`;
+
+// The library escapes a `\` only when it sees punctuation next in the span
+// text, never the markup a renderer writes after it. Whatever sits between the
+// `\` and the link, a trailing `\` must not escape the link's `[`.
+test.each([
+  [
+    "right before a link",
+    [span("see \\"), span("click", ["l"])],
+    `see \\‌${LINK}`,
+  ],
+  [
+    "across an empty span",
+    [span("see \\"), span(""), span("click", ["l"])],
+    `see \\‌${LINK}`,
+  ],
+  [
+    "across an inline image",
+    [span("see \\"), { _type: "image" }, span("click", ["l"])],
+    `see \\‌${LINK}`,
+  ],
+  [
+    "across an unknown inline object",
+    [span("see \\"), { _type: "widget" }, span("click", ["l"])],
+    `see \\‌${LINK}`,
+  ],
+  [
+    "in underlined text",
+    [span("see \\", ["underline"]), span("click", ["l"])],
+    `see \\‌${LINK}`,
+  ],
+  // The link shares the decorator, so the `**` closes after the link.
+  [
+    "in bold text before a bold link",
+    [span("see \\", ["strong"]), span("click", ["strong", "l"])],
+    `**see \\‌${LINK}**`,
+  ],
+  // The pad is invisible and not whitespace, so bold and italic still close.
+  [
+    "at the end of bold text",
+    [span("bold \\", ["strong"]), span(" after")],
+    "**bold \\‌** after",
+  ],
+  [
+    "at the end of italic text",
+    [span("bold \\", ["em"]), span(" after")],
+    "_bold \\‌_ after",
+  ],
+  // Markdown links can't nest: in `[[x](/a)](<b>)` only the inner one forms,
+  // and the outer target's own text parses. A span keeps its first link.
+  ["(none) in a span with two link marks", [span("click", ["l", "l2"])], LINK],
+])("a backslash %s cannot break a link", (_, children, out) => {
+  expect(breakoutParagraph(children)).toBe(out);
 });
