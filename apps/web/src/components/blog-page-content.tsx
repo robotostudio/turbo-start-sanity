@@ -7,6 +7,7 @@ import { BlogList } from "@/components/blog-list";
 import { BlogPagination } from "@/components/blog-pagination";
 import { BlogSearchLayout } from "@/components/blog-search-layout";
 import { Breadcrumbs } from "@/components/breadcrumbs";
+import { MAIN_CONTENT_ID } from "@/components/skip-link";
 import type { Blog } from "@/types";
 import type { PaginationMetadata } from "@/utils";
 
@@ -38,7 +39,7 @@ export function BlogPageContent({
     paginationMetadata.currentPage === 1 && activeCategory === "";
 
   return (
-    <main className="bg-background">
+    <main className="scroll-mt-16 bg-background" id={MAIN_CONTENT_ID}>
       <Breadcrumbs crumbs={[{ label: "Home", href: "/" }, { label: "Blog" }]} />
       <div className="container mt-8 mb-16 md:my-16">
         <BlogHeader description={description} title={title} />

@@ -37,7 +37,8 @@ export function FooterThemeToggle() {
   };
 
   return (
-    <div className="relative grid grid-flow-col items-center rounded-full border border-accent-green-foreground/40">
+    <fieldset className="relative m-0 grid min-w-0 grid-flow-col items-center rounded-full border border-accent-green-foreground/40 p-0">
+      <legend className="sr-only">Theme</legend>
       <span
         aria-hidden="true"
         className={cn(
@@ -75,6 +76,6 @@ export function FooterThemeToggle() {
           </button>
         );
       })}
-    </div>
+    </fieldset>
   );
 }

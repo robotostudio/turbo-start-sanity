@@ -4,6 +4,7 @@ import { RichText } from "@workspace/sanity-blocks/internal/rich-text";
 import type { SanityImageData } from "@workspace/sanity-blocks/internal/sanity-image";
 import { SanityImage } from "@workspace/sanity-blocks/internal/sanity-image";
 import { cn } from "@workspace/tailwind-config/utils";
+import { useId } from "react";
 
 import { SubscribeNewsletterForm } from "./subscribe-newsletter-form";
 import type { NewsletterSignup } from "./subscribe-state";
@@ -90,6 +91,7 @@ export function SubscribeNewsletter({
   helperText,
   testimonial,
 }: Readonly<SubscribeNewsletterProps>) {
+  const helperId = useId();
   // A cleared Sanity object is still truthy; only treat the testimonial as
   // present when it actually carries content.
   const hasTestimonialContent = Boolean(
@@ -102,7 +104,7 @@ export function SubscribeNewsletter({
   );
 
   return (
-    <section className="block-section" id="subscribe">
+    <section className="block-section">
       <div className="container">
         <div
           className={cn(
@@ -130,15 +132,20 @@ export function SubscribeNewsletter({
             {signup.status !== "hidden" && (
               <div className="flex w-full flex-col items-start gap-3">
                 {signup.status === "form" ? (
-                  <SubscribeNewsletterForm action={signup.action} />
+                  <SubscribeNewsletterForm
+                    action={signup.action}
+                    helperId={helperText ? helperId : undefined}
+                  />
                 ) : (
                   <SetupNote />
                 )}
                 {helperText && (
-                  <RichText
-                    className="text-muted-foreground text-sm leading-5 [&_a]:rounded-none [&_a]:font-medium [&_a]:text-foreground [&_a]:underline [&_a]:decoration-solid"
-                    richText={helperText}
-                  />
+                  <div id={helperId}>
+                    <RichText
+                      className="text-muted-foreground text-sm leading-5 [&_a]:rounded-none [&_a]:font-medium [&_a]:text-foreground [&_a]:underline [&_a]:decoration-solid"
+                      richText={helperText}
+                    />
+                  </div>
                 )}
               </div>
             )}

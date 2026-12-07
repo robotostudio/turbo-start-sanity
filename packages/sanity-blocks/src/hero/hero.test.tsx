@@ -72,9 +72,9 @@ test("leading HeroBlock puts the visual editing attribute on both boxes", () => 
   );
 
   expect(html.match(/data-sanity="drag-me"/g)).toHaveLength(2);
-  // Anchored on the banner box's id, not its classes — it pins only from `lg`
-  // up, so matching a bare `sticky` misses it.
-  expect(html).toMatch(/<div[^>]*data-sanity="drag-me"[^>]*id="hero"/);
+  // Anchored on the banner box's `hero-park` class, not `sticky`: it pins only
+  // from `lg` up, so matching a bare `sticky` misses it.
+  expect(html).toMatch(/<div[^>]*hero-park[^>]*data-sanity="drag-me"/);
 });
 
 test("HeroBlock falls back to the Mux still when no picture is set", () => {
