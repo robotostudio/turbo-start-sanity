@@ -34,10 +34,12 @@ const securityHeaders = [
     key: "Permissions-Policy",
     value: "camera=(), microphone=(), geolocation=()",
   },
-  // Vercel sends this on its own domains; this covers every other host.
-  // Browsers ignore it over plain HTTP, so local dev is unaffected. Off
-  // Vercel, `next start` drops these headers on `redirects()` responses.
-  { key: "Strict-Transport-Security", value: "max-age=63072000" },
+  // Off Vercel only: Vercel sends a stronger HSTS of its own, which this
+  // would replace. Browsers ignore it over plain HTTP, so local dev is
+  // unaffected. `next start` drops these headers on `redirects()` responses.
+  ...(process.env.VERCEL_ENV
+    ? []
+    : [{ key: "Strict-Transport-Security", value: "max-age=63072000" }]),
 ];
 
 const nextConfig: NextConfig = {
