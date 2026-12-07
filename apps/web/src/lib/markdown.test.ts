@@ -11,10 +11,9 @@ const { blogIndexToMarkdown } = await import("@/lib/markdown");
 
 describe("blogIndexToMarkdown", () => {
   it("drops the target of a post whose slug the site would not link", () => {
-    const md = blogIndexToMarkdown(
-      { title: "Blog" } as never,
-      [{ title: "Evil", slug: "javascript:alert(1)" }] as never
-    );
+    const md = blogIndexToMarkdown({ title: "Blog" }, [
+      { title: "Evil", slug: "javascript:alert(1)" },
+    ]);
 
     expect(md).toContain("- [Evil]()");
   });

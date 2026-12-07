@@ -92,15 +92,16 @@ export function absolutizeUrl(
 // site would not link (`isSafeHref`: http(s), mailto, tel or relative only)
 // returns an empty target.
 export function formatUrl(href: string | null | undefined): string {
-  // Strip ASCII control chars (browsers ignore them) so `java\nscript:` can't
-  // slip past the scheme check.
+  // Strip ASCII control chars, DEL included (browsers ignore them), so
+  // `java\nscript:` can't slip past the scheme check and a bare target can't
+  // end early at one.
   // biome-ignore lint/suspicious/noControlCharactersInRegex: intentional — stripping them is the fix
-  const url = (href ?? "").replace(/[\u0000-\u001F]/g, "").trim();
+  const url = (href ?? "").replace(/[\u0000-\u001F\u007F]/g, "").trim();
   if (!(url && isSafeHref(url))) {
     return "";
   }
-  // Inside a link destination (CommonMark 6.3) only line endings (stripped
-  // above), `<`, `>` and `\` are special: `<...>` ends at the first `>`, and a
+  // Inside a link destination (CommonMark 6.3) only control chars and line
+  // endings (stripped above), `<`, `>` and `\` are special: `<...>` ends at the first `>`, and a
   // `\` escapes whatever follows, the closing `>` or `)` included. Escape `\`
   // (read back as one backslash) and percent-encode `<` and `>`, so nothing in
   // the URL can end the target early and let the rest parse as fresh Markdown.
@@ -198,6 +199,38 @@ export function imageToMarkdown(
 }
 
 /**
+ * Two fixes to the input the library can't make itself:
+ * - `customLink` (this schema's link) becomes the standard `link` mark, the
+ *   only one whose label the library escapes (`[`, `]`, `\`), so a label can't
+ *   end early and let the target's text parse as a link of its own.
+ * - `\r\n` and a bare `\r` become `\n`: CommonMark ends a line at `\r` too,
+ *   but the library only escapes line starts after `\n`, so text after a bare
+ *   `\r` could open a heading or a reference definition.
+ */
+function prepareBlocks(blocks: unknown[]): AnyBlock[] {
+  return (blocks as AnyBlock[]).map((block) => {
+    if (block._type !== "block") {
+      return block;
+    }
+    const { children, markDefs } = block as {
+      children?: { text?: unknown }[];
+      markDefs?: { _type?: string }[] | null;
+    };
+    return {
+      ...block,
+      children: children?.map((child) =>
+        typeof child.text === "string"
+          ? { ...child, text: child.text.replace(/\r\n?/g, "\n") }
+          : child
+      ),
+      markDefs: markDefs?.map((def) =>
+        def._type === "customLink" ? { ...def, _type: "link" } : def
+      ),
+    };
+  });
+}
+
+/**
  * Converts a portable-text array to a Markdown string.
  *
  * Consecutive list items are kept together (single newline); everything else
@@ -212,10 +245,10 @@ export function portableTextToMarkdown(
     return "";
   }
 
-  return officialPortableTextToMarkdown(blocks as AnyBlock[], {
+  return officialPortableTextToMarkdown(prepareBlocks(blocks), {
     marks: {
-      // Sanity schema convention: links use `customLink`, not the standard `link`.
-      customLink: ({ value, children }) => {
+      // `customLink`, renamed by `prepareBlocks`, so the library escapes the label.
+      link: ({ value, children }) => {
         const href = value?.href as string | null | undefined;
         if (!href || href === "#") {
           return children;

@@ -23,7 +23,10 @@ vi.mock("@workspace/sanity/live", () => ({
               },
             ],
           }
-        : { siteTitle: "Site" },
+        : {
+            siteTitle: "Site [x](javascript:alert(3))",
+            siteDescription: "Hi [click](javascript:alert(4))\n# Not a heading",
+          },
   }),
 }));
 
@@ -41,6 +44,15 @@ describe("llms.txt", () => {
     expect(body).toContain(
       String.raw`- [Evil\] \[x\](javascript:alert(2)](<` +
         `${base}/blog/a) [x](javascript:alert(1).md>)`
+    );
+  });
+
+  it("escapes the site title and description", async () => {
+    const body = await (await GET()).text();
+
+    expect(body).toContain(String.raw`# Site \[x\](javascript:alert(3))`);
+    expect(body).toContain(
+      String.raw`> Hi \[click\](javascript:alert(4)) \# Not a heading`
     );
   });
 });

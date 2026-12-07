@@ -550,3 +550,74 @@ test.each([
 
   expect(md).toBe(out);
 });
+
+// A label is editor text too: a trailing `\` would escape the closing `]`, so
+// the outer link never forms and the target's own text parses as a link.
+test("a backslash at the end of a link label cannot escape the label", () => {
+  const md = portableTextToMarkdown([
+    {
+      _type: "block",
+      style: "normal",
+      markDefs: [
+        {
+          _key: "l",
+          _type: "customLink",
+          href: "https://x.com/ [x](javascript:alert(1))",
+        },
+      ],
+      children: [{ _type: "span", text: "click me\\", marks: ["l"] }],
+    },
+  ]);
+
+  expect(md).toBe("[click me\\\\](<https://x.com/ [x](javascript:alert(1))>)");
+});
+
+test("brackets in a link label are escaped", () => {
+  const md = portableTextToMarkdown([
+    {
+      _type: "block",
+      style: "normal",
+      markDefs: [{ _key: "l", _type: "customLink", href: "/about" }],
+      children: [{ _type: "span", text: "a] [b", marks: ["l"] }],
+    },
+  ]);
+
+  expect(md).toBe("[a\\] \\[b](/about)");
+});
+
+// CommonMark counts DEL as a control character, and a bare target ends there.
+test("DEL is stripped from a link target like the other control chars", () => {
+  const md = portableTextToMarkdown([
+    {
+      _type: "block",
+      style: "normal",
+      markDefs: [
+        {
+          _key: "l",
+          _type: "customLink",
+          href: "https://x.com/\u007F[x][ref]",
+        },
+      ],
+      children: [{ _type: "span", text: "click me", marks: ["l"] }],
+    },
+  ]);
+
+  expect(md).toBe("[click me](https://x.com/[x][ref])");
+});
+
+// A bare `\r` is a line ending to CommonMark, so it must get the same
+// line-start escaping as `\n`, or the text after it can define a reference.
+test("a carriage return in span text cannot start a reference definition", () => {
+  const md = portableTextToMarkdown([
+    {
+      _type: "block",
+      style: "normal",
+      children: [
+        { _type: "span", text: "hello\r\r[ref]: https://evil.example/" },
+      ],
+    },
+  ]);
+
+  expect(md).not.toContain("\r");
+  expect(md).not.toMatch(/^\[ref\]:/m);
+});

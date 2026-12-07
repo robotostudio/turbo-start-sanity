@@ -98,8 +98,11 @@ export async function GET(): Promise<Response> {
   const slugs = index?.slugPages ?? [];
   const posts = index?.blogPages ?? [];
 
-  const siteTitle = settings?.siteTitle ?? "Turbo Start Sanity";
-  const siteDescription = settings?.siteDescription ?? "";
+  // Editor text on one line each (a newline would end the heading or quote),
+  // escaped like every other title in the .md output.
+  const oneLine = (text: string) => escapeMarkdown(text.replace(/\s+/g, " "));
+  const siteTitle = oneLine(settings?.siteTitle ?? "Turbo Start Sanity");
+  const siteDescription = oneLine(settings?.siteDescription ?? "");
 
   const pageLines = [
     mdLinkLine("Home", "/index"),
