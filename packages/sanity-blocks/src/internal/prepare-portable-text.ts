@@ -36,11 +36,8 @@ export function prepareBlocks(blocks: PortableTextNode[]): TypedNode[] {
       ...node,
       // oxlint-disable-next-line oxc/no-map-spread -- the blocks are the caller's data: copy, never mutate.
       children: children?.map((child) => {
-        if (!child.text) {
-          return child;
-        }
-
-        let text = child.text.replaceAll(/\r\n?/gu, "\n");
+        // An empty span still runs: its extra link marks must go too.
+        let text = (child.text || "").replaceAll(/\r\n?/gu, "\n");
 
         // The library escapes a `\` only when it sees punctuation next in the
         // span text, never the markup a renderer writes after it (a link's

@@ -99,10 +99,11 @@ function dropKnowledgeBase(stale: Promise<KnowledgeBase>) {
 }
 
 async function closeKnowledgeBase(stale: Promise<KnowledgeBase>) {
-  try {
-    const { client } = await stale;
+  // oxlint-disable-next-line roboto/no-swallowed-catch -- a failed open has no client to close, and the caller that awaited it already logged the error.
+  const opened = await stale.catch(() => undefined);
 
-    await client.close();
+  try {
+    await opened?.client.close();
   } catch (error) {
     logger.warn("Dropped knowledge base client did not close", error);
   }

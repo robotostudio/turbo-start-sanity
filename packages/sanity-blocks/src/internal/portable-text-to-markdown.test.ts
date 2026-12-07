@@ -637,3 +637,7 @@ test.each([
 ])("a backslash %s cannot break a link", (_, children, out) => {
   expect(breakoutParagraph(children)).toBe(out);
 });
+
+test("an empty span with two link marks keeps only the first link", () => {
+  expect(breakoutParagraph([span("", ["l", "l2"])])).not.toContain("/other");
+});
