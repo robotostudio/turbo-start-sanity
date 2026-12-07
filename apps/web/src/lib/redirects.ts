@@ -1,0 +1,98 @@
+import { Logger } from "@workspace/logger";
+import { getPathMatch } from "next/dist/shared/lib/router/utils/path-match";
+import { prepareDestination } from "next/dist/shared/lib/router/utils/prepare-destination";
+import { safePathToRegexp } from "next/dist/shared/lib/router/utils/route-match-utils";
+
+/**
+ * Sanity redirects, read the way Next reads `redirects()`: `source` is a
+ * path-to-regexp pattern, matched case-insensitively against a path with no
+ * trailing slash. next.config.ts and the Markdown route both go through here,
+ * so a redirect behaves the same for a page and for its `.md`.
+ */
+export type SiteRedirect = {
+  source: string;
+  destination: string;
+  permanent: boolean;
+};
+
+const logger = new Logger("Redirects");
+const BASE = "http://n";
+
+/** Next's options for a `redirects()` source (build-custom-route.js). */
+const matcherOf = (source: string) =>
+  getPathMatch(source, { strict: true, removeUnnamedParams: true });
+
+/** Named params a path pattern declares; throws when Next can't parse it. */
+function paramsOf(pattern: string): Set<string | number> {
+  const keys: { name: string | number }[] = [];
+  safePathToRegexp(pattern, keys);
+  return new Set(keys.map((key) => key.name));
+}
+
+/**
+ * Why Next would refuse this redirect at build (it fails the whole build),
+ * or send a visitor off this site; null when it is safe to ship. A
+ * destination must resolve to this origin: `//evil.com`, `/\evil.com` and
+ * absolute URLs do not.
+ */
+function problemWith({ source, destination }: SiteRedirect): string | null {
+  if (!source.startsWith("/")) {
+    return "source does not start with /";
+  }
+  if (
+    !destination.startsWith("/") ||
+    new URL(destination, BASE).origin !== BASE
+  ) {
+    return "destination is not a path on this site";
+  }
+  try {
+    const sourceParams = paramsOf(source);
+    const missing = [...paramsOf(new URL(destination, BASE).pathname)].filter(
+      (name) => typeof name === "number" || !sourceParams.has(name)
+    );
+    return missing.length > 0
+      ? `destination uses params the source lacks (${missing.join(", ")})`
+      : null;
+  } catch {
+    return "source or destination is not a valid route pattern";
+  }
+}
+
+/** The redirects that are safe to hand to Next; logs each one it drops. */
+export function safeRedirects(redirects: SiteRedirect[]): SiteRedirect[] {
+  return redirects.filter((redirect) => {
+    const problem = problemWith(redirect);
+    if (problem) {
+      logger.warn(
+        `Skipped redirect ${redirect.source} -> ${redirect.destination}: ${problem}`
+      );
+    }
+    return problem === null;
+  });
+}
+
+/**
+ * The first redirect whose source matches `path` (no trailing slash), with
+ * the destination's params filled in as Next fills them.
+ */
+export function matchRedirect(
+  redirects: SiteRedirect[],
+  path: string
+): { destination: string; permanent: boolean } | null {
+  for (const redirect of redirects) {
+    if (problemWith(redirect)) {
+      continue;
+    }
+    const params = matcherOf(redirect.source)(path);
+    if (params) {
+      const { newUrl } = prepareDestination({
+        appendParamsToQuery: false,
+        destination: redirect.destination,
+        params,
+        query: {},
+      });
+      return { destination: newUrl, permanent: redirect.permanent };
+    }
+  }
+  return null;
+}
