@@ -7,7 +7,9 @@ const ROUTES = [
   { path: "/", status: 200 },
   { path: "/index.md", status: 200 },
   { path: "/api/revalidate-sync-tags", status: 405 },
-  { path: `/no-such-page-${crypto.randomUUID()}`, status: 404 },
+  // Fixed, not random: Playwright matches a test by its title, which holds
+  // the path.
+  { path: "/no-such-page-security-headers", status: 404 },
 ];
 
 test.describe("Security headers", { tag: "@smoke" }, () => {
