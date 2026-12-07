@@ -648,3 +648,21 @@ test.each([
 
   expect(md).toBe(out);
 });
+
+// Markdown links can't nest: in `[[x](/a)](<b>)` only the inner one forms, and
+// the outer target's own text parses as Markdown. A span keeps one link.
+test("a span with two link marks renders one link", () => {
+  const md = portableTextToMarkdown([
+    {
+      _type: "block",
+      style: "normal",
+      markDefs: [
+        { _key: "l", _type: "customLink", href: BREAKOUT_HREF },
+        { _key: "l2", _type: "customLink", href: "/other" },
+      ],
+      children: [{ _type: "span", text: "click", marks: ["l", "l2"] }],
+    },
+  ]);
+
+  expect(md).toBe(`[click](<${BREAKOUT_HREF}>)`);
+});

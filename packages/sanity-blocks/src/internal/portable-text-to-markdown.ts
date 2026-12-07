@@ -199,13 +199,14 @@ export function imageToMarkdown(
 }
 
 /**
- * Three fixes to the input the library can't make itself:
+ * Four fixes to the input the library can't make itself:
  * - `customLink` (this schema's link) becomes the standard `link` mark, the
  *   only one whose label the library escapes (`[`, `]`, `\`), so a label can't
  *   end early and let the target's text parse as a link of its own.
  * - `\r\n` and a bare `\r` become `\n`: CommonMark ends a line at `\r` too,
  *   but the library only escapes line starts after `\n`, so text after a bare
  *   `\r` could open a heading or a reference definition.
+ * - A span with two link marks keeps the first: nested Markdown links break.
  * - A `\` at the end of span text gets an invisible U+200C after it, so it
  *   can't escape markup a renderer writes next, such as a link's `[`.
  */
@@ -242,7 +243,12 @@ function prepareBlocks(blocks: unknown[]): AnyBlock[] {
         ) {
           text = `${text}\u200C`;
         }
-        return { ...child, text };
+        // Markdown links can't nest, so a span keeps only its first link.
+        const firstLink = child.marks?.find((mark) => linkKeys.has(mark));
+        const marks = child.marks?.filter(
+          (mark) => mark === firstLink || !linkKeys.has(mark)
+        );
+        return { ...child, text, marks };
       }),
       markDefs: markDefs?.map((def) =>
         def._type === "customLink" ? { ...def, _type: "link" } : def
