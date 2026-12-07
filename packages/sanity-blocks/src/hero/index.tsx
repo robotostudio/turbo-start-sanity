@@ -147,6 +147,20 @@ function HeroPosters({
   );
 }
 
+/**
+ * Client props are serialized into the page, so a variant keeps its Mux data
+ * only when `muxPlaybackId` would play it: a signed or DRM ID stays out of
+ * the page. It is not secret: the dataset is public, so anyone can still read
+ * it from Sanity. This keeps the page from shipping an ID it never plays.
+ */
+function withPlayableMux(
+  variant?: HeroVideoVariant | null
+): HeroVideoVariant | null | undefined {
+  return variant?.mux && !muxPlaybackId(variant.mux)
+    ? { ...variant, mux: null }
+    : variant;
+}
+
 export function HeroBlock({
   title,
   buttons,
@@ -163,11 +177,17 @@ export function HeroBlock({
       ? "min-h-36 [--hero-banner-floor:9rem]"
       : "min-h-0";
 
+  const clientVideo = video && {
+    ...video,
+    light: withPlayableMux(video.light),
+    dark: withPlayableMux(video.dark),
+  };
+
   const banner = (
     <>
       <HeroPosters eager={isFirst} video={video} />
       <Suspense fallback={null}>
-        <HeroVideo className={bannerFill} video={video} />
+        <HeroVideo className={bannerFill} video={clientVideo} />
       </Suspense>
     </>
   );
@@ -208,7 +228,7 @@ export function HeroBlock({
         </div>
         <div className="relative z-10 bg-background pt-6 pb-8 md:pt-8 md:pb-12">
           <Suspense fallback={null}>
-            <HeroVideoToggle video={video} />
+            <HeroVideoToggle video={clientVideo} />
           </Suspense>
           {copy}
         </div>
@@ -234,7 +254,7 @@ export function HeroBlock({
         {/* On the copy's top edge, outside the banner's blur and clip: it
             rides up with the copy, so the copy never covers it. */}
         <Suspense fallback={null}>
-          <HeroVideoToggle video={video} />
+          <HeroVideoToggle video={clientVideo} />
         </Suspense>
         {copy}
       </div>
