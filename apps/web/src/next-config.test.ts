@@ -16,9 +16,10 @@ vi.mock("@workspace/sanity/client", () => ({
   client: { fetch: fetchRedirects },
 }));
 
-const { default: nextConfig } = await import("../next.config");
-
-function redirects() {
+// next.config.ts reads redirects once per process: load a fresh copy per test.
+async function redirects() {
+  vi.resetModules();
+  const { default: nextConfig } = await import("../next.config");
   return (nextConfig.redirects as () => Promise<unknown[]>)();
 }
 
@@ -73,11 +74,16 @@ describe("next.config redirects()", () => {
   );
 
   it("returns [] and logs one error naming project, dataset and status when Sanity fails", async () => {
+    vi.resetModules();
     const error = vi.spyOn(console, "error").mockImplementation(() => {});
     fetchRedirects.mockRejectedValue(
       Object.assign(new Error("Dataset not found"), { statusCode: 404 })
     );
-    expect(await redirects()).toEqual([]);
+    const { default: nextConfig } = await import("../next.config");
+    const load = nextConfig.redirects as () => Promise<unknown[]>;
+    expect(await load()).toEqual([]);
+    expect(await load()).toEqual([]);
+    expect(fetchRedirects).toHaveBeenCalledTimes(1);
     expect(error).toHaveBeenCalledTimes(1);
     const line = String(error.mock.calls[0]?.[0]);
     expect(line).toContain("proj123");

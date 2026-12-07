@@ -13,6 +13,26 @@ import { safeRedirects } from "./src/lib/redirects";
 
 const logger = new Logger("NextConfig");
 
+// Read once per build (Next asks more than once). A Sanity outage ships the
+// build with no Sanity redirects rather than failing it, so the error line is
+// the only sign.
+let redirectsOnce: Promise<QueryRedirectsResult> | undefined;
+
+async function loadRedirects(): Promise<QueryRedirectsResult> {
+  let redirects: QueryRedirectsResult;
+  try {
+    redirects = await client.fetch(queryRedirects);
+  } catch (error) {
+    const status =
+      (error as { statusCode?: number }).statusCode ?? "no response";
+    logger.error(
+      `Sanity redirects fetch failed (project ${env.NEXT_PUBLIC_SANITY_PROJECT_ID}, dataset ${env.NEXT_PUBLIC_SANITY_DATASET}, status ${status}): building with no Sanity redirects`
+    );
+    return [];
+  }
+  return safeRedirects(redirects);
+}
+
 const nextConfig: NextConfig = {
   transpilePackages: ["@workspace/ui", "@workspace/sanity-blocks"],
   reactCompiler: true,
@@ -36,21 +56,9 @@ const nextConfig: NextConfig = {
       },
     ],
   },
-  // Read once per build. A Sanity outage ships the build with no Sanity
-  // redirects rather than failing it, so the error line is the only sign.
-  async redirects() {
-    let redirects: QueryRedirectsResult;
-    try {
-      redirects = await client.fetch(queryRedirects);
-    } catch (error) {
-      const status =
-        (error as { statusCode?: number }).statusCode ?? "no response";
-      logger.error(
-        `Sanity redirects fetch failed (project ${env.NEXT_PUBLIC_SANITY_PROJECT_ID}, dataset ${env.NEXT_PUBLIC_SANITY_DATASET}, status ${status}): building with no Sanity redirects`
-      );
-      return [];
-    }
-    return safeRedirects(redirects);
+  redirects: () => {
+    redirectsOnce ??= loadRedirects();
+    return redirectsOnce;
   },
 };
 
