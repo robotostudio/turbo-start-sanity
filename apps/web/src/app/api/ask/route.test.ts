@@ -156,18 +156,48 @@ describe("POST /api/ask", () => {
     expect(createMCPClient).toHaveBeenCalledTimes(2);
   });
 
-  it("drops the client when its session expires", async () => {
+  interface ClientConfig {
+    transport: { onSessionExpired: (id: string) => void };
+    onUncaughtError: (error: unknown) => void;
+  }
+  const clientConfig = (call: number) =>
+    createMCPClient.mock.calls[call]?.[0] as ClientConfig;
+
+  it("drops the client when its session expires, and closes it later", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout"] });
     POST = await freshRoute();
     answerWith("first");
     await (await ask({ question: "One?" }, freshIp())).text();
-    const config = createMCPClient.mock.calls[0]?.[0] as {
-      transport: { onSessionExpired: (id: string) => void };
-    };
-    config.transport.onSessionExpired("session");
-    await vi.waitFor(() => expect(closeClient).toHaveBeenCalledTimes(1));
+    clientConfig(0).transport.onSessionExpired("session");
 
     answerWith("second");
     await (await ask({ question: "Two?" }, freshIp())).text();
     expect(createMCPClient).toHaveBeenCalledTimes(2);
+
+    // Questions still answering and the library's tool-call retry hold it.
+    expect(closeClient).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(300_000);
+    await vi.waitFor(() => expect(closeClient).toHaveBeenCalledTimes(1));
+  });
+
+  it("drops the client on a transport error, but a late error from an old client keeps the new one", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout"] });
+    POST = await freshRoute();
+    answerWith("first");
+    await (await ask({ question: "One?" }, freshIp())).text();
+    clientConfig(0).onUncaughtError(new Error("HTTP 503"));
+
+    answerWith("second");
+    await (await ask({ question: "Two?" }, freshIp())).text();
+    expect(createMCPClient).toHaveBeenCalledTimes(2);
+
+    // The first client fails again after the second one opened.
+    clientConfig(0).onUncaughtError(new Error("HTTP 503"));
+    answerWith("third");
+    await (await ask({ question: "Three?" }, freshIp())).text();
+    expect(createMCPClient).toHaveBeenCalledTimes(2);
+
+    vi.advanceTimersByTime(300_000);
+    await vi.waitFor(() => expect(closeClient).toHaveBeenCalledTimes(1));
   });
 });

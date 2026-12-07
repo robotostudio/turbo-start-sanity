@@ -58,12 +58,20 @@ interface KnowledgeBase {
 // error), and the next question opens a fresh one. Model errors leave it be.
 let knowledgeBase: Promise<KnowledgeBase> | undefined;
 
+// A dropped client stays open this long: questions still answering hold it,
+// and so does the library's own retry of a 408, 409, 429 or 5xx tool call,
+// which a close would turn into a "closed client" failure. Matches Vercel's
+// default function duration, so no answer outlives it.
+const DROPPED_CLIENT_CLOSE_DELAY_MS = 300_000;
+
 function dropKnowledgeBase(stale: Promise<KnowledgeBase>) {
   if (knowledgeBase !== stale) {
     return;
   }
   knowledgeBase = undefined;
-  stale.then(({ client }) => client.close()).catch(() => undefined);
+  setTimeout(() => {
+    stale.then(({ client }) => client.close()).catch(() => undefined);
+  }, DROPPED_CLIENT_CLOSE_DELAY_MS).unref?.();
 }
 
 async function openKnowledgeBase(

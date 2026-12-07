@@ -21,3 +21,12 @@ test("a logo loads lazily unless it asks for priority", () => {
   expect(lazy).not.toContain('loading="eager"');
   expect(eager).toContain('loading="eager"');
 });
+
+test("a lazy logo renders no blurred placeholder", () => {
+  const html = renderToStaticMarkup(
+    <Logo image={{ ...image, preview: "data:image/png;base64,AAAA" }} />
+  );
+
+  expect(html).toContain('loading="lazy"');
+  expect(html).not.toContain("data-lqip");
+});
