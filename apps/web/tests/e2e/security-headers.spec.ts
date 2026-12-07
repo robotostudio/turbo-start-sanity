@@ -19,9 +19,11 @@ test.describe("Security headers", { tag: "@smoke" }, () => {
       // Framing only: a full CSP would have to list every script source.
       const csp = headers["content-security-policy"] ?? "";
       expect(csp).toMatch(/^frame-ancestors 'self' [^;]+$/);
-      // The Sanity Dashboard frames the Studio, which frames the site.
-      expect(csp.split(" ")).toContain("https://*.sanity.io");
-      expect(csp.split(" ")).not.toContain("*");
+      const sources = csp.split(" ").slice(1);
+      // 'self', the Studio, and the Sanity Dashboard, which frames the Studio.
+      expect(sources.length).toBeGreaterThanOrEqual(3);
+      expect(sources).toContain("https://www.sanity.io");
+      expect(sources).not.toContain("*");
       expect(headers["x-content-type-options"]).toBe("nosniff");
       expect(headers["referrer-policy"]).toBe(
         "strict-origin-when-cross-origin"

@@ -11,13 +11,15 @@ import { sanity } from "next-sanity/live/cache-life";
  * Who may frame the site: itself, the Studio (Presentation previews the site
  * in an iframe) and the Sanity Dashboard, which frames the Studio in turn —
  * `frame-ancestors` checks every page above the site, not only its parent.
+ * The Dashboard is pinned to its own host: `*.sanity.io` would also match
+ * `cdn.sanity.io`, which serves files any Sanity account can upload.
  * `next dev` also allows a local Studio, because a local `.env` often names
  * the deployed one. Framing only: a full CSP would have to list every script.
  */
 const frameAncestors = [
   "'self'",
   new URL(env.NEXT_PUBLIC_SANITY_STUDIO_URL).origin,
-  "https://*.sanity.io",
+  "https://www.sanity.io",
   ...(process.env.NODE_ENV === "development" ? ["http://localhost:3333"] : []),
 ].join(" ");
 
@@ -33,7 +35,8 @@ const securityHeaders = [
     value: "camera=(), microphone=(), geolocation=()",
   },
   // Vercel sends this on its own domains; this covers every other host.
-  // Browsers ignore it over plain HTTP, so local dev is unaffected.
+  // Browsers ignore it over plain HTTP, so local dev is unaffected. Off
+  // Vercel, `next start` drops these headers on `redirects()` responses.
   { key: "Strict-Transport-Security", value: "max-age=63072000" },
 ];
 
