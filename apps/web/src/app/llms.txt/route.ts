@@ -4,7 +4,11 @@ import {
   queryGlobalSeoSettings,
   querySitemapData,
 } from "@workspace/sanity/query";
-import { absolutizeUrl } from "@workspace/sanity-blocks/internal/portable-text-to-markdown";
+import {
+  absolutizeUrl,
+  escapeMarkdown,
+  formatUrl,
+} from "@workspace/sanity-blocks/internal/portable-text-to-markdown";
 
 import { getBaseUrl } from "@/utils";
 
@@ -12,9 +16,12 @@ const logger = new Logger("LlmsTxt");
 
 const BASE_URL = getBaseUrl();
 
-function mdHref(slug: string): string {
+/** A Markdown list link to a page's `.md` version. Titles and slugs are editor
+ * content, so both go through the same escaping as every other `.md` link. */
+function mdLinkLine(title: string, slug: string): string {
   const path = slug.startsWith("/") ? slug : `/${slug}`;
-  return absolutizeUrl(`${path}.md`, BASE_URL);
+  const href = formatUrl(absolutizeUrl(`${path}.md`, BASE_URL));
+  return `- [${escapeMarkdown(title)}](${href})`;
 }
 
 const PUBLISHED = { perspective: "published", stega: false } as const;
@@ -95,21 +102,20 @@ export async function GET(): Promise<Response> {
   const siteDescription = settings?.siteDescription ?? "";
 
   const pageLines = [
-    `- [Home](${mdHref("/index")})`,
+    mdLinkLine("Home", "/index"),
     // A singleton, not a `page`, so it is absent from the slug list above.
-    `- [Blog](${mdHref("/blog")})`,
+    mdLinkLine("Blog", "/blog"),
     ...slugs.flatMap(({ slug }) => {
       if (!slug) {
         return [];
       }
-      const path = slug.startsWith("/") ? slug : `/${slug}`;
-      return [`- [${slugToTitle(path)}](${mdHref(path)})`];
+      return [mdLinkLine(slugToTitle(slug), slug)];
     }),
   ];
 
   const blogLines = posts.flatMap((post) =>
     post.slug
-      ? [`- [${post.title ?? slugToTitle(post.slug)}](${mdHref(post.slug)})`]
+      ? [mdLinkLine(post.title ?? slugToTitle(post.slug), post.slug)]
       : []
   );
 
