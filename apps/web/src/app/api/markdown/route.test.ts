@@ -22,9 +22,13 @@ vi.mock("@workspace/sanity/live", () => ({
 const { GET } = await import("./route");
 
 const REDIRECTS = [
+  // Unbuildable: skipped, never a 503 for every other lookup.
+  { source: "/broken", destination: "//", permanent: true },
+  { source: "/broken(", destination: "/new", permanent: true },
   { source: "/old", destination: "/new", permanent: true },
   { source: "/docs/:slug", destination: "/guides/:slug", permanent: false },
   { source: "/away", destination: "//evil.com", permanent: true },
+  { source: "/promo/:id", destination: "/new?ref=:id#top", permanent: true },
 ];
 
 function get(path: string) {
@@ -49,6 +53,7 @@ describe("GET /api/markdown redirects", () => {
     ["/old", 308, "http://localhost:3000/new.md"],
     ["/OLD/", 308, "http://localhost:3000/new.md"],
     ["/docs/setup", 307, "http://localhost:3000/guides/setup.md"],
+    ["/promo/x1", 308, "http://localhost:3000/new.md?ref=x1#top"],
   ])("redirects %s", async (path, status, location) => {
     const res = await get(path);
     expect(res.status).toBe(status);

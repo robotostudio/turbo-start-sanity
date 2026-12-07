@@ -39,15 +39,22 @@ function problemWith({ source, destination }: SiteRedirect): string | null {
   if (!source.startsWith("/")) {
     return "source does not start with /";
   }
-  if (
-    !destination.startsWith("/") ||
-    new URL(destination, BASE).origin !== BASE
-  ) {
+  let target: URL;
+  try {
+    target = new URL(destination, BASE);
+  } catch {
+    return "destination is not a path on this site";
+  }
+  if (!destination.startsWith("/") || target.origin !== BASE) {
     return "destination is not a path on this site";
   }
   try {
+    // Next builds the source with plain path-to-regexp; this throws where it
+    // would fail the build.
+    matcherOf(source);
     const sourceParams = paramsOf(source);
-    const missing = [...paramsOf(new URL(destination, BASE).pathname)].filter(
+    // Next reads params from the destination's path and hash, not its query.
+    const missing = [...paramsOf(`${target.pathname}${target.hash}`)].filter(
       (name) => typeof name === "number" || !sourceParams.has(name)
     );
     return missing.length > 0
@@ -85,13 +92,16 @@ export function matchRedirect(
     }
     const params = matcherOf(redirect.source)(path);
     if (params) {
-      const { newUrl } = prepareDestination({
+      const { parsedDestination: to } = prepareDestination({
         appendParamsToQuery: false,
         destination: redirect.destination,
         params,
         query: {},
       });
-      return { destination: newUrl, permanent: redirect.permanent };
+      return {
+        destination: `${to.pathname}${to.search}${to.hash}`,
+        permanent: redirect.permanent,
+      };
     }
   }
   return null;

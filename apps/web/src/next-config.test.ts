@@ -37,10 +37,14 @@ describe("next.config redirects()", () => {
     fetchRedirects.mockResolvedValue([
       { source: "/old", destination: "/new", permanent: true },
       { source: "/docs/:slug", destination: "/guides/:slug", permanent: false },
+      { source: "/Home_Page.html", destination: "/", permanent: true },
+      { source: "/promo", destination: "/new?ref=promo#top", permanent: true },
     ]);
     expect(await redirects()).toEqual([
       { source: "/old", destination: "/new", permanent: true },
       { source: "/docs/:slug", destination: "/guides/:slug", permanent: false },
+      { source: "/Home_Page.html", destination: "/", permanent: true },
+      { source: "/promo", destination: "/new?ref=promo#top", permanent: true },
     ]);
   });
 
@@ -49,6 +53,8 @@ describe("next.config redirects()", () => {
     "/\\evil.com",
     "https://evil.com",
     "javascript:alert(1)",
+    "//",
+    "///",
   ])("drops the off-site destination %s", async (destination) => {
     fetchRedirects.mockResolvedValue([
       { source: "/login", destination, permanent: true },
@@ -60,6 +66,7 @@ describe("next.config redirects()", () => {
     ["/old(", "/new"],
     ["old", "/new"],
     ["/old", "/new/:missing"],
+    ["/old", "/new#:missing"],
   ])(
     "drops %s -> %s, which would fail the build",
     async (source, destination) => {
