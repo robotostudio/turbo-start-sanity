@@ -46,7 +46,7 @@ test.beforeAll(async () => {
   assets = await client.fetch<BlockAssets>(
     `{
     "imageId": *[_type == "sanity.imageAsset"] | order(_id asc) [0]._id,
-    "muxAssetId": *[_type == "mux.videoAsset" && status != "errored" && defined(playbackId) && data.playback_ids[0].policy == "public"] | order(_id asc) [0]._id
+    "muxAssetId": *[_type == "mux.videoAsset" && status != "errored" && defined(playbackId) && data.playback_ids[id == ^.playbackId][0].policy == "public"] | order(_id asc) [0]._id
   }`,
     {},
     PUBLISHED
