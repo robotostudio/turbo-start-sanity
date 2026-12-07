@@ -116,9 +116,10 @@ export const urlFragment = /* groq */ `
  * `mux.video` holds only a reference; everything playable is on the asset.
  *
  * `policy` is the stored `playbackId`'s own, not `playback_ids[0]`'s: an asset
- * can list several. The subquery puts the asset in scope so `^` reaches its
- * `playbackId`; `asset->data.playback_ids[id == ^.playbackId]` would point `^`
- * at the `mux.video` object instead and return null for every video.
+ * can list several. The projection on the asset puts it in scope so `^`
+ * reaches its `playbackId`; `asset->data.playback_ids[id == ^.playbackId]`
+ * would point `^` at the `mux.video` object instead and return null for every
+ * video.
  */
 export const muxVideoFields = /* groq */ `
   "playbackId": asset->playbackId,
