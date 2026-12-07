@@ -103,7 +103,7 @@ function SocialCard({ social }: Readonly<{ social: SocialGridItem }>) {
         {href ? (
           <ArrowRight
             aria-hidden="true"
-            className="h-4 w-0 shrink-0 overflow-hidden opacity-0 transition-all duration-200 group-hover:ml-1 group-hover:w-4 group-hover:opacity-100"
+            className="h-4 w-0 shrink-0 overflow-hidden opacity-0 transition-[margin,width,opacity] duration-200 group-hover:ml-1 group-hover:w-4 group-hover:opacity-100"
           />
         ) : null}
       </span>

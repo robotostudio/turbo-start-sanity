@@ -90,9 +90,11 @@ export function SubscribeNewsletterForm({
           // it was not accepted, so a typo can be fixed in place.
           defaultValue={state.status === "error" ? state.email : ""}
           id={inputId}
+          inputMode="email"
           name="email"
           placeholder="Enter your email address"
           required
+          spellCheck={false}
           type="email"
         />
         <div aria-hidden="true" className="absolute -left-[9999px] size-px">

@@ -15,7 +15,7 @@ export function SubscribeNewsletterButton({
   return (
     <Button
       aria-disabled={pending || undefined}
-      aria-label={pending ? "Subscribing..." : "Subscribe to newsletter"}
+      aria-label={pending ? "Subscribing…" : "Subscribe to newsletter"}
       // Matches the old disabled look: no hover swap or press scale.
       className="shrink-0 rounded-none px-5 py-2.5 aria-disabled:cursor-not-allowed aria-disabled:opacity-50 aria-disabled:active:scale-100 aria-disabled:hover:bg-accent-green aria-disabled:hover:text-accent-green-foreground"
       onClick={(event: MouseEvent<HTMLButtonElement>) => {
