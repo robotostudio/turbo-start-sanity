@@ -1,14 +1,16 @@
+import { sanitizeHref } from "@workspace/sanity-blocks/internal/safe-href";
 import Link from "next/link";
 
 import type { MenuLinkProps } from "@/types";
 
 export function MenuLink({
   name,
-  href,
+  href: rawHref,
   description,
   icon,
   onClick,
 }: Readonly<MenuLinkProps>) {
+  const href = sanitizeHref(rawHref);
   if (!href) return null;
 
   return (

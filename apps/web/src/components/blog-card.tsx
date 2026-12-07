@@ -1,7 +1,9 @@
 import { BlockEyebrow } from "@workspace/sanity-blocks/internal/block-eyebrow";
+import { sanitizeHref } from "@workspace/sanity-blocks/internal/safe-href";
 import { SanityImage } from "@workspace/sanity-blocks/internal/sanity-image";
 import { cn } from "@workspace/tailwind-config/utils";
 import Link from "next/link";
+import type { ReactNode } from "react";
 
 import { getBlogCategoryLabel } from "@/lib/blog-categories";
 import { hasHeadingText } from "@/lib/heading-text";
@@ -127,6 +129,24 @@ function BlogMeta({
   );
 }
 
+/** The title, stretched to cover the card as its link; just the title when the
+ * slug is no safe href. */
+function CardLink({
+  href,
+  children,
+}: Readonly<{ href?: string | null; children: ReactNode }>) {
+  const safeHref = sanitizeHref(href);
+  if (!safeHref) {
+    return children;
+  }
+  return (
+    <Link className="outline-none" href={safeHref}>
+      <span className="absolute inset-0 z-10" />
+      {children}
+    </Link>
+  );
+}
+
 export function FeaturedBlogCard({
   blog,
   priority = false,
@@ -141,10 +161,7 @@ export function FeaturedBlogCard({
         <div className="grid gap-4">
           <BlogMeta category={category} publishedAt={publishedAt} />
           <h2 className="text-balance font-normal text-3xl leading-tight tracking-tight sm:text-4xl">
-            <Link className="outline-none" href={slug ?? "#"}>
-              <span className="absolute inset-0 z-10" />
-              {title}
-            </Link>
+            <CardLink href={slug}>{title}</CardLink>
           </h2>
           {description ? (
             <p className="body-text text-muted-foreground">{description}</p>
@@ -171,10 +188,7 @@ export function BlogCard({ blog }: BlogCardProps) {
       <BlogMeta category={category} publishedAt={publishedAt} />
       <div className="flex flex-col gap-3">
         <h3 className="font-normal text-2xl text-zinc-900 leading-8.5 dark:text-zinc-50">
-          <Link className="outline-none" href={slug ?? "#"}>
-            <span className="absolute inset-0 z-10" />
-            {title}
-          </Link>
+          <CardLink href={slug}>{title}</CardLink>
         </h3>
         {description ? (
           <p className="body-text line-clamp-3 text-muted-foreground">

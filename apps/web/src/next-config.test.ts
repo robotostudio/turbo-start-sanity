@@ -9,6 +9,7 @@ vi.mock("@workspace/env/client", () => ({
   env: {
     NEXT_PUBLIC_SANITY_PROJECT_ID: "proj123",
     NEXT_PUBLIC_SANITY_DATASET: "production",
+    NEXT_PUBLIC_SANITY_STUDIO_URL: "https://studio.example.com",
   },
 }));
 vi.mock("@workspace/env/server", () => ({ env: {} }));
@@ -122,6 +123,17 @@ describe("next.config redirects()", () => {
       { source: "/kept.md", destination: "/new.md", permanent: true },
       { source: "/kept", destination: "/new", permanent: true },
     ]);
+  });
+
+  it("still sends the security headers alongside the redirects", async () => {
+    vi.resetModules();
+    const { default: nextConfig } = await import("../next.config");
+    const headers = await (
+      nextConfig.headers as () => Promise<{ headers: { key: string }[] }[]>
+    )();
+    expect(headers[0]?.headers.map((h) => h.key)).toContain(
+      "Content-Security-Policy"
+    );
   });
 
   it("returns [] and logs one error naming project, dataset and status when Sanity fails", async () => {

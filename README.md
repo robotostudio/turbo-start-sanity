@@ -104,7 +104,7 @@ a required value is missing:
 | `NEXT_PUBLIC_SANITY_PROJECT_ID` | yes | From sanity.io/manage |
 | `NEXT_PUBLIC_SANITY_DATASET` | yes | Usually `production` |
 | `NEXT_PUBLIC_SANITY_API_VERSION` | no | Defaults to today's UTC date if unset |
-| `NEXT_PUBLIC_SANITY_STUDIO_URL` | yes | `http://localhost:3333` locally |
+| `NEXT_PUBLIC_SANITY_STUDIO_URL` | yes | `http://localhost:3333` locally. In production, the deployed Studio's URL: only that Studio (and the Sanity Dashboard) may frame the site, so a wrong value leaves Presentation blank |
 | `NEXT_PUBLIC_SITE_URL` | off Vercel | Public origin for canonicals, OG urls, sitemap and JSON-LD, e.g. `https://example.com`. Unset off Vercel, they all point at localhost |
 | `SANITY_API_READ_TOKEN` | yes | Viewer token — drafts, live preview, Visual Editing |
 | `SANITY_API_WRITE_TOKEN` | no | Editor token. Read only by the Presentation e2e suite and the `generate-thumbnails-agentic` skill's placeholder upload, never by the site |
@@ -410,7 +410,7 @@ For Vercel:
 
 1. Create a new project from this repository.
 2. Set the Root Directory to `apps/web`.
-3. Add the web environment variables from `apps/web/.env.example`.
+3. Add the web environment variables from `apps/web/.env.example`. Set `NEXT_PUBLIC_SANITY_STUDIO_URL` to the deployed Studio's URL, not `http://localhost:3333`, or Presentation shows a blank frame.
 4. Add your production domain to Sanity CORS origins.
 
 ### Sanity Studio

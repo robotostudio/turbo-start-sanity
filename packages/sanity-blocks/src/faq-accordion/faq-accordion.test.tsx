@@ -173,3 +173,31 @@ test("FaqAccordion renders answers on the server, outside the client module", ()
     /["'](\.|\.\/index(\.tsx?)?|\.\.\/faq-accordion\/index|@workspace\/sanity-blocks\/faq-accordion\/index)["']/
   );
 });
+
+test.each([
+  ["a data: url", "data:text/html,<script>alert(1)</script>"],
+  ["the # fallback", "#"],
+])("FaqAccordion drops a contact link with %s", (_, href) => {
+  const html = renderToStaticMarkup(
+    <FaqAccordion
+      title="FAQs"
+      link={{ title: "Contact", description: "Talk to us", href }}
+      categories={[]}
+    />
+  );
+
+  expect(html).not.toContain("Talk to us");
+  expect(html).not.toContain("data:");
+});
+
+test("FaqAccordion keeps a contact link with a relative href", () => {
+  const html = renderToStaticMarkup(
+    <FaqAccordion
+      title="FAQs"
+      link={{ title: "Contact", description: "Talk to us", href: "/contact" }}
+      categories={[]}
+    />
+  );
+
+  expect(html).toMatch(/<a[^>]*href="\/contact"/);
+});

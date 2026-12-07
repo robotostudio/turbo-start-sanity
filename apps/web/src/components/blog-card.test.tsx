@@ -37,3 +37,15 @@ test("only the priority featured card asks for its image eagerly", () => {
   expect(second).toContain('loading="lazy"');
   expect(second).toContain("data-lqip");
 });
+
+test.each([
+  ["an unsafe slug", "data:text/html,x"],
+  ["no slug", null],
+])("a blog card with %s shows its title with no link", (_, slug) => {
+  const html = renderToStaticMarkup(
+    <FeaturedBlogCard blog={{ ...blog, slug } as Blog} />
+  );
+
+  expect(html).toContain("Post");
+  expect(html).not.toMatch(/<a[^>]*href=/);
+});
