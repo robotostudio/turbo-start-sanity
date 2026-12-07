@@ -16,6 +16,10 @@ const isCI = !!process.env.CI;
 process.env.NEXT_PUBLIC_SANITY_DATASET =
   process.env.SANITY_E2E_DATASET || "e2e";
 process.env.SANITY_STUDIO_DATASET = process.env.NEXT_PUBLIC_SANITY_DATASET;
+// The site's `frame-ancestors` allows only this Studio, and `next start` runs
+// in production, so a `.env.local` naming the deployed Studio would leave
+// every Presentation frame blank. Matches `STUDIO_URL` in the fixtures.
+process.env.NEXT_PUBLIC_SANITY_STUDIO_URL = "http://localhost:3333";
 // Without a secret the revalidate route fails closed and 401s everything, so
 // both "rejects a bad secret" tests would pass without exercising the compare.
 process.env.SANITY_REVALIDATE_SECRET ||= `e2e-${Date.now()}`;
