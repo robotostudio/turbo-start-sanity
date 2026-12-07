@@ -22,7 +22,7 @@ export function HeroSplit({
   const Heading = isFirst ? "h1" : "h2";
 
   return (
-    <section className="block-section" id="hero-split">
+    <section className="block-section">
       <div className="container grid items-center gap-10 lg:grid-cols-2 lg:gap-16">
         <div className="grid gap-5">
           {title && (

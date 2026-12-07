@@ -55,31 +55,41 @@ export function SubscribeResult({
 
 // The client part of the newsletter block: `useActionState` needs a client
 // component. Without JavaScript the form still posts to the server action.
+// `helperId` names the block's helper text, rendered outside this form, so a
+// screen reader reads it with the input.
 export function SubscribeNewsletterForm({
   action,
-}: Readonly<{ action: SubscribeAction }>) {
+  helperId,
+}: Readonly<{ action: SubscribeAction; helperId?: string }>) {
   const [state, formAction, pending] = useActionState(
     action,
     INITIAL_SUBSCRIBE_STATE
   );
+  const inputId = useId();
   const resultId = useId();
   const isInvalid = state.status === "error" && state.error === "invalid-email";
 
   return (
     <>
+      <label
+        className="font-medium text-foreground text-sm leading-5"
+        htmlFor={inputId}
+      >
+        Email address
+      </label>
       <form
         action={formAction}
         className="relative flex w-full items-center gap-1.5 bg-muted py-1.5 pr-1.5 pl-4 has-[input:focus-visible]:[outline:2px_dotted_var(--foreground)] has-[input:focus-visible]:outline-offset-2"
       >
         <input
-          aria-describedby={resultId}
+          aria-describedby={helperId ? `${resultId} ${helperId}` : resultId}
           aria-invalid={isInvalid || undefined}
-          aria-label="Email address"
           autoComplete="email"
           className="w-full min-w-0 flex-1 bg-transparent py-1.5 text-base text-foreground outline-none [--autofill-bg:var(--muted)] placeholder:text-muted-foreground focus-visible:ring-0 focus-visible:ring-offset-0"
           // React clears the form after each submit. Keep what was typed when
           // it was not accepted, so a typo can be fixed in place.
           defaultValue={state.status === "error" ? state.email : ""}
+          id={inputId}
           inputMode="email"
           name="email"
           placeholder="Enter your email address"

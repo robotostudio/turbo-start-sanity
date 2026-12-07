@@ -1,6 +1,7 @@
 "use client";
 
 import { BlockEyebrow } from "@workspace/sanity-blocks/internal/block-eyebrow";
+import { NEW_TAB_NOTE } from "@workspace/sanity-blocks/internal/new-tab-note";
 import { cn } from "@workspace/tailwind-config/utils";
 import { ArrowRight, ArrowUpRight, Plus } from "lucide-react";
 import Link from "next/link";
@@ -250,6 +251,7 @@ function focusInputFromPadding(
 
 function AskItem({ animationDelay }: Readonly<{ animationDelay: string }>) {
   const answerId = useId();
+  const inputId = useId();
   const inputRef = useRef<HTMLInputElement>(null);
   const formRef = useRef<HTMLFormElement>(null);
   const abortRef = useRef<AbortController | null>(null);
@@ -338,16 +340,23 @@ function AskItem({ animationDelay }: Readonly<{ animationDelay: string }>) {
       }
       style={{ animationDelay }}
     >
+      {/* Visible, so the prompt stays once the placeholder is typed over. */}
+      <label
+        className="block pt-4 font-light font-mono text-muted-foreground text-sm uppercase leading-5 tracking-[0.28px]"
+        htmlFor={inputId}
+      >
+        Ask your own question
+      </label>
       <form
-        className="flex items-center py-4"
+        className="flex items-center pt-1 pb-4"
         onSubmit={handleSubmit}
         ref={formRef}
       >
         <input
-          aria-label="Ask your own question"
           autoComplete="off"
           className="w-0 min-w-0 flex-1 bg-transparent font-medium text-foreground text-lg leading-6 outline-none placeholder:font-normal placeholder:text-muted-foreground"
           enterKeyHint="send"
+          id={inputId}
           maxLength={ASK_MAX_LENGTH}
           name="question"
           onChange={handleChange}
@@ -524,7 +533,9 @@ function FaqContactLink({ link }: Readonly<{ link: FaqLink }>) {
         </p>
       )}
       <Link
-        aria-label={link.description ?? link.title ?? "Learn more"}
+        aria-label={`${link.description ?? link.title ?? "Learn more"}${
+          link.openInNewTab ? NEW_TAB_NOTE : ""
+        }`}
         className="focus-ring group inline-flex items-center gap-2 rounded-full py-1.5 pr-1.5 pl-1 focus-visible:outline-offset-0!"
         href={link.href}
         rel={link.openInNewTab ? "noopener noreferrer" : undefined}
@@ -595,7 +606,7 @@ export function FaqAccordionClient({
   const accordionKey = `faq-${_key}-${activeCategory?._key ?? boundedIndex}`;
 
   return (
-    <section className="block-section" id="faq">
+    <section className="block-section">
       <div className="container">
         <FaqHeader eyebrow={eyebrow} subtitle={subtitle} title={title} />
 

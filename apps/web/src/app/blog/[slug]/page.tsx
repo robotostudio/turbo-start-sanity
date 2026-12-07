@@ -24,10 +24,13 @@ import {
   TableOfContent,
 } from "@/components/elements/table-of-content";
 import { ArticleJsonLd } from "@/components/json-ld";
+import { MAIN_CONTENT_ID } from "@/components/skip-link";
 import { seoFromDocument } from "@/lib/seo";
 import { formatDate, getBaseUrl, PLACEHOLDER_SLUG } from "@/utils";
 
 export const ensureStatic = "navigation";
+// next dev logs an "instant" insight on draft navigations: expected, as the
+// draft path blocks on purpose. No instant = false here (see 71e18fa5).
 
 const logger = new Logger("BlogSlug");
 
@@ -159,7 +162,7 @@ function BlogPageContent({ data }: Readonly<{ data: BlogPageData }>) {
   const tocHeadings = getTableOfContents(richText);
 
   return (
-    <main className="bg-background">
+    <main className="scroll-mt-16 bg-background" id={MAIN_CONTENT_ID}>
       <ArticleJsonLd article={data} />
       <Breadcrumbs
         crumbs={[

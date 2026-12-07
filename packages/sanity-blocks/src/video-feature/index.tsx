@@ -32,7 +32,7 @@ export function VideoFeature({
   const hasVideo = Boolean(muxPlaybackId(video?.asset));
 
   return (
-    <section className="block-section" id="video-feature">
+    <section className="block-section">
       <div className="container grid gap-10">
         <BlockHeader eyebrow={eyebrow} title={title}>
           <RichText

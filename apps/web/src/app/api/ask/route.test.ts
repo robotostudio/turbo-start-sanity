@@ -4,18 +4,29 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 const env: { SANITY_CONTEXT_ENDPOINT?: string; SANITY_CONTEXT_TOKEN?: string } =
   {};
 const streamText = vi.fn();
+const listTools = vi.fn(async () => ({}));
+const closeClient = vi.fn(async () => {});
+const createMCPClient = vi.fn(async (_config: unknown) => ({
+  tools: listTools,
+  close: closeClient,
+}));
 
 vi.mock("@workspace/env/server", () => ({ env }));
 // The model and the knowledge base are network boundaries.
-vi.mock("@ai-sdk/mcp", () => ({
-  createMCPClient: async () => ({
-    tools: async () => ({}),
-    close: async () => {},
-  }),
-}));
+vi.mock("@ai-sdk/mcp", () => ({ createMCPClient }));
 vi.mock("ai", () => ({ isStepCount: () => () => false, streamText }));
 
-const { POST } = await import("./route");
+// The knowledge base client lives for the module, so a test that counts
+// connects gets a fresh copy of the route.
+async function freshRoute() {
+  vi.resetModules();
+  createMCPClient.mockClear();
+  listTools.mockClear();
+  closeClient.mockClear();
+  return (await import("./route")).POST;
+}
+
+let POST = await freshRoute();
 
 // The rate limiter is per IP and lives for the module, so each test asks
 // from its own address.
@@ -116,5 +127,77 @@ describe("POST /api/ask", () => {
     expect((await ask({}, ip)).status).toBe(429);
     vi.advanceTimersByTime(1);
     expect((await ask({}, ip)).status).toBe(400);
+  });
+
+  it("opens the knowledge base once and reuses it for the next question", async () => {
+    POST = await freshRoute();
+    answerWith("first");
+    await (await ask({ question: "One?" }, freshIp())).text();
+    answerWith("second");
+    await (await ask({ question: "Two?" }, freshIp())).text();
+
+    expect(createMCPClient).toHaveBeenCalledTimes(1);
+    expect(listTools).toHaveBeenCalledTimes(1);
+    expect(closeClient).not.toHaveBeenCalled();
+  });
+
+  it("opens a fresh client after the knowledge base fails to open", async () => {
+    POST = await freshRoute();
+    listTools.mockRejectedValueOnce(new Error("unreachable"));
+    const failed = await ask({ question: "One?" }, freshIp());
+    expect(await failed.text()).toBe(
+      "Sorry, something went wrong. Please try again."
+    );
+    expect(closeClient).toHaveBeenCalledTimes(1);
+
+    answerWith("Back up.");
+    const res = await ask({ question: "Two?" }, freshIp());
+    expect(await res.text()).toBe("Back up.");
+    expect(createMCPClient).toHaveBeenCalledTimes(2);
+  });
+
+  interface ClientConfig {
+    transport: { onSessionExpired: (id: string) => void };
+    onUncaughtError: (error: unknown) => void;
+  }
+  const clientConfig = (call: number) =>
+    createMCPClient.mock.calls[call]?.[0] as ClientConfig;
+
+  it("drops the client when its session expires, and closes it later", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout"] });
+    POST = await freshRoute();
+    answerWith("first");
+    await (await ask({ question: "One?" }, freshIp())).text();
+    clientConfig(0).transport.onSessionExpired("session");
+
+    answerWith("second");
+    await (await ask({ question: "Two?" }, freshIp())).text();
+    expect(createMCPClient).toHaveBeenCalledTimes(2);
+
+    // Questions still answering and the library's tool-call retry hold it.
+    expect(closeClient).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(300_000);
+    await vi.waitFor(() => expect(closeClient).toHaveBeenCalledTimes(1));
+  });
+
+  it("drops the client on a transport error, but a late error from an old client keeps the new one", async () => {
+    vi.useFakeTimers({ toFake: ["setTimeout"] });
+    POST = await freshRoute();
+    answerWith("first");
+    await (await ask({ question: "One?" }, freshIp())).text();
+    clientConfig(0).onUncaughtError(new Error("HTTP 503"));
+
+    answerWith("second");
+    await (await ask({ question: "Two?" }, freshIp())).text();
+    expect(createMCPClient).toHaveBeenCalledTimes(2);
+
+    // The first client fails again after the second one opened.
+    clientConfig(0).onUncaughtError(new Error("HTTP 503"));
+    answerWith("third");
+    await (await ask({ question: "Three?" }, freshIp())).text();
+    expect(createMCPClient).toHaveBeenCalledTimes(2);
+
+    vi.advanceTimersByTime(300_000);
+    await vi.waitFor(() => expect(closeClient).toHaveBeenCalledTimes(1));
   });
 });

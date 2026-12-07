@@ -202,10 +202,7 @@ export function HeroBlock({
 
   if (!isFirst) {
     return (
-      <section
-        className="relative flex min-h-svh flex-col bg-background"
-        id="hero"
-      >
+      <section className="relative flex min-h-svh flex-col bg-background">
         <div className={cn("relative flex-1 overflow-hidden", bannerFloor)}>
           {banner}
         </div>
@@ -227,7 +224,6 @@ export function HeroBlock({
           bannerFloor
         )}
         data-sanity={dataSanity}
-        id="hero"
       >
         <div className="hero-blur absolute inset-0">{banner}</div>
       </div>

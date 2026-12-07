@@ -60,7 +60,7 @@ export function FeatureCardsWithIcon({
   cards,
 }: Readonly<FeatureCardsIconProps>) {
   return (
-    <section className="block-section" id="features">
+    <section className="block-section">
       <div className="container">
         <BlockHeader eyebrow={eyebrow} title={title}>
           <RichText

@@ -2,6 +2,7 @@ import { cn } from "@workspace/tailwind-config/utils";
 import Link from "next/link";
 import type { CSSProperties } from "react";
 
+import { NewTabNote } from "./new-tab-note";
 import { sanitizeHref } from "./safe-href";
 import type { SanityImageData } from "./sanity-image";
 import { SanityImage } from "./sanity-image";
@@ -67,6 +68,7 @@ export function LogoLinkCell({
         target={openInNewTab ? "_blank" : undefined}
       >
         {media}
+        {openInNewTab ? <NewTabNote /> : null}
       </Link>
     );
   }

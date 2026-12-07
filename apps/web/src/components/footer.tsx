@@ -17,6 +17,11 @@ import {
   YoutubeIcon,
 } from "@workspace/sanity-blocks/internal/icons";
 import { normalizedLogoHeight } from "@workspace/sanity-blocks/internal/logo-height";
+import {
+  NEW_TAB_NOTE,
+  NewTabNote,
+} from "@workspace/sanity-blocks/internal/new-tab-note";
+import { sanitizeHref } from "@workspace/sanity-blocks/internal/safe-href";
 import { SanityImage } from "@workspace/sanity-blocks/internal/sanity-image";
 import Link from "next/link";
 import { type CSSProperties, Fragment } from "react";
@@ -89,14 +94,16 @@ function SocialLinks({ data }: Readonly<SocialLinksProps>) {
       Icon: RedditBrandIcon,
       label: "Join us on Reddit",
     },
-  ].filter((link) => link.url);
+  ]
+    .map((link) => ({ ...link, url: sanitizeHref(link.url) }))
+    .filter((link) => link.url);
 
   return (
     <ul className="-mx-1.5 flex items-center">
       {socialLinks.map(({ url, Icon, label }, index) => (
         <li key={`social-link-${url}-${index.toString()}`}>
           <Link
-            aria-label={label}
+            aria-label={`${label}${NEW_TAB_NOTE}`}
             className="focus-ring-inset group inline-flex cursor-pointer items-center justify-center p-1.5 focus-visible:outline-accent-green-foreground!"
             href={url ?? "#"}
             prefetch={false}
@@ -104,7 +111,6 @@ function SocialLinks({ data }: Readonly<SocialLinksProps>) {
             target="_blank"
           >
             <Icon className="h-[18px] w-auto fill-accent-green-foreground transition-opacity duration-200 group-hover:opacity-75" />
-            <span className="sr-only">{label}</span>
           </Link>
         </li>
       ))}
@@ -253,20 +259,29 @@ function Footer({ data, settingsData }: Readonly<FooterProps>) {
           </div>
           {Array.isArray(columns) && columns?.length > 0 && (
             <div className="grid w-full grid-cols-2 gap-x-8 gap-y-10 sm:grid-cols-4 sm:gap-14 lg:w-auto">
-              {columns.map((column, index) => (
-                <div key={`column-${column?._key}-${index}`}>
-                  <h3 className="mb-2 font-light font-mono text-accent-green-foreground/60 text-sm uppercase tracking-[0.28px]">
-                    {column?.title}
-                  </h3>
-                  {column?.links && column?.links?.length > 0 && (
+              {columns.map((column, index) => {
+                // A link with no safe target is skipped, not shipped as "#",
+                // and a column left with no title or no links is dropped.
+                const links = (column?.links ?? []).flatMap((link) => {
+                  const href = sanitizeHref(link.href);
+                  return href ? [{ ...link, href }] : [];
+                });
+                if (!column?.title || links.length === 0) {
+                  return null;
+                }
+                return (
+                  <div key={`column-${column._key}-${index}`}>
+                    <h3 className="mb-2 font-light font-mono text-accent-green-foreground/70 text-sm uppercase tracking-[0.28px]">
+                      {column.title}
+                    </h3>
                     <ul className="space-y-1 text-accent-green-foreground text-sm leading-6">
-                      {column?.links?.map((link, columnIndex) => (
+                      {links.map((link, columnIndex) => (
                         <li
-                          key={`${link?._key}-${columnIndex}-column-${column?._key}`}
+                          key={`${link._key}-${columnIndex}-column-${column._key}`}
                         >
                           <Link
                             className="link-underline after:-bottom-0.5! rounded-sm focus-ring after:transition-none! outline-accent-green-foreground!"
-                            href={link.href ?? "#"}
+                            href={link.href}
                             rel={
                               link.openInNewTab
                                 ? "noopener noreferrer"
@@ -275,13 +290,14 @@ function Footer({ data, settingsData }: Readonly<FooterProps>) {
                             target={link.openInNewTab ? "_blank" : undefined}
                           >
                             {link.name}
+                            {link.openInNewTab ? <NewTabNote /> : null}
                           </Link>
                         </li>
                       ))}
                     </ul>
-                  )}
-                </div>
-              ))}
+                  </div>
+                );
+              })}
             </div>
           )}
         </div>
@@ -294,6 +310,7 @@ function Footer({ data, settingsData }: Readonly<FooterProps>) {
               {credits && credits.length > 0 && (
                 <div className="col-span-2 row-start-1 flex flex-wrap items-center gap-x-4 gap-y-2 pb-10 text-accent-green-foreground/70 text-sm tracking-[0.24px] lg:col-auto lg:row-auto lg:flex-nowrap lg:pb-0">
                   {credits.map((item, index) => {
+                    const creditHref = sanitizeHref(item.url);
                     const logoHeight = normalizedLogoHeight(item.logo, {
                       base: 34,
                       min: 11,
@@ -325,14 +342,15 @@ function Footer({ data, settingsData }: Readonly<FooterProps>) {
                             className="hidden h-4 w-px shrink-0 bg-accent-green-foreground/30 sm:block"
                           />
                         )}
-                        {item.url ? (
+                        {creditHref ? (
                           <a
                             className="focus-ring rounded-none hover:opacity-90 focus-visible:outline-accent-green-foreground!"
-                            href={item.url}
+                            href={creditHref}
                             rel="noopener noreferrer"
                             target="_blank"
                           >
                             {creditContent}
+                            <NewTabNote />
                           </a>
                         ) : (
                           creditContent

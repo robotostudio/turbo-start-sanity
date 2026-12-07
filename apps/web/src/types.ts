@@ -2,11 +2,12 @@ import type { FilterByType, Get } from "@sanity/codegen";
 import type {
   QueryBlogIndexPageResult,
   QueryBlogSlugPageDataResult,
-  QueryGlobalSeoSettingsResult,
   QueryHomePageDataResult,
   QueryNavbarDataResult,
 } from "@workspace/sanity/types";
 import type { ReactNode } from "react";
+
+import type { NavbarSettings } from "@/lib/navbar-settings";
 
 export type PageBuilderBlock = Get<
   QueryHomePageDataResult,
@@ -34,7 +35,7 @@ export type Maybe<T> = T | null | undefined;
 
 export type NavigationData = {
   navbarData: QueryNavbarDataResult;
-  settingsData: QueryGlobalSeoSettingsResult;
+  settingsData: NavbarSettings | null;
 };
 
 /** Menu link icons rendered on the server, keyed by `menuLinkIconKey`. */

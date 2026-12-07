@@ -9,6 +9,7 @@ import {
   XLogoIcon,
   YoutubeIcon,
 } from "@workspace/sanity-blocks/internal/icons";
+import { NewTabNote } from "@workspace/sanity-blocks/internal/new-tab-note";
 import { sanitizeHref } from "@workspace/sanity-blocks/internal/safe-href";
 import {
   SanityImage,
@@ -118,6 +119,7 @@ function SocialCard({ social }: Readonly<{ social: SocialGridItem }>) {
         target={openInNewTab ? "_blank" : undefined}
       >
         {card}
+        {openInNewTab ? <NewTabNote /> : null}
       </Link>
     );
   }
@@ -136,7 +138,7 @@ export function SocialGrid({
   }
 
   return (
-    <section className="block-section" id="socials">
+    <section className="block-section">
       <div className="container">
         <BlockHeader eyebrow={eyebrow} title={title}>
           {subtitle ? (

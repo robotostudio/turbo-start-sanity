@@ -65,6 +65,7 @@
     "./internal/icons": "./src/internal/icons.tsx",
     "./internal/logo-height": "./src/internal/logo-height.ts",
     "./internal/lucide-icon-preview": "./src/internal/lucide-icon-preview.tsx",
+    "./internal/new-tab-note": "./src/internal/new-tab-note.tsx",
     "./internal/page-builder-to-markdown": "./src/internal/page-builder-to-markdown.ts",
     "./internal/portable-text-to-markdown": "./src/internal/portable-text-to-markdown.ts",
     "./internal/safe-href": "./src/internal/safe-href.ts",

@@ -119,6 +119,18 @@ test("FaqAccordion ends with an ask-your-own-question row", () => {
   expect(html).not.toMatch(/>\s*Clear\s*</);
 });
 
+test("FaqAccordion's ask input has a visible label tied to it", () => {
+  const html = renderToStaticMarkup(<FaqAccordion title="FAQ" />);
+  const input = html.match(/<input[^>]*name="question"[^>]*>/)?.[0] ?? "";
+  const inputId = input.match(/ id="([^"]+)"/)?.[1];
+
+  expect(inputId).toBeTruthy();
+  expect(html).toMatch(
+    new RegExp(`<label[^>]*for="${inputId}"[^>]*>Ask your own question</label>`)
+  );
+  expect(input).not.toContain("aria-label=");
+});
+
 test("FaqAccordion renders answers on the server, outside the client module", () => {
   const read = (file: string) =>
     readFileSync(new URL(file, import.meta.url), "utf8");

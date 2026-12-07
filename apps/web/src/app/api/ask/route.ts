@@ -1,7 +1,7 @@
-import { createMCPClient } from "@ai-sdk/mcp";
+import { createMCPClient, type MCPClient } from "@ai-sdk/mcp";
 import { env } from "@workspace/env/server";
 import { Logger } from "@workspace/logger";
-import { isStepCount, streamText } from "ai";
+import { isStepCount, streamText, type ToolSet } from "ai";
 import type { NextRequest } from "next/server";
 
 import { clientIp, createRateLimiter } from "@/lib/rate-limit";
@@ -47,52 +47,104 @@ function isBudgetExhausted(error: unknown) {
   );
 }
 
+interface KnowledgeBase {
+  client: MCPClient;
+  tools: ToolSet;
+}
+
+// One MCP client per server instance, opened on the first question and shared
+// by the ones after it, so a question no longer pays for a connect and a tool
+// listing. The client drops itself when it fails (open, transport or session
+// error), and the next question opens a fresh one. Model errors leave it be.
+let knowledgeBase: Promise<KnowledgeBase> | undefined;
+
+// A dropped client stays open this long: questions still answering hold it,
+// and so does the library's own retry of a 408, 409, 429 or 5xx tool call,
+// which a close would turn into a "closed client" failure. Matches Vercel's
+// default function duration, so no answer outlives it.
+const DROPPED_CLIENT_CLOSE_DELAY_MS = 300_000;
+
+function dropKnowledgeBase(stale: Promise<KnowledgeBase>) {
+  if (knowledgeBase !== stale) {
+    return;
+  }
+  knowledgeBase = undefined;
+  setTimeout(() => {
+    stale.then(({ client }) => client.close()).catch(() => undefined);
+  }, DROPPED_CLIENT_CLOSE_DELAY_MS).unref?.();
+}
+
+async function openKnowledgeBase(
+  config: AskConfig,
+  onFailure: () => void
+): Promise<KnowledgeBase> {
+  const client = await createMCPClient({
+    transport: {
+      type: "http",
+      url: config.endpoint,
+      headers: { Authorization: `Bearer ${config.token}` },
+      onSessionExpired: onFailure,
+    },
+    onUncaughtError: (error) => {
+      logger.error("Knowledge base client failed", error);
+      onFailure();
+    },
+  });
+  try {
+    return { client, tools: await client.tools() };
+  } catch (error) {
+    await client.close().catch(() => undefined);
+    throw error;
+  }
+}
+
+function getKnowledgeBase(config: AskConfig): Promise<KnowledgeBase> {
+  if (!knowledgeBase) {
+    const opening: Promise<KnowledgeBase> = openKnowledgeBase(config, () =>
+      dropKnowledgeBase(opening)
+    );
+    knowledgeBase = opening;
+    opening.catch(() => dropKnowledgeBase(opening));
+  }
+  return knowledgeBase;
+}
+
 async function streamAnswer(
   config: AskConfig,
   question: string,
   signal: AbortSignal,
   onText: (text: string) => void
 ): Promise<boolean> {
-  const mcpClient = await createMCPClient({
-    transport: {
-      type: "http",
-      url: config.endpoint,
-      headers: { Authorization: `Bearer ${config.token}` },
+  const { tools } = await getKnowledgeBase(config);
+  let streamError: unknown;
+  const result = streamText({
+    model: "anthropic/claude-opus-5",
+    maxOutputTokens: 8000,
+    reasoning: "low",
+    instructions: SYSTEM_PROMPT,
+    tools,
+    stopWhen: isStepCount(MAX_STEPS),
+    prompt: question,
+    abortSignal: signal,
+    onError: ({ error }) => {
+      streamError = error;
     },
   });
-  let streamError: unknown;
-  try {
-    const result = streamText({
-      model: "anthropic/claude-opus-5",
-      maxOutputTokens: 8000,
-      reasoning: "low",
-      instructions: SYSTEM_PROMPT,
-      tools: await mcpClient.tools(),
-      stopWhen: isStepCount(MAX_STEPS),
-      prompt: question,
-      abortSignal: signal,
-      onError: ({ error }) => {
-        streamError = error;
-      },
-    });
-    for await (const text of result.textStream) onText(text);
+  for await (const text of result.textStream) onText(text);
 
-    // The stream ends quietly on error; rethrow so the caller sees the cause.
-    let finishReason: Awaited<typeof result.finishReason>;
-    try {
-      finishReason = await result.finishReason;
-    } catch (error) {
-      throw streamError ?? error;
-    }
-    if (streamError) throw streamError;
-    if (finishReason === "content-filter") {
-      onText("Sorry, I can't answer that.");
-      return true;
-    }
-    return finishReason === "stop";
-  } finally {
-    await mcpClient.close();
+  // The stream ends quietly on error; rethrow so the caller sees the cause.
+  let finishReason: Awaited<typeof result.finishReason>;
+  try {
+    finishReason = await result.finishReason;
+  } catch (error) {
+    throw streamError ?? error;
   }
+  if (streamError) throw streamError;
+  if (finishReason === "content-filter") {
+    onText("Sorry, I can't answer that.");
+    return true;
+  }
+  return finishReason === "stop";
 }
 
 export async function POST(req: NextRequest) {

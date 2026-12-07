@@ -106,11 +106,10 @@ from `@workspace/sanity-blocks/internal/*`, and give the `<section>` the shared
 `block-section` class (`hero` and `logo-cloud` are the two that opt out, both
 with their own full-bleed layout).
 
-The hardcoded `id` is the repo-wide convention (`id="cta"`, `id="faq"`,
-`id="showcase"`, …) and doubles as the in-page anchor. It assumes one instance
-per page: the page builder is an unconstrained array, so an editor who adds the
-same block twice gets a duplicate `id`. Keep the convention, and drop the `id`
-if the block is one an editor is likely to repeat:
+Don't hard-code an `id` on the `<section>`: the page builder is an
+unconstrained array, so an editor who adds the same block twice gets a
+duplicate `id`. If a block needs one (an `aria-labelledby` target, say), derive
+it from `useId()` or the block's `_key`:
 
 ```tsx
 import { BlockEyebrow } from "@workspace/sanity-blocks/internal/block-eyebrow";
@@ -129,7 +128,7 @@ export function PricingTable({
   richText,
 }: Readonly<PricingTableProps>) {
   return (
-    <section className="block-section" id="pricing-table">
+    <section className="block-section">
       <div className="container">
         <BlockEyebrow eyebrow={eyebrow} />
         <h2 className="text-balance font-semibold text-3xl md:text-5xl">

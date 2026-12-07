@@ -11,7 +11,6 @@ import { querySlugPageData, querySlugPagePaths } from "@workspace/sanity/query";
 import type { Metadata } from "next";
 import { draftMode } from "next/headers";
 import { notFound } from "next/navigation";
-import { Suspense } from "react";
 
 import {
   ancestorCrumbs,
@@ -21,10 +20,13 @@ import {
 import { PageBuilderJsonLd } from "@/components/page-builder-json-ld";
 import { PageHeading } from "@/components/page-heading";
 import { PageBuilder } from "@/components/pagebuilder";
+import { MAIN_CONTENT_ID } from "@/components/skip-link";
 import { seoFromDocument } from "@/lib/seo";
 import { PLACEHOLDER_SLUG } from "@/utils";
 
 export const ensureStatic = "navigation";
+// next dev logs an "instant" insight on draft navigations: expected, as the
+// draft path blocks on purpose. No instant = false here (see 71e18fa5).
 
 const logger = new Logger("PageSlug");
 
@@ -79,12 +81,12 @@ export default async function SlugPage({
 }: Readonly<{ params: Promise<SlugParams> }>) {
   const { isEnabled: isDraftMode } = await draftMode();
 
+  // Presentation sessions and local dev take the draft-aware path. No
+  // Suspense: draft mode disables `use cache` entirely, so a boundary would
+  // always paint its empty fallback; blocking keeps the previous page on
+  // screen, as editors expect.
   if (isDraftMode || DRAFTS_WITHOUT_SESSION) {
-    return (
-      <Suspense fallback={null}>
-        <SlugPageInner params={params} />
-      </Suspense>
-    );
+    return <SlugPageInner params={params} />;
   }
 
   // Published render, with a real 404 — not a soft one streamed inside
@@ -153,12 +155,15 @@ function SlugPageContent({
 
   if (!Array.isArray(pageBuilder) || pageBuilder.length === 0) {
     return (
-      <div className="flex min-h-[50vh] flex-col items-center justify-center p-4 text-center">
+      <main
+        className="flex min-h-[50vh] scroll-mt-16 flex-col items-center justify-center p-4 text-center"
+        id={MAIN_CONTENT_ID}
+      >
         <h1 className="mb-4 font-semibold text-2xl capitalize">{title}</h1>
         <p className="mb-6 text-muted-foreground">
           This page has no content blocks yet.
         </p>
-      </div>
+      </main>
     );
   }
 
@@ -176,7 +181,10 @@ function SlugPageContent({
       ) : (
         <Breadcrumbs crumbs={crumbs} />
       )}
-      <main className={hasLeadingHero ? "-mt-16" : undefined}>
+      <main
+        className={hasLeadingHero ? "-mt-16" : "scroll-mt-16"}
+        id={MAIN_CONTENT_ID}
+      >
         <PageHeading pageBuilder={pageBuilder} title={title} />
         <PageBuilder
           editable={editable}
