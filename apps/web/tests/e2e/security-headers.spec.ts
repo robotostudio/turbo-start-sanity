@@ -1,18 +1,27 @@
 import { expect, test } from "./fixtures";
 
 // A page, its Markdown twin (rewritten by the proxy) and an API route: every
-// kind of response the site serves carries the headers.
-const PATHS = ["/", "/index.md", "/api/revalidate-sync-tags"];
+// kind of response the site serves carries the headers. The API route takes
+// POST only, so a GET is its 405.
+const ROUTES = [
+  { path: "/", status: 200 },
+  { path: "/index.md", status: 200 },
+  { path: "/api/revalidate-sync-tags", status: 405 },
+];
 
 test.describe("Security headers", { tag: "@smoke" }, () => {
-  for (const path of PATHS) {
+  for (const { path, status } of ROUTES) {
     test(`${path} sends the security headers`, async ({ request }) => {
-      const headers = (await request.get(path)).headers();
+      const response = await request.get(path);
+      expect(response.status()).toBe(status);
+      const headers = response.headers();
 
       // Framing only: a full CSP would have to list every script source.
-      expect(headers["content-security-policy"]).toMatch(
-        /^frame-ancestors 'self'( [^;]+)?$/
-      );
+      const csp = headers["content-security-policy"] ?? "";
+      expect(csp).toMatch(/^frame-ancestors 'self' [^;]+$/);
+      // The Sanity Dashboard frames the Studio, which frames the site.
+      expect(csp.split(" ")).toContain("https://*.sanity.io");
+      expect(csp.split(" ")).not.toContain("*");
       expect(headers["x-content-type-options"]).toBe("nosniff");
       expect(headers["referrer-policy"]).toBe(
         "strict-origin-when-cross-origin"
