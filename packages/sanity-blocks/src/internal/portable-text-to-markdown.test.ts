@@ -621,3 +621,28 @@ test("a carriage return in span text cannot start a reference definition", () =>
   expect(md).not.toContain("\r");
   expect(md).not.toMatch(/^\[ref\]:/m);
 });
+
+// The library escapes a `\` only when it sees punctuation after it, and it
+// never sees the `[` the link renderer writes. A plain span ending in `\` right
+// before a link would escape that `[`, so the link never forms.
+test("a backslash right before a link cannot escape the link", () => {
+  const md = portableTextToMarkdown([
+    {
+      _type: "block",
+      style: "normal",
+      markDefs: [
+        {
+          _key: "l",
+          _type: "customLink",
+          href: "https://x.com/ [x](javascript:alert(1))",
+        },
+      ],
+      children: [
+        { _type: "span", _key: "a", text: "see \\", marks: [] },
+        { _type: "span", _key: "b", text: "click", marks: ["l"] },
+      ],
+    },
+  ]);
+
+  expect(md).toBe("see \\ [click](<https://x.com/ [x](javascript:alert(1))>)");
+});

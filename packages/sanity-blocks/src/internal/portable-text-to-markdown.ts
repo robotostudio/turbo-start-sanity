@@ -199,13 +199,15 @@ export function imageToMarkdown(
 }
 
 /**
- * Two fixes to the input the library can't make itself:
+ * Three fixes to the input the library can't make itself:
  * - `customLink` (this schema's link) becomes the standard `link` mark, the
  *   only one whose label the library escapes (`[`, `]`, `\`), so a label can't
  *   end early and let the target's text parse as a link of its own.
  * - `\r\n` and a bare `\r` become `\n`: CommonMark ends a line at `\r` too,
  *   but the library only escapes line starts after `\n`, so text after a bare
  *   `\r` could open a heading or a reference definition.
+ * - A `\` at the end of a span right before a link gets a space after it, so
+ *   it can't escape the link's `[`.
  */
 function prepareBlocks(blocks: unknown[]): AnyBlock[] {
   return (blocks as AnyBlock[]).map((block) => {
@@ -213,16 +215,35 @@ function prepareBlocks(blocks: unknown[]): AnyBlock[] {
       return block;
     }
     const { children, markDefs } = block as {
-      children?: { text?: unknown }[];
-      markDefs?: { _type?: string }[] | null;
+      children?: { text?: unknown; marks?: string[] | null }[];
+      markDefs?: { _key?: string; _type?: string }[] | null;
     };
+    const linkKeys = new Set(
+      (markDefs ?? []).flatMap((def) =>
+        def._type === "customLink" && def._key ? [def._key] : []
+      )
+    );
+    const isLink = (child?: { marks?: string[] | null }) =>
+      Boolean(child?.marks?.some((mark) => linkKeys.has(mark)));
     return {
       ...block,
-      children: children?.map((child) =>
-        typeof child.text === "string"
-          ? { ...child, text: child.text.replace(/\r\n?/g, "\n") }
-          : child
-      ),
+      children: children?.map((child, index) => {
+        if (typeof child.text !== "string") {
+          return child;
+        }
+        let text = child.text.replace(/\r\n?/g, "\n");
+        // The library escapes a `\` only when it sees punctuation next, and it
+        // never sees the `[` the link renderer writes, so a trailing `\` here
+        // would escape it. CommonMark reads `\ ` as a literal backslash.
+        if (
+          text.endsWith("\\") &&
+          !isLink(child) &&
+          isLink(children[index + 1])
+        ) {
+          text = `${text} `;
+        }
+        return { ...child, text };
+      }),
       markDefs: markDefs?.map((def) =>
         def._type === "customLink" ? { ...def, _type: "link" } : def
       ),
