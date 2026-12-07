@@ -8,6 +8,8 @@
 
 import { portableTextToMarkdown as officialPortableTextToMarkdown } from "@portabletext/markdown";
 
+import { isSafeHref } from "./safe-href";
+
 export interface PortableTextSpan {
   _type?: string;
   _key?: string | null;
@@ -85,18 +87,16 @@ export function absolutizeUrl(
   return `${base}${url}`;
 }
 
-// Script-executing schemes dropped so a link href can't smuggle XSS.
-const UNSAFE_URL_SCHEME = /^\s*(?:javascript|vbscript|data):/i;
-
 // Format a URL for a Markdown link/image target. Spaces or parens would close
-// the `(...)` early, so wrap those in CommonMark's angle-bracket form. Unsafe
-// schemes return an empty target.
+// the `(...)` early, so wrap those in CommonMark's angle-bracket form. A URL the
+// site would not link (`isSafeHref`: http(s), mailto, tel or relative only)
+// returns an empty target.
 export function formatUrl(href: string | null | undefined): string {
   // Strip ASCII control chars (browsers ignore them) so `java\nscript:` can't
   // slip past the scheme check.
   // biome-ignore lint/suspicious/noControlCharactersInRegex: intentional — stripping them is the fix
   const url = (href ?? "").replace(/[\u0000-\u001F]/g, "").trim();
-  if (!url || UNSAFE_URL_SCHEME.test(url)) {
+  if (!(url && isSafeHref(url))) {
     return "";
   }
   return /[\s()]/.test(url) ? `<${url}>` : url;

@@ -124,6 +124,46 @@ test("unsafe scheme with embedded control chars is still blocked", () => {
   expect(md).toBe("[click me]()");
 });
 
+// The site renders a link only for http(s), mailto, tel and relative hrefs
+// (`isSafeHref`); the Markdown version follows the same allowlist.
+test.each([
+  "file:///etc/passwd",
+  "blob:https://example.com/x",
+  "ftp://example.com",
+])(
+  "custom link with a scheme the site would not link (%s) drops to an empty target",
+  (href) => {
+    const md = portableTextToMarkdown([
+      {
+        _type: "block",
+        style: "normal",
+        markDefs: [{ _key: "l", _type: "customLink", href }],
+        children: [{ _type: "span", text: "click me", marks: ["l"] }],
+      },
+    ]);
+
+    expect(md).toBe("[click me]()");
+  }
+);
+
+test.each([
+  "https://example.com",
+  "mailto:a@example.com",
+  "tel:+441234",
+  "#faq",
+])("custom link with an allowed href (%s) keeps its target", (href) => {
+  const md = portableTextToMarkdown([
+    {
+      _type: "block",
+      style: "normal",
+      markDefs: [{ _key: "l", _type: "customLink", href }],
+      children: [{ _type: "span", text: "click me", marks: ["l"] }],
+    },
+  ]);
+
+  expect(md).toBe(`[click me](${href})`);
+});
+
 test("nests bullet and numbered lists and keeps them grouped", () => {
   const md = portableTextToMarkdown([
     {
