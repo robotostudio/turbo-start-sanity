@@ -1,5 +1,9 @@
 "use client";
 
+import {
+  sanitizeHref,
+  withSafeHrefs,
+} from "@workspace/sanity-blocks/internal/safe-href";
 import { SanityButtons } from "@workspace/sanity-blocks/internal/sanity-buttons";
 import { cn } from "@workspace/tailwind-config/utils";
 import {
@@ -29,7 +33,7 @@ import { MenuLink } from "@/components/elements/menu-link";
 import { NavLink } from "@/components/elements/nav-link";
 import { Logo } from "@/components/logo";
 import { menuLinkIconKey } from "@/lib/menu-link-icon-key";
-import type { ColumnLink, MenuLinkIcons, NavigationData } from "@/types";
+import type { MenuLinkIcons, NavigationData } from "@/types";
 
 const TABLET_QUERY = "(min-width: 768px) and (max-width: 1023.98px)";
 const DESKTOP_QUERY = "(min-width: 1024px)";
@@ -149,13 +153,14 @@ export function MobileMenu({
                 <Accordion>
                   {columns?.map((column) => {
                     if (column.type === "link") {
-                      if (!column.href) {
+                      const href = sanitizeHref(column.href);
+                      if (!href) {
                         return null;
                       }
                       return (
                         <NavLink
                           className="hover-surface focus-ring-inset -mx-3 flex items-center rounded-none px-3 py-3 font-light font-mono text-foreground text-sm uppercase tracking-normal"
-                          href={column.href}
+                          href={href}
                           key={column._key}
                           onClick={closeMenu}
                         >
@@ -165,6 +170,10 @@ export function MobileMenu({
                     }
 
                     if (column.type === "column") {
+                      const links = withSafeHrefs(column.links);
+                      if (links.length === 0) {
+                        return null;
+                      }
                       return (
                         <AccordionItem
                           className="border-b-0"
@@ -176,22 +185,20 @@ export function MobileMenu({
                           </AccordionTrigger>
                           <AccordionContent>
                             <div className="ml-1 grid gap-1 border-border border-l-2 pl-4">
-                              {column.links?.map(
-                                (link: Readonly<ColumnLink>) => (
-                                  <MenuLink
-                                    description={link.description || ""}
-                                    href={link.href || ""}
-                                    icon={
-                                      menuIcons?.[
-                                        menuLinkIconKey(column._key, link._key)
-                                      ]
-                                    }
-                                    key={link._key}
-                                    name={link.name || ""}
-                                    onClick={closeMenu}
-                                  />
-                                )
-                              )}
+                              {links.map((link) => (
+                                <MenuLink
+                                  description={link.description || ""}
+                                  href={link.href}
+                                  icon={
+                                    menuIcons?.[
+                                      menuLinkIconKey(column._key, link._key)
+                                    ]
+                                  }
+                                  key={link._key}
+                                  name={link.name || ""}
+                                  onClick={closeMenu}
+                                />
+                              ))}
                             </div>
                           </AccordionContent>
                         </AccordionItem>

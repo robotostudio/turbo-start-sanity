@@ -1,6 +1,11 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
-import { internalPathOnly, isSafeHref, sanitizeHref } from "./safe-href";
+import {
+  internalPathOnly,
+  isSafeHref,
+  sanitizeHref,
+  showBrokenLinkHint,
+} from "./safe-href";
 
 describe("isSafeHref", () => {
   it.each([
@@ -47,6 +52,14 @@ describe("sanitizeHref", () => {
   it("drops a javascript: url that leans on leading whitespace to hide", () => {
     expect(sanitizeHref("\n javascript:alert(1)")).toBeUndefined();
   });
+
+  // The rich-text GROQ fragment falls back to "#" for a link with no target:
+  // a link that goes nowhere is no link.
+  it("drops a bare # so the caller renders no dead link", () => {
+    expect(sanitizeHref("#")).toBeUndefined();
+    expect(sanitizeHref(" # ")).toBeUndefined();
+    expect(sanitizeHref("#section")).toBe("#section");
+  });
 });
 
 const BASE = "http://localhost:3000/api/disable-draft";
@@ -82,5 +95,29 @@ describe("internalPathOnly", () => {
     expect(internalPathOnly(null, BASE)).toBe("/");
     expect(internalPathOnly(undefined, BASE)).toBe("/");
     expect(internalPathOnly("/ok", "not-a-url")).toBe("/");
+  });
+});
+
+describe("sanitizeHref, relative forms the Studio accepts", () => {
+  it("keeps a query-only link", () => {
+    expect(sanitizeHref("?tab=pricing")).toBe("?tab=pricing");
+  });
+
+  it("drops a # that carries preview stega", () => {
+    expect(sanitizeHref("#​‌​‌")).toBeUndefined();
+  });
+});
+
+describe("showBrokenLinkHint", () => {
+  it("logs each dropped link once, with its words", () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    showBrokenLinkHint("#", "Pricing once");
+    showBrokenLinkHint("#", "Pricing once");
+
+    expect(warn).toHaveBeenCalledTimes(1);
+    expect(warn).toHaveBeenCalledWith(
+      expect.stringContaining('Dropped "Pricing once": "#"')
+    );
+    warn.mockRestore();
   });
 });

@@ -41,16 +41,9 @@ export type NavigationData = {
 /** Menu link icons rendered on the server, keyed by `menuLinkIconKey`. */
 export type MenuLinkIcons = Record<string, ReactNode>;
 
-type NavColumn = Get<QueryNavbarDataResult, "columns", number>;
-
-export type ColumnLink =
-  Extract<NavColumn, { type: "column" }>["links"] extends Array<infer T>
-    ? T
-    : never;
-
 export type MenuLinkProps = {
   name: string;
-  href: string;
+  href?: string | null;
   description?: string;
   icon?: ReactNode;
   onClick?: () => void;

@@ -1,4 +1,5 @@
 import { GithubIcon } from "@workspace/sanity-blocks/internal/icons";
+import { sanitizeHref } from "@workspace/sanity-blocks/internal/safe-href";
 import { cn } from "@workspace/tailwind-config/utils";
 
 function formatStars(stars: number): string {
@@ -18,7 +19,8 @@ export function GithubStars({
   gitHubUrl?: string | null;
   stars?: number | null;
 }>) {
-  if (!gitHubUrl || stars === null || stars === undefined) {
+  const href = sanitizeHref(gitHubUrl);
+  if (!href || stars === null || stars === undefined) {
     return null;
   }
 
@@ -31,7 +33,7 @@ export function GithubStars({
         "focus-ring inline-flex h-8 items-center gap-2 rounded-full px-2 font-mono font-normal text-foreground text-sm uppercase tracking-wide group-data-[nav-on=dark]:text-white group-data-[nav-on=light]:text-zinc-900",
         className
       )}
-      href={gitHubUrl}
+      href={href}
       rel="noopener noreferrer"
       target="_blank"
     >

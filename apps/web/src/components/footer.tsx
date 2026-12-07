@@ -21,7 +21,10 @@ import {
   NEW_TAB_NOTE,
   NewTabNote,
 } from "@workspace/sanity-blocks/internal/new-tab-note";
-import { sanitizeHref } from "@workspace/sanity-blocks/internal/safe-href";
+import {
+  sanitizeHref,
+  withSafeHrefs,
+} from "@workspace/sanity-blocks/internal/safe-href";
 import { SanityImage } from "@workspace/sanity-blocks/internal/sanity-image";
 import Link from "next/link";
 import { type CSSProperties, Fragment } from "react";
@@ -94,9 +97,10 @@ function SocialLinks({ data }: Readonly<SocialLinksProps>) {
       Icon: RedditBrandIcon,
       label: "Join us on Reddit",
     },
-  ]
-    .map((link) => ({ ...link, url: sanitizeHref(link.url) }))
-    .filter((link) => link.url);
+  ].flatMap((link) => {
+    const url = sanitizeHref(link.url);
+    return url ? [{ ...link, url }] : [];
+  });
 
   return (
     <ul className="-mx-1.5 flex items-center">
@@ -105,7 +109,7 @@ function SocialLinks({ data }: Readonly<SocialLinksProps>) {
           <Link
             aria-label={`${label}${NEW_TAB_NOTE}`}
             className="focus-ring-inset group inline-flex cursor-pointer items-center justify-center p-1.5 focus-visible:outline-accent-green-foreground!"
-            href={url ?? "#"}
+            href={url}
             prefetch={false}
             rel="noopener noreferrer"
             target="_blank"
@@ -262,10 +266,7 @@ function Footer({ data, settingsData }: Readonly<FooterProps>) {
               {columns.map((column, index) => {
                 // A link with no safe target is skipped, not shipped as "#",
                 // and a column left with no title or no links is dropped.
-                const links = (column?.links ?? []).flatMap((link) => {
-                  const href = sanitizeHref(link.href);
-                  return href ? [{ ...link, href }] : [];
-                });
+                const links = withSafeHrefs(column?.links);
                 if (!column?.title || links.length === 0) {
                   return null;
                 }

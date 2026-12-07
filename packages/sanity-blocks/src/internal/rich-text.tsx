@@ -14,7 +14,7 @@ import {
   headingSlug,
 } from "./heading-slug";
 import { NewTabNote } from "./new-tab-note";
-import { sanitizeHref } from "./safe-href";
+import { sanitizeHref, showBrokenLinkHint } from "./safe-href";
 import { SanityImage } from "./sanity-image";
 import { TableBlock } from "./table-block";
 
@@ -108,9 +108,12 @@ const components: Partial<PortableTextReactComponents> = {
         {children}
       </code>
     ),
-    customLink: ({ children, value }) => {
-      const safeHref = sanitizeHref(value.href);
-      if (!safeHref || safeHref === "#") {
+    customLink: ({ children, text, value }) => {
+      const safeHref = sanitizeHref(value?.href);
+      if (!safeHref) {
+        if (!showBrokenLinkHint(value?.href, text)) {
+          return children;
+        }
         return (
           <span className="underline decoration-dotted underline-offset-2">
             Link Broken
