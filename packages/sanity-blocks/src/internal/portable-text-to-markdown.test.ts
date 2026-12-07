@@ -529,3 +529,24 @@ test("a target with < or > cannot break out of the angle-bracket form", () => {
     "[click me](<https://x.com/a%3E [x](javascript:alert(1)) %3C>)"
   );
 });
+
+// A backslash escapes the character after it inside a link destination, so a
+// trailing `\` would swallow the closing `>` or `)` and leave the link open.
+test.each([
+  [
+    "https://x.com/ [x](javascript:alert(1)) \\",
+    "[click me](<https://x.com/ [x](javascript:alert(1)) \\\\>)",
+  ],
+  ["https://x.com/a\\", "[click me](https://x.com/a\\\\)"],
+])("a backslash in %s cannot escape the end of the target", (href, out) => {
+  const md = portableTextToMarkdown([
+    {
+      _type: "block",
+      style: "normal",
+      markDefs: [{ _key: "l", _type: "customLink", href }],
+      children: [{ _type: "span", text: "click me", marks: ["l"] }],
+    },
+  ]);
+
+  expect(md).toBe(out);
+});

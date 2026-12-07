@@ -99,9 +99,15 @@ export function formatUrl(href: string | null | undefined): string {
   if (!(url && isSafeHref(url))) {
     return "";
   }
-  // Percent-encode < and >: the `<...>` form ends at the first `>`, so one in
-  // the URL would close it early and let the rest parse as fresh Markdown.
-  const target = url.replaceAll("<", "%3C").replaceAll(">", "%3E");
+  // Inside a link destination (CommonMark 6.3) only line endings (stripped
+  // above), `<`, `>` and `\` are special: `<...>` ends at the first `>`, and a
+  // `\` escapes whatever follows, the closing `>` or `)` included. Escape `\`
+  // (read back as one backslash) and percent-encode `<` and `>`, so nothing in
+  // the URL can end the target early and let the rest parse as fresh Markdown.
+  const target = url
+    .replaceAll("\\", "\\\\")
+    .replaceAll("<", "%3C")
+    .replaceAll(">", "%3E");
   return /[\s()]/.test(target) ? `<${target}>` : target;
 }
 
