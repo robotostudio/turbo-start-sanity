@@ -91,6 +91,9 @@ test("custom links become absolute when baseUrl is provided", () => {
   expect(md).toBe("[a link](https://example.com/features)");
 });
 
+// A target whose own text is a link, live only if the outer link breaks.
+const BREAKOUT_HREF = "https://x.com/ [x](javascript:alert(1))";
+
 // One paragraph whose only span is a `customLink` to `href`.
 const linkToMarkdown = (href: string, text = "click me") =>
   portableTextToMarkdown([
@@ -567,4 +570,63 @@ test("a backslash right before a link cannot escape the link", () => {
   ]);
 
   expect(md).toBe("see \\ [click](<https://x.com/ [x](javascript:alert(1))>)");
+});
+
+// Whatever sits between the `\` and the link (an empty span, an inline object
+// that renders nothing, a mark that renders its text bare), the `\` still lands
+// right before the `[`.
+test.each([
+  ["an empty span", { _type: "span", _key: "e", text: "", marks: [] }],
+  ["an inline image", { _type: "image", _key: "i" }],
+  ["an unknown inline object", { _type: "widget", _key: "w" }],
+])("a backslash cannot escape a link across %s", (_, between) => {
+  const md = portableTextToMarkdown([
+    {
+      _type: "block",
+      style: "normal",
+      markDefs: [{ _key: "l", _type: "customLink", href: BREAKOUT_HREF }],
+      children: [
+        { _type: "span", _key: "a", text: "see \\", marks: [] },
+        between,
+        { _type: "span", _key: "b", text: "click", marks: ["l"] },
+      ],
+    },
+  ]);
+
+  expect(md).toBe(`see \\ [click](<${BREAKOUT_HREF}>)`);
+});
+
+test("a backslash in underlined text cannot escape a link", () => {
+  const md = portableTextToMarkdown([
+    {
+      _type: "block",
+      style: "normal",
+      markDefs: [{ _key: "l", _type: "customLink", href: BREAKOUT_HREF }],
+      children: [
+        { _type: "span", _key: "a", text: "see \\", marks: ["underline"] },
+        { _type: "span", _key: "b", text: "click", marks: ["l"] },
+      ],
+    },
+  ]);
+
+  expect(md).toBe(`see \\ [click](<${BREAKOUT_HREF}>)`);
+});
+
+// Bold closes with `**` the library writes, so the `\` never touches the `[`;
+// a space there would stop the `**` from closing.
+test("a backslash at the end of bold text is not padded", () => {
+  const md = portableTextToMarkdown([
+    {
+      _type: "block",
+      style: "normal",
+      markDefs: [{ _key: "l", _type: "customLink", href: "/about" }],
+      children: [
+        { _type: "span", _key: "a", text: "see \\", marks: ["strong"] },
+        { _type: "span", _key: "b", text: "click", marks: ["l"] },
+      ],
+    },
+  ]);
+
+  expect(md).not.toContain("\\ **");
+  expect(md).toContain("[click](/about)");
 });

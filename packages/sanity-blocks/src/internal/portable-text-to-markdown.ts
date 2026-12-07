@@ -206,9 +206,12 @@ export function imageToMarkdown(
  * - `\r\n` and a bare `\r` become `\n`: CommonMark ends a line at `\r` too,
  *   but the library only escapes line starts after `\n`, so text after a bare
  *   `\r` could open a heading or a reference definition.
- * - A `\` at the end of a span right before a link gets a space after it, so
- *   it can't escape the link's `[`.
+ * - A `\` at the end of text that renders bare gets a space after it, so it
+ *   can't escape a link's `[`, whatever sits between them.
  */
+// Decorators the library writes markup around; any other mark renders bare.
+const WRAPS = new Set(["strong", "em", "code", "strike-through"]);
+
 function prepareBlocks(blocks: unknown[]): AnyBlock[] {
   return (blocks as AnyBlock[]).map((block) => {
     if (block._type !== "block") {
@@ -223,22 +226,22 @@ function prepareBlocks(blocks: unknown[]): AnyBlock[] {
         def._type === "customLink" && def._key ? [def._key] : []
       )
     );
-    const isLink = (child?: { marks?: string[] | null }) =>
-      Boolean(child?.marks?.some((mark) => linkKeys.has(mark)));
     return {
       ...block,
-      children: children?.map((child, index) => {
+      children: children?.map((child) => {
         if (typeof child.text !== "string") {
           return child;
         }
         let text = child.text.replace(/\r\n?/g, "\n");
         // The library escapes a `\` only when it sees punctuation next, and it
-        // never sees the `[` the link renderer writes, so a trailing `\` here
-        // would escape it. CommonMark reads `\ ` as a literal backslash.
+        // never sees the `[` the link renderer writes, nor what an inline
+        // object renders, so a trailing `\` in text that renders bare could
+        // escape a link's `[` further on. CommonMark reads `\ ` as a literal
+        // backslash. Link labels and wrapped text end in markup the library
+        // writes, and a space would stop bold or italic from closing.
         if (
           text.endsWith("\\") &&
-          !isLink(child) &&
-          isLink(children[index + 1])
+          !child.marks?.some((mark) => linkKeys.has(mark) || WRAPS.has(mark))
         ) {
           text = `${text} `;
         }
