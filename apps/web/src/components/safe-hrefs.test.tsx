@@ -34,6 +34,19 @@ describe("editor-supplied hrefs in the app shell", () => {
     expect(html).toMatch(/<a[^>]*href="\/about"/);
   });
 
+  it("drops a dropdown column whose links are all unsafe", () => {
+    const html = navbar([
+      {
+        _key: "col",
+        type: "column",
+        title: "Resources",
+        links: [{ _key: "l", name: "Evil", href: UNSAFE }],
+      },
+    ]);
+
+    expect(html).not.toContain("Resources");
+  });
+
   it("drops a mobile menu link whose href is unsafe or a bare #", () => {
     for (const href of [UNSAFE, "#"]) {
       expect(renderToStaticMarkup(<MenuLink href={href} name="x" />)).toBe("");

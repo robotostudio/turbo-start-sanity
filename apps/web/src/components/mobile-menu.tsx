@@ -1,6 +1,9 @@
 "use client";
 
-import { sanitizeHref } from "@workspace/sanity-blocks/internal/safe-href";
+import {
+  sanitizeHref,
+  withSafeHrefs,
+} from "@workspace/sanity-blocks/internal/safe-href";
 import { SanityButtons } from "@workspace/sanity-blocks/internal/sanity-buttons";
 import { cn } from "@workspace/tailwind-config/utils";
 import {
@@ -167,6 +170,10 @@ export function MobileMenu({
                     }
 
                     if (column.type === "column") {
+                      const links = withSafeHrefs(column.links);
+                      if (links.length === 0) {
+                        return null;
+                      }
                       return (
                         <AccordionItem
                           className="border-b-0"
@@ -178,22 +185,20 @@ export function MobileMenu({
                           </AccordionTrigger>
                           <AccordionContent>
                             <div className="ml-1 grid gap-1 border-border border-l-2 pl-4">
-                              {column.links?.map(
-                                (link: Readonly<ColumnLink>) => (
-                                  <MenuLink
-                                    description={link.description || ""}
-                                    href={link.href}
-                                    icon={
-                                      menuIcons?.[
-                                        menuLinkIconKey(column._key, link._key)
-                                      ]
-                                    }
-                                    key={link._key}
-                                    name={link.name || ""}
-                                    onClick={closeMenu}
-                                  />
-                                )
-                              )}
+                              {links.map((link: Readonly<ColumnLink>) => (
+                                <MenuLink
+                                  description={link.description || ""}
+                                  href={link.href}
+                                  icon={
+                                    menuIcons?.[
+                                      menuLinkIconKey(column._key, link._key)
+                                    ]
+                                  }
+                                  key={link._key}
+                                  name={link.name || ""}
+                                  onClick={closeMenu}
+                                />
+                              ))}
                             </div>
                           </AccordionContent>
                         </AccordionItem>

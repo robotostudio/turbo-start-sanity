@@ -21,7 +21,10 @@ import {
   NEW_TAB_NOTE,
   NewTabNote,
 } from "@workspace/sanity-blocks/internal/new-tab-note";
-import { sanitizeHref } from "@workspace/sanity-blocks/internal/safe-href";
+import {
+  sanitizeHref,
+  withSafeHrefs,
+} from "@workspace/sanity-blocks/internal/safe-href";
 import { SanityImage } from "@workspace/sanity-blocks/internal/sanity-image";
 import Link from "next/link";
 import { type CSSProperties, Fragment } from "react";
@@ -263,10 +266,7 @@ function Footer({ data, settingsData }: Readonly<FooterProps>) {
               {columns.map((column, index) => {
                 // A link with no safe target is skipped, not shipped as "#",
                 // and a column left with no title or no links is dropped.
-                const links = (column?.links ?? []).flatMap((link) => {
-                  const href = sanitizeHref(link.href);
-                  return href ? [{ ...link, href }] : [];
-                });
+                const links = withSafeHrefs(column?.links);
                 if (!column?.title || links.length === 0) {
                   return null;
                 }

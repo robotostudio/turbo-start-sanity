@@ -4,7 +4,8 @@ import { stegaClean } from "next-sanity";
 const ALLOWED_PROTOCOLS = new Set(["http:", "https:", "mailto:", "tel:"]);
 
 export function isSafeHref(href: string): boolean {
-  if (href.startsWith("/") || href.startsWith("#")) {
+  // The same relative forms the Studio's `isValidUrl` accepts.
+  if (href.startsWith("/") || href.startsWith("#") || href.startsWith("?")) {
     return true;
   }
   try {
@@ -23,10 +24,21 @@ export function sanitizeHref(
   href?: string | null | undefined
 ): string | undefined {
   const trimmed = href?.trim();
-  if (!trimmed || trimmed === "#") {
+  // stegaClean: in a preview an external "#" arrives with stega appended.
+  if (!trimmed || stegaClean(trimmed) === "#") {
     return undefined;
   }
   return isSafeHref(trimmed) ? trimmed : undefined;
+}
+
+/** The links that have a safe href, each with that href. */
+export function withSafeHrefs<T extends { href?: string | null }>(
+  links: T[] | null | undefined
+): (T & { href: string })[] {
+  return (links ?? []).flatMap((link) => {
+    const href = sanitizeHref(link.href);
+    return href ? [{ ...link, href }] : [];
+  });
 }
 
 const logger = new Logger("SafeHref");

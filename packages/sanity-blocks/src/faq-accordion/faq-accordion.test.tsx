@@ -189,3 +189,15 @@ test.each([
   expect(html).not.toContain("Talk to us");
   expect(html).not.toContain("data:");
 });
+
+test("FaqAccordion keeps a contact link with a relative href", () => {
+  const html = renderToStaticMarkup(
+    <FaqAccordion
+      title="FAQs"
+      link={{ title: "Contact", description: "Talk to us", href: "/contact" }}
+      categories={[]}
+    />
+  );
+
+  expect(html).toMatch(/<a[^>]*href="\/contact"/);
+});

@@ -92,3 +92,13 @@ describe("internalPathOnly", () => {
     expect(internalPathOnly("/ok", "not-a-url")).toBe("/");
   });
 });
+
+describe("sanitizeHref, relative forms the Studio accepts", () => {
+  it("keeps a query-only link", () => {
+    expect(sanitizeHref("?tab=pricing")).toBe("?tab=pricing");
+  });
+
+  it("drops a # that carries preview stega", () => {
+    expect(sanitizeHref("#​‌​‌")).toBeUndefined();
+  });
+});

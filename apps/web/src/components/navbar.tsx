@@ -1,6 +1,9 @@
 "use client";
 
-import { sanitizeHref } from "@workspace/sanity-blocks/internal/safe-href";
+import {
+  sanitizeHref,
+  withSafeHrefs,
+} from "@workspace/sanity-blocks/internal/safe-href";
 import { SanityButtons } from "@workspace/sanity-blocks/internal/sanity-buttons";
 import { cn } from "@workspace/tailwind-config/utils";
 import {
@@ -17,7 +20,7 @@ import { NavLink } from "@/components/elements/nav-link";
 import { GithubStars } from "@/components/github-stars";
 import { Logo } from "@/components/logo";
 import { MobileMenu } from "@/components/mobile-menu";
-import type { ColumnLink, MenuLinkIcons, NavigationData } from "@/types";
+import type { MenuLinkIcons, NavigationData } from "@/types";
 
 // Focus-visible mirrors the `hover-surface` wash so keyboard and pointer land
 // on the same colour. The `data-nav-on` overrides win over both, keeping the
@@ -197,6 +200,10 @@ export function Navbar({
             <NavigationMenuList className="gap-8">
               {columns?.map((column) => {
                 if (column.type === "column") {
+                  const links = withSafeHrefs(column.links);
+                  if (links.length === 0) {
+                    return null;
+                  }
                   return (
                     <NavigationMenuItem key={column._key}>
                       <NavigationMenuTrigger
@@ -207,30 +214,24 @@ export function Navbar({
                       </NavigationMenuTrigger>
                       <NavigationMenuContent>
                         <ul className="flex w-max max-w-sm flex-col gap-1 p-2">
-                          {column.links?.map((link: ColumnLink) => {
-                            const href = sanitizeHref(link.href);
-                            if (!href) {
-                              return null;
-                            }
-                            return (
-                              <li key={link._key}>
-                                <NavigationMenuLink
-                                  className="hover-surface group flex flex-col gap-0.5 rounded-none px-3 py-2.5 focus-ring-inset"
-                                  closeOnClick
-                                  render={<NavLink href={href} />}
-                                >
-                                  <span className="font-light font-mono text-foreground text-sm uppercase tracking-normal">
-                                    {link.name}
+                          {links.map((link) => (
+                            <li key={link._key}>
+                              <NavigationMenuLink
+                                className="hover-surface group flex flex-col gap-0.5 rounded-none px-3 py-2.5 focus-ring-inset"
+                                closeOnClick
+                                render={<NavLink href={link.href} />}
+                              >
+                                <span className="font-light font-mono text-foreground text-sm uppercase tracking-normal">
+                                  {link.name}
+                                </span>
+                                {link.description ? (
+                                  <span className="line-clamp-2 text-muted-foreground text-sm">
+                                    {link.description}
                                   </span>
-                                  {link.description ? (
-                                    <span className="line-clamp-2 text-muted-foreground text-sm">
-                                      {link.description}
-                                    </span>
-                                  ) : null}
-                                </NavigationMenuLink>
-                              </li>
-                            );
-                          })}
+                                ) : null}
+                              </NavigationMenuLink>
+                            </li>
+                          ))}
                         </ul>
                       </NavigationMenuContent>
                     </NavigationMenuItem>
