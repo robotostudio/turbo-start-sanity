@@ -27,6 +27,12 @@ const REDIRECTS = [
   { source: "/broken(", destination: "/new", permanent: true },
   // Catastrophic backtracking if it ever ran against a path.
   { source: "/:x((?:a+)+)b", destination: "/new", permanent: true },
+  {
+    source: "/:a*/:b*/:c*/:d*/:e*/:f*/:g*/:h*/:i*/:j*/z",
+    destination: "/new",
+    permanent: true,
+  },
+  { source: "/tagged", destination: "/new?tag=%23sale", permanent: true },
   { source: "/old", destination: "/new", permanent: true },
   // First match wins, as in Next.
   { source: "/docs/first", destination: "/first", permanent: true },
@@ -62,15 +68,19 @@ describe("GET /api/markdown redirects", () => {
     // Next sends destination query values as they are.
     ["/promo/caf%C3%A9", 308, "http://localhost:3000/new.md?ref=caf%C3%A9#top"],
     ["/promo/a&z=1", 308, "http://localhost:3000/new.md?ref=a&z=1#top"],
+    // A `#` in a query value stays encoded, as Next sends it.
+    ["/tagged", 308, "http://localhost:3000/new.md?tag=%23sale"],
   ])("redirects %s", async (path, status, location) => {
     const res = await get(path);
     expect(res.status).toBe(status);
     expect(res.headers.get("location")).toBe(location);
   });
 
-  it("never runs a regex-group source against the path", async () => {
+  // Short enough that a regressed guard fails in seconds instead of hanging
+  // CI: the match runs synchronously, so Vitest's timeout can't stop it.
+  it("never runs a backtracking source against the path", async () => {
     const started = Date.now();
-    const res = await get(`/${"a".repeat(40)}c`);
+    const res = await get(`/${"a".repeat(28)}c`);
     expect(res.status).toBe(404);
     expect(Date.now() - started).toBeLessThan(1000);
   });

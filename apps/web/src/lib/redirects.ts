@@ -1,16 +1,17 @@
 import { stringify } from "node:querystring";
+import { format } from "node:url";
 
 import { Logger } from "@workspace/logger";
 import type { QueryRedirectsResult } from "@workspace/sanity/types";
 // Private Next APIs, so `redirects()` and the `.md` route use Next's own
 // rules. next is pinned exactly; next-config.test.ts and the Markdown
 // route.test.ts run these real helpers and fail on an upgrade that moves them.
+import { tryToParsePath } from "next/dist/lib/try-to-parse-path";
 import {
   getPathMatch,
   type PatchMatcher,
 } from "next/dist/shared/lib/router/utils/path-match";
 import { prepareDestination } from "next/dist/shared/lib/router/utils/prepare-destination";
-import { safePathToRegexp } from "next/dist/shared/lib/router/utils/route-match-utils";
 
 /**
  * Sanity redirects, read the way Next reads `redirects()`: `source` is a
@@ -23,20 +24,27 @@ export type SiteRedirect = QueryRedirectsResult[number];
 const logger = new Logger("Redirects");
 const BASE = "https://n";
 
-// A custom regex group (`(...)`, `{...}`, `\`) in a source runs editor-written
-// regex on every `.md` lookup, where `(a+)+` can stall the server. The Studio
-// forbids these characters too; `:name`, `:name*`, `:name+`, `:name?` stay.
-const REGEX_GROUP = /[(){}\\]/;
+// A regex group (`(...)`, `{...}`, `\`) or a repeat (`*`, `+`, `?`) in a
+// source runs backtracking regex on every `.md` lookup: `(a+)+`, or ten
+// `/:pN*` segments, stalls the server for seconds. A repeat can also match
+// nothing, so `/:x*/evil.com` can become `//evil.com`. The Studio forbids
+// these characters too; plain `:name` params stay.
+const PATTERN_SYNTAX = /[(){}\\*+?]/;
 
 /** Next's options for a `redirects()` source (build-custom-route.js). */
 const matcherOf = (source: string) =>
   getPathMatch(source, { strict: true, removeUnnamedParams: true });
 
-/** Named params a path pattern declares; throws when Next can't parse it. */
-function paramsOf(pattern: string): Set<string | number> {
-  const keys: { name: string | number }[] = [];
-  safePathToRegexp(pattern, keys);
-  return new Set(keys.map((key) => key.name));
+/** Param names of a path pattern, parsed as Next's checkCustomRoutes does;
+ * null when Next can't parse it (which fails the build). */
+function paramsOf(pattern: string, handleUrl = false): Set<unknown> | null {
+  const { tokens, error } = tryToParsePath(pattern, { handleUrl });
+  if (error || !tokens) {
+    return null;
+  }
+  return new Set(
+    tokens.flatMap((token) => (typeof token === "object" ? [token.name] : []))
+  );
 }
 
 /**
@@ -49,8 +57,8 @@ function problemWith({ source, destination }: SiteRedirect): string | null {
   if (!source.startsWith("/")) {
     return "source does not start with /";
   }
-  if (REGEX_GROUP.test(source)) {
-    return "source uses a custom regex group";
+  if (PATTERN_SYNTAX.test(source)) {
+    return "source uses regex or repeat syntax; use plain :name params";
   }
   let target: URL;
   try {
@@ -65,25 +73,46 @@ function problemWith({ source, destination }: SiteRedirect): string | null {
   ) {
     return "destination is not a path on this site";
   }
-  try {
-    // Next builds the source with plain path-to-regexp; this throws where it
-    // would fail the build.
-    matcherOf(source);
-    const sourceParams = paramsOf(source);
-    // Next reads params from the destination's path and hash, not its query.
-    const missing = [...paramsOf(`${target.pathname}${target.hash}`)].filter(
-      (name) => typeof name === "number" || !sourceParams.has(name)
-    );
-    return missing.length > 0
-      ? `destination uses params the source lacks (${missing.join(", ")})`
-      : null;
-  } catch {
+  const sourceParams = paramsOf(source);
+  // Next reads params from the destination's path and hash, not its query.
+  const destinationParams = paramsOf(destination, true);
+  if (!(sourceParams && destinationParams)) {
     return "source or destination is not a valid route pattern";
   }
+  const missing = [...destinationParams].filter(
+    (name) => typeof name === "number" || !sourceParams.has(name)
+  );
+  return missing.length > 0
+    ? `destination uses params the source lacks (${missing.join(", ")})`
+    : null;
 }
 
-/** The redirects that are safe to hand to Next; logs each one it drops. */
+/** `/a?q#h` -> `/a.md?q#h`; `/` -> `/index.md`. */
+function toMarkdownPath(url: string): string {
+  const end = url.search(/[?#]/);
+  const path = end === -1 ? url : url.slice(0, end);
+  const rest = end === -1 ? "" : url.slice(end);
+  return `${path === "/" ? "/index" : path}.md${rest}`;
+}
+
+/**
+ * The redirects that are safe to hand to Next, each behind a `.md` twin;
+ * logs each one it drops. Next runs these before the proxy hands a `.md` URL
+ * to the Markdown route, and a source ending in `:param` would otherwise
+ * catch `post.md` itself and send it to the HTML page.
+ */
 export function safeRedirects(redirects: SiteRedirect[]): SiteRedirect[] {
+  return checkedRedirects(redirects).flatMap((redirect) => {
+    const twin = {
+      ...redirect,
+      source: toMarkdownPath(redirect.source),
+      destination: toMarkdownPath(redirect.destination),
+    };
+    return problemWith(twin) ? [redirect] : [twin, redirect];
+  });
+}
+
+function checkedRedirects(redirects: SiteRedirect[]): SiteRedirect[] {
   return redirects.filter((redirect) => {
     const problem = problemWith(redirect);
     if (problem) {
@@ -129,11 +158,16 @@ export function matchRedirect(
       });
       // As Next's stringifyQuery: destination values go out as they are
       // (path params arrive percent-encoded already).
-      const query = stringify(to.query, undefined, undefined, {
+      const search = stringify(to.query, undefined, undefined, {
         encodeURIComponent: (value: string) => value,
       });
+      // format() encodes a `#` left in the query, as Next's router does.
       return {
-        destination: `${to.pathname}${query ? `?${query}` : ""}${to.hash}`,
+        destination: format({
+          pathname: to.pathname || "/",
+          search,
+          hash: to.hash,
+        }),
         permanent: redirect.permanent,
       };
     }

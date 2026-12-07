@@ -33,7 +33,7 @@ describe("next.config redirects()", () => {
     vi.restoreAllMocks();
   });
 
-  it("keeps a plain and a pattern redirect", async () => {
+  it("keeps each redirect, with a .md twin ahead of it", async () => {
     fetchRedirects.mockResolvedValue([
       { source: "/old", destination: "/new", permanent: true },
       { source: "/docs/:slug", destination: "/guides/:slug", permanent: false },
@@ -41,11 +41,48 @@ describe("next.config redirects()", () => {
       { source: "/promo", destination: "/new?ref=promo#top", permanent: true },
     ]);
     expect(await redirects()).toEqual([
+      { source: "/old.md", destination: "/new.md", permanent: true },
       { source: "/old", destination: "/new", permanent: true },
+      {
+        source: "/docs/:slug.md",
+        destination: "/guides/:slug.md",
+        permanent: false,
+      },
       { source: "/docs/:slug", destination: "/guides/:slug", permanent: false },
+      {
+        source: "/Home_Page.html.md",
+        destination: "/index.md",
+        permanent: true,
+      },
       { source: "/Home_Page.html", destination: "/", permanent: true },
+      {
+        source: "/promo.md",
+        destination: "/new.md?ref=promo#top",
+        permanent: true,
+      },
       { source: "/promo", destination: "/new?ref=promo#top", permanent: true },
     ]);
+  });
+
+  // Next runs these before the proxy hands `.md` to the Markdown route, and
+  // `:slug` alone would swallow `setup.md`. matchRedirect is Next's matcher,
+  // first match wins, so it stands in for Next here.
+  it.each([
+    ["/docs/setup.md", "/guides/setup.md"],
+    ["/promo/x1.md", "/new.md?ref=x1#top"],
+    ["/promo/x1", "/new?ref=x1#top"],
+  ])("sends %s to %s, as Next will", async (path, destination) => {
+    fetchRedirects.mockResolvedValue([
+      { source: "/docs/:slug", destination: "/guides/:slug", permanent: false },
+      {
+        source: "/promo/:id",
+        destination: "/new?ref=:id#top",
+        permanent: true,
+      },
+    ]);
+    const { matchRedirect } = await import("@/lib/redirects");
+    const shipped = (await redirects()) as Parameters<typeof matchRedirect>[0];
+    expect(matchRedirect(shipped, path)?.destination).toBe(destination);
   });
 
   it.each([
@@ -70,18 +107,21 @@ describe("next.config redirects()", () => {
     ["/old", "/new#:missing"],
     ["/old/(.*)", "/new?x=:0"],
     ["/:x((?:a+)+)b", "/new"],
-  ])(
-    "drops %s -> %s, which would fail the build",
-    async (source, destination) => {
-      fetchRedirects.mockResolvedValue([
-        { source, destination, permanent: true },
-        { source: "/kept", destination: "/new", permanent: true },
-      ]);
-      expect(await redirects()).toEqual([
-        { source: "/kept", destination: "/new", permanent: true },
-      ]);
-    }
-  );
+    ["/:p1*/:p2*/:p3*/z", "/new"],
+    ["/old/:id+", "/new"],
+    ["/old/:id?", "/new"],
+    ["/go/:x*", "/:x*/evil.com/login"],
+    ["/:a/:b", "/x/:a*:b"],
+  ])("drops %s -> %s (unbuildable or unsafe)", async (source, destination) => {
+    fetchRedirects.mockResolvedValue([
+      { source, destination, permanent: true },
+      { source: "/kept", destination: "/new", permanent: true },
+    ]);
+    expect(await redirects()).toEqual([
+      { source: "/kept.md", destination: "/new.md", permanent: true },
+      { source: "/kept", destination: "/new", permanent: true },
+    ]);
+  });
 
   it("returns [] and logs one error naming project, dataset and status when Sanity fails", async () => {
     vi.resetModules();
