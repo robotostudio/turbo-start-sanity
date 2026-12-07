@@ -1,12 +1,13 @@
 import { expect, test } from "./fixtures";
 
 // A page, its Markdown twin (rewritten by the proxy) and an API route: every
-// kind of response the site serves carries the headers. The API route takes
-// POST only, so a GET is its 405.
+// kind of response the site serves carries the headers, a 404 too. The API
+// route takes POST only, so a GET is its 405.
 const ROUTES = [
   { path: "/", status: 200 },
   { path: "/index.md", status: 200 },
   { path: "/api/revalidate-sync-tags", status: 405 },
+  { path: `/no-such-page-${crypto.randomUUID()}`, status: 404 },
 ];
 
 test.describe("Security headers", { tag: "@smoke" }, () => {

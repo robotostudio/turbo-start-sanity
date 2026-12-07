@@ -16,9 +16,16 @@ import { sanity } from "next-sanity/live/cache-life";
  * `next dev` also allows a local Studio, because a local `.env` often names
  * the deployed one. Framing only: a full CSP would have to list every script.
  */
+const studioUrl = new URL(env.NEXT_PUBLIC_SANITY_STUDIO_URL);
+// `z.url()` accepts `https://*.sanity.studio`, and `.origin` keeps the `*`,
+// which would let every Studio frame the site again.
+if (!/^https?:$/.test(studioUrl.protocol) || studioUrl.hostname.includes("*")) {
+  throw new Error("NEXT_PUBLIC_SANITY_STUDIO_URL must be one http(s) origin");
+}
+
 const frameAncestors = [
   "'self'",
-  new URL(env.NEXT_PUBLIC_SANITY_STUDIO_URL).origin,
+  studioUrl.origin,
   "https://www.sanity.io",
   ...(process.env.NODE_ENV === "development" ? ["http://localhost:3333"] : []),
 ].join(" ");
@@ -34,8 +41,7 @@ const securityHeaders = [
     key: "Permissions-Policy",
     value: "camera=(), microphone=(), geolocation=()",
   },
-  // Off Vercel only: Vercel sends a stronger HSTS of its own, which this
-  // would replace. Browsers ignore it over plain HTTP, so local dev is
+  // Off Vercel only: Vercel already sends HSTS, which this would replace. Browsers ignore it over plain HTTP, so local dev is
   // unaffected. `next start` drops these headers on `redirects()` responses.
   ...(process.env.VERCEL_ENV
     ? []
