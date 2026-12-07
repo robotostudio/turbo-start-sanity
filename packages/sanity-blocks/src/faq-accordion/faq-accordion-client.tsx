@@ -2,6 +2,7 @@
 
 import { BlockEyebrow } from "@workspace/sanity-blocks/internal/block-eyebrow";
 import { NEW_TAB_NOTE } from "@workspace/sanity-blocks/internal/new-tab-note";
+import { sanitizeHref } from "@workspace/sanity-blocks/internal/safe-href";
 import { cn } from "@workspace/tailwind-config/utils";
 import { ArrowRight, ArrowUpRight, Plus } from "lucide-react";
 import Link from "next/link";
@@ -523,7 +524,8 @@ function FaqHeader({
 }
 
 function FaqContactLink({ link }: Readonly<{ link: FaqLink }>) {
-  if (!(link.href && (link.description || link.title))) return null;
+  const href = sanitizeHref(link.href);
+  if (!(href && (link.description || link.title))) return null;
 
   return (
     <div className="flex flex-wrap items-center justify-end gap-2">
@@ -537,7 +539,7 @@ function FaqContactLink({ link }: Readonly<{ link: FaqLink }>) {
           link.openInNewTab ? NEW_TAB_NOTE : ""
         }`}
         className="focus-ring group inline-flex items-center gap-2 rounded-full py-1.5 pr-1.5 pl-1 focus-visible:outline-offset-0!"
-        href={link.href}
+        href={href}
         rel={link.openInNewTab ? "noopener noreferrer" : undefined}
         target={link.openInNewTab ? "_blank" : "_self"}
       >

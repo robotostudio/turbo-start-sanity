@@ -1,5 +1,6 @@
 "use client";
 
+import { sanitizeHref } from "@workspace/sanity-blocks/internal/safe-href";
 import { SanityButtons } from "@workspace/sanity-blocks/internal/sanity-buttons";
 import { cn } from "@workspace/tailwind-config/utils";
 import {
@@ -206,31 +207,38 @@ export function Navbar({
                       </NavigationMenuTrigger>
                       <NavigationMenuContent>
                         <ul className="flex w-max max-w-sm flex-col gap-1 p-2">
-                          {column.links?.map((link: ColumnLink) => (
-                            <li key={link._key}>
-                              <NavigationMenuLink
-                                className="hover-surface group flex flex-col gap-0.5 rounded-none px-3 py-2.5 focus-ring-inset"
-                                closeOnClick
-                                render={<NavLink href={link.href ?? "#"} />}
-                              >
-                                <span className="font-light font-mono text-foreground text-sm uppercase tracking-normal">
-                                  {link.name}
-                                </span>
-                                {link.description ? (
-                                  <span className="line-clamp-2 text-muted-foreground text-sm">
-                                    {link.description}
+                          {column.links?.map((link: ColumnLink) => {
+                            const href = sanitizeHref(link.href);
+                            if (!href) {
+                              return null;
+                            }
+                            return (
+                              <li key={link._key}>
+                                <NavigationMenuLink
+                                  className="hover-surface group flex flex-col gap-0.5 rounded-none px-3 py-2.5 focus-ring-inset"
+                                  closeOnClick
+                                  render={<NavLink href={href} />}
+                                >
+                                  <span className="font-light font-mono text-foreground text-sm uppercase tracking-normal">
+                                    {link.name}
                                   </span>
-                                ) : null}
-                              </NavigationMenuLink>
-                            </li>
-                          ))}
+                                  {link.description ? (
+                                    <span className="line-clamp-2 text-muted-foreground text-sm">
+                                      {link.description}
+                                    </span>
+                                  ) : null}
+                                </NavigationMenuLink>
+                              </li>
+                            );
+                          })}
                         </ul>
                       </NavigationMenuContent>
                     </NavigationMenuItem>
                   );
                 }
                 if (column.type === "link") {
-                  if (!column.href) {
+                  const href = sanitizeHref(column.href);
+                  if (!href) {
                     return null;
                   }
                   return (
@@ -238,7 +246,7 @@ export function Navbar({
                       <NavigationMenuLink
                         data-nav-adaptive=""
                         className={cn("flex items-center", NAV_LINK_CLASS)}
-                        render={<NavLink href={column.href} />}
+                        render={<NavLink href={href} />}
                       >
                         {column.name}
                       </NavigationMenuLink>

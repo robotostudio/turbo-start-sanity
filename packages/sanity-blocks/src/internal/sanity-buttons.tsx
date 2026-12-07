@@ -4,7 +4,7 @@ import Link from "next/link";
 import type { ComponentProps } from "react";
 
 import { NewTabNote } from "./new-tab-note";
-import { sanitizeHref } from "./safe-href";
+import { sanitizeHref, showBrokenLinkHint } from "./safe-href";
 
 export interface ButtonProps {
   _key?: string | null;
@@ -57,7 +57,10 @@ function SanityButton({
 }: Readonly<SanityButtonRenderProps>) {
   const safeHref = sanitizeHref(href);
   if (!safeHref) {
-    return <Button>Link Broken</Button>;
+    if (showBrokenLinkHint(href, text)) {
+      return <Button>Link Broken</Button>;
+    }
+    return text ? <span>{text}</span> : null;
   }
 
   return (

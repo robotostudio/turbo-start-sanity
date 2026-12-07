@@ -94,9 +94,10 @@ function SocialLinks({ data }: Readonly<SocialLinksProps>) {
       Icon: RedditBrandIcon,
       label: "Join us on Reddit",
     },
-  ]
-    .map((link) => ({ ...link, url: sanitizeHref(link.url) }))
-    .filter((link) => link.url);
+  ].flatMap((link) => {
+    const url = sanitizeHref(link.url);
+    return url ? [{ ...link, url }] : [];
+  });
 
   return (
     <ul className="-mx-1.5 flex items-center">
@@ -105,7 +106,7 @@ function SocialLinks({ data }: Readonly<SocialLinksProps>) {
           <Link
             aria-label={`${label}${NEW_TAB_NOTE}`}
             className="focus-ring-inset group inline-flex cursor-pointer items-center justify-center p-1.5 focus-visible:outline-accent-green-foreground!"
-            href={url ?? "#"}
+            href={url}
             prefetch={false}
             rel="noopener noreferrer"
             target="_blank"

@@ -47,6 +47,14 @@ describe("sanitizeHref", () => {
   it("drops a javascript: url that leans on leading whitespace to hide", () => {
     expect(sanitizeHref("\n javascript:alert(1)")).toBeUndefined();
   });
+
+  // The rich-text GROQ fragment falls back to "#" for a link with no target:
+  // a link that goes nowhere is no link.
+  it("drops a bare # so the caller renders no dead link", () => {
+    expect(sanitizeHref("#")).toBeUndefined();
+    expect(sanitizeHref(" # ")).toBeUndefined();
+    expect(sanitizeHref("#section")).toBe("#section");
+  });
 });
 
 const BASE = "http://localhost:3000/api/disable-draft";

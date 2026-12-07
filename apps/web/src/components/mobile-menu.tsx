@@ -1,5 +1,6 @@
 "use client";
 
+import { sanitizeHref } from "@workspace/sanity-blocks/internal/safe-href";
 import { SanityButtons } from "@workspace/sanity-blocks/internal/sanity-buttons";
 import { cn } from "@workspace/tailwind-config/utils";
 import {
@@ -149,13 +150,14 @@ export function MobileMenu({
                 <Accordion>
                   {columns?.map((column) => {
                     if (column.type === "link") {
-                      if (!column.href) {
+                      const href = sanitizeHref(column.href);
+                      if (!href) {
                         return null;
                       }
                       return (
                         <NavLink
                           className="hover-surface focus-ring-inset -mx-3 flex items-center rounded-none px-3 py-3 font-light font-mono text-foreground text-sm uppercase tracking-normal"
-                          href={column.href}
+                          href={href}
                           key={column._key}
                           onClick={closeMenu}
                         >
@@ -180,7 +182,7 @@ export function MobileMenu({
                                 (link: Readonly<ColumnLink>) => (
                                   <MenuLink
                                     description={link.description || ""}
-                                    href={link.href || ""}
+                                    href={link.href}
                                     icon={
                                       menuIcons?.[
                                         menuLinkIconKey(column._key, link._key)

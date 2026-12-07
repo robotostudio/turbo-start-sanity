@@ -50,7 +50,7 @@ export type ColumnLink =
 
 export type MenuLinkProps = {
   name: string;
-  href: string;
+  href?: string | null;
   description?: string;
   icon?: ReactNode;
   onClick?: () => void;

@@ -1,3 +1,6 @@
+import { Logger } from "@workspace/logger";
+import { stegaClean } from "next-sanity";
+
 const ALLOWED_PROTOCOLS = new Set(["http:", "https:", "mailto:", "tel:"]);
 
 export function isSafeHref(href: string): boolean {
@@ -11,14 +14,35 @@ export function isSafeHref(href: string): boolean {
   }
 }
 
+/**
+ * The href an editor typed, if it is safe to render as a link. A bare `#`
+ * (the GROQ fallback for a link with no target) goes nowhere, so it counts as
+ * no link too.
+ */
 export function sanitizeHref(
   href?: string | null | undefined
 ): string | undefined {
   const trimmed = href?.trim();
-  if (!trimmed) {
+  if (!trimmed || trimmed === "#") {
     return undefined;
   }
   return isSafeHref(trimmed) ? trimmed : undefined;
+}
+
+const logger = new Logger("SafeHref");
+
+/**
+ * For a link `sanitizeHref` dropped: logs it, and says whether to show the
+ * editor a "Link Broken" hint. Only a preview shows it. Stega is on exactly in
+ * draft mode and encodes the link's own words (`href` is on its denylist), so
+ * no draft flag has to be threaded down to the block.
+ */
+export function showBrokenLinkHint(
+  href: string | null | undefined,
+  text: string | null | undefined
+): boolean {
+  logger.warn(`Dropped a link with no safe href: ${JSON.stringify(href)}`);
+  return Boolean(text) && stegaClean(text) !== text;
 }
 
 /**
