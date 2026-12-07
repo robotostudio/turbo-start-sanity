@@ -569,7 +569,7 @@ test("a backslash right before a link cannot escape the link", () => {
     },
   ]);
 
-  expect(md).toBe("see \\ [click](<https://x.com/ [x](javascript:alert(1))>)");
+  expect(md).toBe(`see \\\u200C[click](<${BREAKOUT_HREF}>)`);
 });
 
 // Whatever sits between the `\` and the link (an empty span, an inline object
@@ -593,7 +593,7 @@ test.each([
     },
   ]);
 
-  expect(md).toBe(`see \\ [click](<${BREAKOUT_HREF}>)`);
+  expect(md).toBe(`see \\\u200C[click](<${BREAKOUT_HREF}>)`);
 });
 
 test("a backslash in underlined text cannot escape a link", () => {
@@ -609,24 +609,42 @@ test("a backslash in underlined text cannot escape a link", () => {
     },
   ]);
 
-  expect(md).toBe(`see \\ [click](<${BREAKOUT_HREF}>)`);
+  expect(md).toBe(`see \\\u200C[click](<${BREAKOUT_HREF}>)`);
 });
 
-// Bold closes with `**` the library writes, so the `\` never touches the `[`;
-// a space there would stop the `**` from closing.
-test("a backslash at the end of bold text is not padded", () => {
+// When the link shares the text's decorator, the `**` closes after the link,
+// so the `\` sits right before the `[` again.
+test("a backslash in bold text cannot escape a bold link", () => {
   const md = portableTextToMarkdown([
     {
       _type: "block",
       style: "normal",
-      markDefs: [{ _key: "l", _type: "customLink", href: "/about" }],
+      markDefs: [{ _key: "l", _type: "customLink", href: BREAKOUT_HREF }],
       children: [
         { _type: "span", _key: "a", text: "see \\", marks: ["strong"] },
-        { _type: "span", _key: "b", text: "click", marks: ["l"] },
+        { _type: "span", _key: "b", text: "click", marks: ["strong", "l"] },
       ],
     },
   ]);
 
-  expect(md).not.toContain("\\ **");
-  expect(md).toContain("[click](/about)");
+  expect(md).toBe(`**see \\\u200C[click](<${BREAKOUT_HREF}>)**`);
+});
+
+// The pad is invisible and not whitespace, so bold and italic still close.
+test.each([
+  ["strong", "**bold \\\u200C** after"],
+  ["em", "_bold \\\u200C_ after"],
+])("a backslash at the end of %s text keeps it closing", (mark, out) => {
+  const md = portableTextToMarkdown([
+    {
+      _type: "block",
+      style: "normal",
+      children: [
+        { _type: "span", _key: "a", text: "bold \\", marks: [mark] },
+        { _type: "span", _key: "b", text: " after", marks: [] },
+      ],
+    },
+  ]);
+
+  expect(md).toBe(out);
 });
