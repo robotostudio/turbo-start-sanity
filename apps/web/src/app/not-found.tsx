@@ -12,7 +12,7 @@ export function generateMetadata(): Promise<Metadata> {
 export default function NotFound() {
   return (
     <main
-      className="flex min-h-[calc(100svh-4rem)] flex-col items-center justify-center px-6 py-24"
+      className="flex min-h-[calc(100svh-4rem)] scroll-mt-16 flex-col items-center justify-center px-6 py-24"
       id={MAIN_CONTENT_ID}
     >
       <div className="grid w-full max-w-2xl justify-items-center gap-8 text-center">

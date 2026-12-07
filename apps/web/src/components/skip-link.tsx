@@ -1,5 +1,6 @@
 // Every page's <main> carries this id, so the skip link always has a target.
-export const MAIN_CONTENT_ID = "main";
+// Heading slugs never hold "_", so no rich-text heading can take this id.
+export const MAIN_CONTENT_ID = "main_content";
 
 /** The first tab stop on every page: jumps a keyboard user past the navbar.
  * Off screen until focused, then pinned above the sticky navbar. */

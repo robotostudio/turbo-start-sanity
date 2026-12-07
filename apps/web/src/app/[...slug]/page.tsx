@@ -155,7 +155,7 @@ function SlugPageContent({
   if (!Array.isArray(pageBuilder) || pageBuilder.length === 0) {
     return (
       <main
-        className="flex min-h-[50vh] flex-col items-center justify-center p-4 text-center"
+        className="flex min-h-[50vh] scroll-mt-16 flex-col items-center justify-center p-4 text-center"
         id={MAIN_CONTENT_ID}
       >
         <h1 className="mb-4 font-semibold text-2xl capitalize">{title}</h1>
@@ -181,7 +181,7 @@ function SlugPageContent({
         <Breadcrumbs crumbs={crumbs} />
       )}
       <main
-        className={hasLeadingHero ? "-mt-16" : undefined}
+        className={hasLeadingHero ? "-mt-16" : "scroll-mt-16"}
         id={MAIN_CONTENT_ID}
       >
         <PageHeading pageBuilder={pageBuilder} title={title} />

@@ -54,7 +54,7 @@ async function CachedHome({ perspective, stega }: DynamicFetchOptions) {
 
   if (!homePageData) {
     return (
-      <main id={MAIN_CONTENT_ID}>
+      <main className="scroll-mt-16" id={MAIN_CONTENT_ID}>
         <p>No home page data</p>
       </main>
     );

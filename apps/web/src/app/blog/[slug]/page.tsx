@@ -160,7 +160,7 @@ function BlogPageContent({ data }: Readonly<{ data: BlogPageData }>) {
   const tocHeadings = getTableOfContents(richText);
 
   return (
-    <main className="bg-background" id={MAIN_CONTENT_ID}>
+    <main className="scroll-mt-16 bg-background" id={MAIN_CONTENT_ID}>
       <ArticleJsonLd article={data} />
       <Breadcrumbs
         crumbs={[
