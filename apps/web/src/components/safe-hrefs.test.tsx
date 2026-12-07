@@ -6,14 +6,13 @@ import { GithubStars } from "@/components/github-stars";
 import { Navbar } from "@/components/navbar";
 import type { NavigationData } from "@/types";
 
-// oxlint-disable-next-line roboto/no-module-mocking, vitest/prefer-import-in-mock -- the image and URL helpers read @workspace/env/client directly; a partial env fails the typed form
+// oxlint-disable-next-line vitest/prefer-import-in-mock -- the image and URL helpers read @workspace/env/client directly; a partial env fails the typed form
 vi.mock("@workspace/env/client", () => ({ env: {} }));
 
 const UNSAFE = "data:text/html,<script>alert(1)</script>";
 
 function navbar(columns: unknown[]) {
   // SAFETY: the navbar reads only each column's key, type, name, title, href and links.
-  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- partial columns: the navbar reads only key, type, name, title, href and links
   const navbarData = { columns } as NavigationData["navbarData"];
 
   return renderToStaticMarkup(

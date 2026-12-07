@@ -1,10 +1,10 @@
 import { NextRequest } from "next/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-// oxlint-disable-next-line roboto/no-module-mocking, vitest/prefer-import-in-mock -- proxy.ts reads @workspace/env/client directly; an empty env fails the typed form
+// oxlint-disable-next-line vitest/prefer-import-in-mock -- proxy.ts reads @workspace/env/client directly; an empty env fails the typed form
 vi.mock("@workspace/env/client", () => ({ env: {} }));
 
-// oxlint-disable-next-line roboto/no-module-mocking, vitest/prefer-import-in-mock -- proxy.ts imports its query directly; a plain string fails the typed defineQuery literal
+// oxlint-disable-next-line vitest/prefer-import-in-mock -- proxy.ts imports its query directly; a plain string fails the typed defineQuery literal
 vi.mock("@workspace/sanity/query", () => ({
   queryBlogListTotal: "count(*[_type == 'blog'])",
 }));
@@ -12,7 +12,7 @@ vi.mock("@workspace/sanity/query", () => ({
 const fetchTotal =
   vi.fn<(query: string, params: { category: string }) => Promise<number>>();
 
-// oxlint-disable-next-line roboto/no-module-mocking, vitest/prefer-import-in-mock -- proxy.ts imports its client directly; a fetch-only client fails the typed form
+// oxlint-disable-next-line vitest/prefer-import-in-mock -- proxy.ts imports its client directly; a fetch-only client fails the typed form
 vi.mock("@workspace/sanity/client", () => ({ client: { fetch: fetchTotal } }));
 
 const { proxy } = await import("./proxy");

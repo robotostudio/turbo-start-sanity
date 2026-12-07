@@ -18,7 +18,7 @@ async function groq<T>(
 ): Promise<T> {
   const result = await evaluate(parse(query), { dataset, params });
 
-  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- SAFETY: T is the shape of the caller's GROQ projection, run over the caller's own fixture.
+  // SAFETY: T is the shape of the caller's GROQ projection, run over the caller's own fixture.
   return (await result.get()) as T;
 }
 

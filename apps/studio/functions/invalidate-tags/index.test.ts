@@ -25,7 +25,6 @@ async function invoke(
     .mockResolvedValue(new Response(null, { status: 200 })),
 ) {
   // SAFETY: the handler reads only event.data and done, never the context.
-  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the handler reads only event.data and done, never the context
   const envelope = {
     event: { data: { syncTags: ["s1:abc", "s1:def"] } },
     done,

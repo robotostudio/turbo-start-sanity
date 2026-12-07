@@ -6,7 +6,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 const cacheLife =
   vi.fn<(profile: string | { revalidate?: number; expire?: number }) => void>();
 
-// oxlint-disable-next-line roboto/no-module-mocking -- github-stars.ts imports next/cache directly; no seam to inject
 vi.mock(import("next/cache"), () => ({
   cacheLife,
   cacheTag: vi.fn<(...tags: string[]) => void>(),

@@ -55,7 +55,6 @@ export const customUrl = defineType({
       validation: (Rule) => [
         Rule.custom((value, { parent }) => {
           // SAFETY: Sanity passes the enclosing `customUrl` object (or nothing) as a field's parent.
-          // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- Sanity passes the enclosing `customUrl` object (or nothing) as a field's parent
           const type = (parent as CustomUrlParent | undefined)?.type;
 
           if (type === "external") {
@@ -95,7 +94,6 @@ export const customUrl = defineType({
       validation: (rule) => [
         rule.custom((value, { parent }) => {
           // SAFETY: Sanity passes the enclosing `customUrl` object (or nothing) as a field's parent.
-          // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- Sanity passes the enclosing `customUrl` object (or nothing) as a field's parent
           const type = (parent as CustomUrlParent | undefined)?.type;
 
           if (type === "internal" && !value?._ref) {

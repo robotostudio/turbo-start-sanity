@@ -21,9 +21,7 @@ describe(isSafeHref, () => {
   });
 
   it.each([
-    // oxlint-disable-next-line eslint/no-script-url -- test input: the guard must reject a javascript: URL
     "javascript:alert(1)",
-    // oxlint-disable-next-line eslint/no-script-url -- test input: the guard must reject a mixed-case javascript: URL
     "JavaScript:alert(1)",
     "  javascript:alert(1)",
     "data:text/html;base64,PHNjcmlwdD5hbGVydCgxKTwvc2NyaXB0Pg==",
@@ -48,7 +46,6 @@ describe(sanitizeHref, () => {
   });
 
   it("drops a javascript: url so the caller renders unlinked content", () => {
-    // oxlint-disable-next-line eslint/no-script-url -- test input: the sanitizer must drop a javascript: URL
     expect(sanitizeHref("javascript:fetch('//evil')")).toBeUndefined();
   });
 

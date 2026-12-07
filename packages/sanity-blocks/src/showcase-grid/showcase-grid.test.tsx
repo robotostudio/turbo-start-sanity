@@ -83,13 +83,11 @@ test("the ShowcaseGrid links a card out when it has a url", () => {
 test("the ShowcaseGrid drops a javascript: url rather than rendering it", () => {
   const html = renderToStaticMarkup(
     <ShowcaseGrid
-      // oxlint-disable-next-line eslint/no-script-url -- test input: the block must drop a javascript: URL
       items={[item("a", { url: "javascript:alert(1)" })]}
       title="Showcase"
     />,
   );
 
-  // oxlint-disable-next-line eslint/no-script-url -- asserts the javascript: scheme never reaches the markup
   expect(html).not.toContain("javascript:");
 });
 

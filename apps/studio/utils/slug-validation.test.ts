@@ -93,7 +93,7 @@ describe("slug unique validator", () => {
       .mockResolvedValue(taken);
 
     // SAFETY: a partial fake; the validator reads only document._id and getClient().fetch.
-    // oxlint-disable-next-line roboto/no-chained-type-assertions, typescript/no-unsafe-type-assertion -- a partial fake; the validator reads only document._id and getClient().fetch
+    // oxlint-disable-next-line roboto/no-chained-type-assertions -- a partial fake; the validator reads only document._id and getClient().fetch
     const context = {
       document: { _id: "drafts.abc", _type: "page" },
       getClient: () => ({ fetch }),

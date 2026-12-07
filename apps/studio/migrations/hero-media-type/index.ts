@@ -53,7 +53,6 @@ export default defineMigration({
   migrate: {
     async document(doc, context) {
       // SAFETY: this migration runs only on the document types listed above, whose `pageBuilder` is an array of blocks.
-      // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- this migration runs only on the document types listed above, whose `pageBuilder` is an array of blocks
       const blocks = (doc as { pageBuilder?: Block[] }).pageBuilder ?? [];
 
       const missing = blocks

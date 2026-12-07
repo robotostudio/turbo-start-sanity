@@ -44,7 +44,6 @@ function isAskBody(body: unknown): body is AskBody {
   return (
     body instanceof Object &&
     "question" in body &&
-    // oxlint-disable-next-line roboto/no-runtime-typeof -- this guard is the parser at the request-body boundary
     typeof body.question === "string"
   );
 }

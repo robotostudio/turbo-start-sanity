@@ -11,10 +11,9 @@ const env: RevalidateEnv = {};
 const revalidateTag =
   vi.fn<(tag: string, profile: string | { expire?: number }) => undefined>();
 
-// oxlint-disable-next-line roboto/no-module-mocking, vitest/prefer-import-in-mock -- the route reads @workspace/env/server directly; a one-key env fails the typed form
+// oxlint-disable-next-line vitest/prefer-import-in-mock -- the route reads @workspace/env/server directly; a one-key env fails the typed form
 vi.mock("@workspace/env/server", () => ({ env }));
 
-// oxlint-disable-next-line roboto/no-module-mocking -- the route imports next/cache directly; no seam to inject
 vi.mock(import("next/cache"), () => ({ revalidateTag }));
 
 const { POST } = await import("./route");

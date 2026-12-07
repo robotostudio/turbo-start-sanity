@@ -80,7 +80,6 @@ export const sanityFetch = async <const Q extends string>(
 
   // SAFETY: StegaCleaned only drops the type-level StegaString brand; the
   // runtime value is the same object (see the comment above).
-  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- unbranding is type-level only; the runtime value is unchanged
   return result as Omit<LiveFetchResult<Q>, "data"> & { data: LiveData<Q> };
 };
 

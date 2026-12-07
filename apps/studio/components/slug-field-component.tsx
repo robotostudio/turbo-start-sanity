@@ -33,7 +33,6 @@ async function copyToClipboard(text: string): Promise<void> {
 /** The title and type of the document this field sits in. */
 function useDocumentTitleAndType() {
   // SAFETY: the empty path reads the whole document this field sits in.
-  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the empty path reads the whole document this field sits in
   const document = useFormValue([]) as
     | { _type: string; title?: string }
     | undefined;

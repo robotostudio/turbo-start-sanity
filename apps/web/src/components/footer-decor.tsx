@@ -81,7 +81,6 @@ export function FooterMark(): JSX.Element {
             fill="url(#footer-mark-dots)"
             key={frame.slice(0, 16)}
             // SAFETY: React's CSSProperties has no custom properties; `--frame-index` is a plain number the `.mark-frame` CSS reads.
-            // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- React's CSSProperties has no custom properties; `--frame-index` is a plain number the `.mark-frame` CSS reads
             style={{ "--frame-index": index } as CSSProperties}
           />
         ))}

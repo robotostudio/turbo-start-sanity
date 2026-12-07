@@ -7,7 +7,7 @@ interface NewsletterEnv {
 
 const env: NewsletterEnv = {};
 
-// oxlint-disable-next-line roboto/no-module-mocking, vitest/prefer-import-in-mock -- newsletter.ts reads @workspace/env/server directly; a one-key env fails the typed form
+// oxlint-disable-next-line vitest/prefer-import-in-mock -- newsletter.ts reads @workspace/env/server directly; a one-key env fails the typed form
 vi.mock("@workspace/env/server", () => ({ env }));
 
 // The rate limiter is per IP and lives for the module, so each test signs up
@@ -22,7 +22,6 @@ function freshIp() {
   return `203.0.113.${ipCounter.last}`;
 }
 
-// oxlint-disable-next-line roboto/no-module-mocking -- the action imports next/headers directly; no seam to inject
 vi.mock(import("next/headers"), () => ({
   headers: vi.fn<() => Promise<Headers>>().mockResolvedValue(requestHeaders),
 }));
@@ -105,7 +104,7 @@ describe("subscribeNewsletter", () => {
 
     for (let i = 0; i < 6; i++) {
       states.push(
-        // oxlint-disable-next-line eslint/no-await-in-loop -- the limiter counts requests in arrival order, so each must land before the next
+        // The limiter counts requests in arrival order, so each must land before the next.
         await subscribeNewsletter(IDLE, form({ email: "ada@example.com" })),
       );
     }
@@ -133,7 +132,7 @@ describe("subscribeNewsletter", () => {
 
     for (let i = 0; i < 5; i++) {
       requestHeaders.set("x-forwarded-for", `198.51.100.${i}, ${ip}`);
-      // oxlint-disable-next-line eslint/no-await-in-loop -- the limiter counts requests in arrival order, so each must land before the next
+      // The limiter counts requests in arrival order, so each must land before the next.
       await subscribeNewsletter(IDLE, form({ email: "not-mail" }));
     }
 
