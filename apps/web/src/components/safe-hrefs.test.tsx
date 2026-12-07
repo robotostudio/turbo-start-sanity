@@ -42,9 +42,16 @@ describe("editor-supplied hrefs in the app shell", () => {
         title: "Resources",
         links: [{ _key: "l", name: "Evil", href: UNSAFE }],
       },
+      {
+        _key: "col2",
+        type: "column",
+        title: "Company",
+        links: [{ _key: "l2", name: "About", href: "/about" }],
+      },
     ]);
 
     expect(html).not.toContain("Resources");
+    expect(html).toContain("Company");
   });
 
   it("drops a mobile menu link whose href is unsafe or a bare #", () => {

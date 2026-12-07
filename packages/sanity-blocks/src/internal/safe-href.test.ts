@@ -1,6 +1,11 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
-import { internalPathOnly, isSafeHref, sanitizeHref } from "./safe-href";
+import {
+  internalPathOnly,
+  isSafeHref,
+  sanitizeHref,
+  showBrokenLinkHint,
+} from "./safe-href";
 
 describe("isSafeHref", () => {
   it.each([
@@ -100,5 +105,19 @@ describe("sanitizeHref, relative forms the Studio accepts", () => {
 
   it("drops a # that carries preview stega", () => {
     expect(sanitizeHref("#​‌​‌")).toBeUndefined();
+  });
+});
+
+describe("showBrokenLinkHint", () => {
+  it("logs each dropped link once, with its words", () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    showBrokenLinkHint("#", "Pricing once");
+    showBrokenLinkHint("#", "Pricing once");
+
+    expect(warn).toHaveBeenCalledTimes(1);
+    expect(warn).toHaveBeenCalledWith(
+      expect.stringContaining('Dropped "Pricing once": "#"')
+    );
+    warn.mockRestore();
   });
 });

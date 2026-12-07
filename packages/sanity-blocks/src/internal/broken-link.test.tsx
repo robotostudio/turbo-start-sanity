@@ -34,7 +34,9 @@ test("a button with an unsafe href shows its words, not 'Link Broken', to visito
   expect(html).not.toContain("Link Broken");
   expect(html).toContain("Get started");
   expect(html).not.toContain("<a");
-  expect(warn).toHaveBeenCalled();
+  expect(warn).toHaveBeenCalledWith(
+    expect.stringContaining("[SafeHref] WARN: Dropped")
+  );
 });
 
 test("a button with an unsafe href keeps the 'Link Broken' hint in a preview", () => {
@@ -65,7 +67,9 @@ test("a text link with no target shows its words, not 'Link Broken', to visitors
   expect(html).not.toContain("Link Broken");
   expect(html).toContain("read more");
   expect(html).not.toContain("<a");
-  expect(warn).toHaveBeenCalled();
+  expect(warn).toHaveBeenCalledWith(
+    expect.stringContaining("[SafeHref] WARN: Dropped")
+  );
 });
 
 test("a text link with no target keeps the 'Link Broken' hint in a preview", () => {
