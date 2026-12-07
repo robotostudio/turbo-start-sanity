@@ -91,17 +91,19 @@ test("custom links become absolute when baseUrl is provided", () => {
   expect(md).toBe("[a link](https://example.com/features)");
 });
 
-test("custom links with an unsafe scheme drop to an empty target", () => {
-  const md = portableTextToMarkdown([
+// One paragraph whose only span is a `customLink` to `href`.
+const linkToMarkdown = (href: string, text = "click me") =>
+  portableTextToMarkdown([
     {
       _type: "block",
       style: "normal",
-      markDefs: [
-        { _key: "l", _type: "customLink", href: "javascript:alert(1)" },
-      ],
-      children: [{ _type: "span", text: "click me", marks: ["l"] }],
+      markDefs: [{ _key: "l", _type: "customLink", href }],
+      children: [{ _type: "span", text, marks: ["l"] }],
     },
   ]);
+
+test("custom links with an unsafe scheme drop to an empty target", () => {
+  const md = linkToMarkdown("javascript:alert(1)");
 
   // The `javascript:` scheme is stripped by formatUrl, so no executable target
   // is emitted.
@@ -109,16 +111,7 @@ test("custom links with an unsafe scheme drop to an empty target", () => {
 });
 
 test("unsafe scheme with embedded control chars is still blocked", () => {
-  const md = portableTextToMarkdown([
-    {
-      _type: "block",
-      style: "normal",
-      markDefs: [
-        { _key: "l", _type: "customLink", href: "java\nscript:alert(1)" },
-      ],
-      children: [{ _type: "span", text: "click me", marks: ["l"] }],
-    },
-  ]);
+  const md = linkToMarkdown("java\nscript:alert(1)");
 
   // Browsers ignore the newline, so `java\nscript:` resolves to `javascript:`.
   expect(md).toBe("[click me]()");
@@ -133,14 +126,7 @@ test.each([
 ])(
   "custom link with a scheme the site would not link (%s) drops to an empty target",
   (href) => {
-    const md = portableTextToMarkdown([
-      {
-        _type: "block",
-        style: "normal",
-        markDefs: [{ _key: "l", _type: "customLink", href }],
-        children: [{ _type: "span", text: "click me", marks: ["l"] }],
-      },
-    ]);
+    const md = linkToMarkdown(href);
 
     expect(md).toBe("[click me]()");
   }
@@ -153,14 +139,7 @@ test.each([
   "#faq",
   "?ref=newsletter",
 ])("custom link with an allowed href (%s) keeps its target", (href) => {
-  const md = portableTextToMarkdown([
-    {
-      _type: "block",
-      style: "normal",
-      markDefs: [{ _key: "l", _type: "customLink", href }],
-      children: [{ _type: "span", text: "click me", marks: ["l"] }],
-    },
-  ]);
+  const md = linkToMarkdown(href);
 
   expect(md).toBe(`[click me](${href})`);
 });
@@ -284,14 +263,7 @@ test("empty code block serializes to nothing", () => {
 });
 
 test("wraps link URLs containing parens or spaces in angle brackets", () => {
-  const md = portableTextToMarkdown([
-    {
-      _type: "block",
-      style: "normal",
-      markDefs: [{ _key: "l", _type: "customLink", href: "/foo_(bar)" }],
-      children: [{ _type: "span", text: "link", marks: ["l"] }],
-    },
-  ]);
+  const md = linkToMarkdown("/foo_(bar)", "link");
 
   expect(md).toBe("[link](</foo_(bar)>)");
 });
@@ -510,20 +482,7 @@ test("never emits raw JSX-style tags", () => {
 // The `<...>` form ends at the first `>`, so a target holding one could close
 // it early and start a link of its own that never went through the check.
 test("a target with < or > cannot break out of the angle-bracket form", () => {
-  const md = portableTextToMarkdown([
-    {
-      _type: "block",
-      style: "normal",
-      markDefs: [
-        {
-          _key: "l",
-          _type: "customLink",
-          href: "https://x.com/a> [x](javascript:alert(1)) <",
-        },
-      ],
-      children: [{ _type: "span", text: "click me", marks: ["l"] }],
-    },
-  ]);
+  const md = linkToMarkdown("https://x.com/a> [x](javascript:alert(1)) <");
 
   expect(md).toBe(
     "[click me](<https://x.com/a%3E [x](javascript:alert(1)) %3C>)"
@@ -539,14 +498,7 @@ test.each([
   ],
   ["https://x.com/a\\", "[click me](https://x.com/a\\\\)"],
 ])("a backslash in %s cannot escape the end of the target", (href, out) => {
-  const md = portableTextToMarkdown([
-    {
-      _type: "block",
-      style: "normal",
-      markDefs: [{ _key: "l", _type: "customLink", href }],
-      children: [{ _type: "span", text: "click me", marks: ["l"] }],
-    },
-  ]);
+  const md = linkToMarkdown(href);
 
   expect(md).toBe(out);
 });
@@ -554,53 +506,23 @@ test.each([
 // A label is editor text too: a trailing `\` would escape the closing `]`, so
 // the outer link never forms and the target's own text parses as a link.
 test("a backslash at the end of a link label cannot escape the label", () => {
-  const md = portableTextToMarkdown([
-    {
-      _type: "block",
-      style: "normal",
-      markDefs: [
-        {
-          _key: "l",
-          _type: "customLink",
-          href: "https://x.com/ [x](javascript:alert(1))",
-        },
-      ],
-      children: [{ _type: "span", text: "click me\\", marks: ["l"] }],
-    },
-  ]);
+  const md = linkToMarkdown(
+    "https://x.com/ [x](javascript:alert(1))",
+    "click me\\"
+  );
 
   expect(md).toBe("[click me\\\\](<https://x.com/ [x](javascript:alert(1))>)");
 });
 
 test("brackets in a link label are escaped", () => {
-  const md = portableTextToMarkdown([
-    {
-      _type: "block",
-      style: "normal",
-      markDefs: [{ _key: "l", _type: "customLink", href: "/about" }],
-      children: [{ _type: "span", text: "a] [b", marks: ["l"] }],
-    },
-  ]);
+  const md = linkToMarkdown("/about", "a] [b");
 
   expect(md).toBe("[a\\] \\[b](/about)");
 });
 
 // CommonMark counts DEL as a control character, and a bare target ends there.
 test("DEL is stripped from a link target like the other control chars", () => {
-  const md = portableTextToMarkdown([
-    {
-      _type: "block",
-      style: "normal",
-      markDefs: [
-        {
-          _key: "l",
-          _type: "customLink",
-          href: "https://x.com/\u007F[x][ref]",
-        },
-      ],
-      children: [{ _type: "span", text: "click me", marks: ["l"] }],
-    },
-  ]);
+  const md = linkToMarkdown("https://x.com/\u007F[x][ref]");
 
   expect(md).toBe("[click me](https://x.com/[x][ref])");
 });
