@@ -7,6 +7,36 @@ import { queryRedirects } from "@workspace/sanity/query";
 import type { NextConfig } from "next";
 import { sanity } from "next-sanity/live/cache-life";
 
+/**
+ * Who may frame the site: itself, the Studio (Presentation previews the site
+ * in an iframe) and the Sanity Dashboard, which frames the Studio in turn —
+ * `frame-ancestors` checks every page above the site, not only its parent.
+ * `next dev` also allows a local Studio, because a local `.env` often names
+ * the deployed one. Framing only: a full CSP would have to list every script.
+ */
+const frameAncestors = [
+  "'self'",
+  new URL(env.NEXT_PUBLIC_SANITY_STUDIO_URL).origin,
+  "https://*.sanity.io",
+  ...(process.env.NODE_ENV === "development" ? ["http://localhost:3333"] : []),
+].join(" ");
+
+const securityHeaders = [
+  {
+    key: "Content-Security-Policy",
+    value: `frame-ancestors ${frameAncestors}`,
+  },
+  { key: "X-Content-Type-Options", value: "nosniff" },
+  { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+  {
+    key: "Permissions-Policy",
+    value: "camera=(), microphone=(), geolocation=()",
+  },
+  // Vercel sends this on its own domains; this covers every other host.
+  // Browsers ignore it over plain HTTP, so local dev is unaffected.
+  { key: "Strict-Transport-Security", value: "max-age=63072000" },
+];
+
 const nextConfig: NextConfig = {
   transpilePackages: ["@workspace/ui", "@workspace/sanity-blocks"],
   reactCompiler: true,
@@ -29,6 +59,9 @@ const nextConfig: NextConfig = {
         pathname: `/images/${env.NEXT_PUBLIC_SANITY_PROJECT_ID}/**`,
       },
     ],
+  },
+  async headers() {
+    return [{ source: "/:path*", headers: securityHeaders }];
   },
   async redirects() {
     const redirects = await client.fetch(queryRedirects);
