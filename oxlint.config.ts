@@ -1,9 +1,6 @@
 import roboto from "@robotostudio/oxc-config/oxlint";
 import { defineConfig } from "oxlint";
 
-/** The config's test files: the first of its overrides. */
-const tests = roboto.overrides[0].files;
-
 export default defineConfig({
   extends: [roboto],
   options: { typeAware: true, reportUnusedDisableDirectives: "error" },
@@ -16,18 +13,6 @@ export default defineConfig({
     "packages/sanity/src/sanity.types.ts",
   ],
   overrides: [
-    {
-      // @robotostudio/oxc-config 0.1.0 turns its `vitest/*` rules off at the
-      // top level, but loads the vitest plugin only for test files, so those
-      // offs never reach them. Apply them where the plugin runs.
-      files: tests,
-      plugins: ["vitest"],
-      rules: Object.fromEntries(
-        Object.entries(roboto.rules).filter(([rule]) =>
-          rule.startsWith("vitest/"),
-        ),
-      ),
-    },
     {
       // Sanity's own config files: the Sanity CLI reads their default export,
       // and they read the env, like the `*.config.*` files the config allows.

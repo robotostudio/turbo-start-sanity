@@ -29,7 +29,6 @@ describe("client env", () => {
       "NEXT_PUBLIC_VERCEL_URL",
       "NEXT_PUBLIC_VERCEL_PROJECT_PRODUCTION_URL",
     ]) {
-      // oxlint-disable-next-line unicorn/no-useless-undefined -- vi.stubEnv unsets a variable only when given undefined
       vi.stubEnv(name, undefined);
     }
   });

@@ -13,9 +13,7 @@
   "dependencies": {
     "@tailwindcss/postcss": "catalog:",
     "clsx": "^2.1.1",
-    "tailwind-merge": "^3.7.0",
-    "tailwindcss": "catalog:",
-    "tw-animate-css": "catalog:"
+    "tailwind-merge": "^3.7.0"
   },
   "devDependencies": {
     "@workspace/typescript-config": "workspace:*",

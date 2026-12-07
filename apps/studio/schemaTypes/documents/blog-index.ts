@@ -21,6 +21,8 @@ export const blogIndex = defineType({
       description:
         "The main heading that will appear at the top of your blog listing page",
       group: GROUP.MAIN_CONTENT,
+      validation: (Rule) =>
+        Rule.required().error("A blog listing page title is required"),
     }),
     defineField({
       name: "description",

@@ -38,6 +38,25 @@ export function mediaTypeOf(
   );
 }
 
+/** The clips `hasVideoSource` reads, on top of the path selection. */
+export interface HeroVideoSources extends HeroMediaSelection {
+  hevc?: string | null;
+  mobileWebm?: string | null;
+  webm?: string | null;
+}
+
+/**
+ * Whether the selected path carries a clip for some screen. Server-safe, so
+ * the hero can size its banner for a video before the client picks a rung.
+ */
+export function hasVideoSource(variant?: HeroVideoSources | null): boolean {
+  if (isMuxPath(mediaTypeOf(variant))) {
+    return Boolean(muxPlaybackId(variant?.mux));
+  }
+
+  return Boolean(variant?.webm || variant?.hevc || variant?.mobileWebm);
+}
+
 /** Whether this path plays a Mux asset, however it is delivered. */
 export function isMuxPath(type: HeroMediaType): boolean {
   return type === "mux" || type === "mux-mp4";

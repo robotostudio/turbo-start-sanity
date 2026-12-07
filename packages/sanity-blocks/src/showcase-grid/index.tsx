@@ -1,8 +1,9 @@
-import { resolveAssetId } from "@workspace/sanity-blocks/internal/asset-id";
 import type { SanityImageData } from "@workspace/sanity-blocks/internal/sanity-image";
+import { resolveAssetId } from "@workspace/sanity-blocks/internal/sanity-image-asset";
 import { cn } from "@workspace/tailwind-config/utils";
 import type { JSX } from "react";
 
+import { NewTabNote } from "../internal/new-tab-note";
 import { sanitizeHref } from "../internal/safe-href";
 import { FeaturedBanner } from "./featured-banner";
 import { AttributionMark, ScreenshotImage } from "./showcase-media";
@@ -97,7 +98,7 @@ function CardCaption({
       ) : null}
 
       <div className="relative flex min-w-0 items-center gap-2">
-        <AttributionMark item={item} />
+        <AttributionMark decorative={clickable} item={item} />
         <span
           className={cn(
             "truncate text-base leading-6 font-normal tracking-[-0.015em] text-foreground",
@@ -132,6 +133,7 @@ function ShowcaseCard({ item }: Readonly<{ item: CardView }>) {
         data-nav-contrast="dark"
       >
         <ScreenshotImage
+          decorative={clickable}
           loading="lazy"
           name={item.name}
           screenshot={item.screenshot}
@@ -152,6 +154,7 @@ function ShowcaseCard({ item }: Readonly<{ item: CardView }>) {
       >
         <span className="sr-only">{`Visit ${item.name}`}</span>
         {body}
+        <NewTabNote />
       </a>
     );
   }
@@ -197,7 +200,7 @@ export function ShowcaseGrid({
 
   if (featuredItems.length === 0) {
     return (
-      <section className="block-section" id="showcase">
+      <section className="block-section">
         {title ? null : <h2 className="sr-only">{label}</h2>}
         <div className="container">
           <ShowcaseHeader description={description} title={title} />
@@ -207,7 +210,7 @@ export function ShowcaseGrid({
   }
 
   return (
-    <section className="block-section" id="showcase">
+    <section className="block-section">
       {title ? null : <h2 className="sr-only">{label}</h2>}
       <div className="flex flex-col gap-16">
         <div className="container">

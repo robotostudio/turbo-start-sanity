@@ -7,6 +7,7 @@ import {
   RedditIcon,
   XIcon,
 } from "@workspace/sanity-blocks/internal/icons";
+import { NEW_TAB_NOTE } from "@workspace/sanity-blocks/internal/new-tab-note";
 import {
   COPY_STATUS_CLASS,
   SWAP_HIDDEN,
@@ -30,6 +31,8 @@ interface ShareTarget {
   readonly webShare?: boolean;
 }
 
+// Each control's accessible name starts with its visible `label`, so a
+// voice-control user can say what they see ("Post", "Share").
 const SHARE_TARGETS: readonly ShareTarget[] = [
   {
     network: "X",
@@ -74,7 +77,7 @@ function ShareTargetLink({
   if (target.webShare === true) {
     return (
       <button
-        aria-label={`Share on ${target.network}`}
+        aria-label={`${target.label} on ${target.network}`}
         className={SHARE_CLASS}
         onClick={() => {
           onWebShare(href);
@@ -89,7 +92,7 @@ function ShareTargetLink({
 
   return (
     <a
-      aria-label={`Share on ${target.network}`}
+      aria-label={`${target.label} on ${target.network}${NEW_TAB_NOTE}`}
       className={SHARE_CLASS}
       href={href}
       rel="noopener noreferrer"

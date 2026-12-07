@@ -16,6 +16,7 @@
     "AI_GATEWAY_API_KEY",
     "SANITY_CONTEXT_ENDPOINT",
     "SANITY_CONTEXT_TOKEN",
+    "NEWSLETTER_SUBSCRIBE_URL",
     "SANITY_STUDIO_PROJECT_ID",
     "SANITY_STUDIO_DATASET",
     "SANITY_STUDIO_TITLE",
@@ -55,7 +56,14 @@
     "test:e2e": {
       "cache": false,
       "inputs": ["$TURBO_DEFAULT$", ".env*", "tests/**"],
-      "outputs": ["playwright-report/**", "test-results/**"]
+      "outputs": ["playwright-report/**", "test-results/**"],
+      "passThroughEnv": [
+        "VERCEL_AUTOMATION_BYPASS_SECRET",
+        "SANITY_E2E_SESSION_TOKEN",
+        "SANITY_E2E_DATASET",
+        "SANITY_E2E_FUNCTIONS_DEPLOYED",
+        "CI"
+      ]
     }
   }
 }

@@ -1,6 +1,3 @@
-"use client";
-
-import { useOptimistic } from "@sanity/visual-editing/react";
 import { env } from "@workspace/env/client";
 import { CTABlock } from "@workspace/sanity-blocks/cta/index";
 import { FaqAccordion } from "@workspace/sanity-blocks/faq-accordion/index";
@@ -12,23 +9,49 @@ import { RichTextBlock } from "@workspace/sanity-blocks/rich-text-block/index";
 import { ShowcaseGrid } from "@workspace/sanity-blocks/showcase-grid/index";
 import { SocialGrid } from "@workspace/sanity-blocks/social-grid/index";
 import { SubscribeNewsletter } from "@workspace/sanity-blocks/subscribe-newsletter/index";
+import type { NewsletterSignup } from "@workspace/sanity-blocks/subscribe-newsletter/subscribe-state";
 import { VideoFeature } from "@workspace/sanity-blocks/video-feature/index";
 import { cn } from "@workspace/tailwind-config/utils";
 import { createDataAttribute } from "next-sanity";
 import type { JSX } from "react";
 
+import { subscribeNewsletter } from "@/app/actions/subscribe-newsletter";
+import { BlockGrid } from "@/components/block-grid";
+import { OptimisticBlockOrder } from "@/components/optimistic-block-order-loader";
+import { blockKeys } from "@/lib/block-order";
+import { isNewsletterConfigured } from "@/lib/newsletter";
 import type { PageBuilderBlock } from "@/types";
 
 export interface PageBuilderProps {
   readonly pageBuilder?: PageBuilderBlock[];
   readonly id: string;
   readonly type: string;
+  /**
+   * True when the page was fetched with stega, which only a draft-mode
+   * session does. Only then can an editor reorder blocks in Presentation.
+   */
+  readonly editable: boolean;
+  /**
+   * False where the page builder sits below the page's own heading, as on
+   * the blog index under its h1. No block then takes the leading-hero
+   * layout or the page's h1. Defaults to true.
+   */
+  readonly atPageTop?: boolean;
 }
 
 interface SanityDataAttributeConfig {
   readonly id: string;
   readonly type: string;
   readonly path: string;
+}
+
+// No provider: an editor sees why the form is missing, a visitor sees none.
+function newsletterSignup(editable: boolean): NewsletterSignup {
+  if (isNewsletterConfigured()) {
+    return { status: "form", action: subscribeNewsletter };
+  }
+
+  return { status: editable ? "setup-note" : "hidden" };
 }
 
 /**
@@ -39,6 +62,7 @@ interface SanityDataAttributeConfig {
 function renderBlockComponent(
   block: PageBuilderBlock,
   isFirst: boolean,
+  editable: boolean,
   dataSanity?: string,
 ) {
   switch (block._type) {
@@ -63,7 +87,9 @@ function renderBlockComponent(
     }
 
     case "subscribeNewsletter": {
-      return <SubscribeNewsletter {...block} />;
+      return (
+        <SubscribeNewsletter {...block} signup={newsletterSignup(editable)} />
+      );
     }
 
     case "logoCloud": {
@@ -103,18 +129,11 @@ function createSanityDataAttribute(config: SanityDataAttributeConfig): string {
   }).toString();
 }
 
-function UnknownBlockError({
-  blockType,
-  blockKey,
-}: {
-  blockType: string;
-  blockKey: string;
-}) {
+function UnknownBlockError({ blockType }: { blockType: string }) {
   return (
     <div
       aria-label={`Unknown block type: ${blockType}`}
       className="flex items-center justify-center rounded-lg border-2 border-dashed border-muted-foreground/20 bg-muted p-8 text-center text-muted-foreground"
-      key={`${blockType}-${blockKey}`}
       role="alert"
     >
       <div className="space-y-2">
@@ -127,127 +146,98 @@ function UnknownBlockError({
   );
 }
 
-/**
- * The raw document off the mutation stream, typed only as far as the reorder
- * reads it. Nothing validates it: a document may arrive empty, and an
- * item may lack its `_key` mid-edit, so the guards below stay.
- */
-interface RawPageBuilderDocument {
-  readonly pageBuilder?: ({ readonly _key?: string } | null)[] | null;
+/** The page a block belongs to, and whether an editor can reorder it. */
+interface BlockContext {
+  readonly id: string;
+  readonly type: string;
+  readonly editable: boolean;
 }
 
-/** Stable, so a page with no blocks hands `useOptimistic` the same array. */
+function renderBlock(
+  block: PageBuilderBlock,
+  isFirst: boolean,
+  { id, type, editable }: BlockContext,
+) {
+  // The leading hero's wrapper is `display: contents` so the banner pins
+  // against this grid, and a box-less element measures 0x0 in the visual
+  // editing overlay, so it is unselectable and undraggable. Hand the attribute to the
+  // hero instead, which puts it on the banner box.
+  const isLeadingHero = isFirst && block._type === "hero";
+
+  const dataSanity = createSanityDataAttribute({
+    id,
+    type,
+    path: `pageBuilder[_key=="${block._key}"]`,
+  });
+
+  const content = renderBlockComponent(
+    block,
+    isFirst,
+    editable,
+    isLeadingHero ? dataSanity : undefined,
+  );
+
+  if (!content) {
+    return <UnknownBlockError blockType={block._type} />;
+  }
+
+  return (
+    <div
+      className={cn(
+        "min-w-0",
+        isLeadingHero ? "contents" : "relative z-10 bg-background",
+      )}
+      data-sanity={isLeadingHero ? undefined : dataSanity}
+    >
+      {content}
+    </div>
+  );
+}
+
+/** Stable, so a page with no blocks gets the same default every render. */
 const NO_BLOCKS: PageBuilderBlock[] = [];
 
-function useOptimisticPageBuilder(
-  initialBlocks: PageBuilderBlock[],
-  documentId: string,
-) {
-  return useOptimistic<
-    PageBuilderBlock[],
-    RawPageBuilderDocument | null | undefined
-  >(initialBlocks, (currentBlocks, action) => {
-    // `action` comes off the mutation stream unvalidated, so a truthy
-    // non-array `pageBuilder` would throw out of `for...of` mid-render.
-    const rawBlocks = action.document?.pageBuilder;
-
-    if (action.id !== documentId || !Array.isArray(rawBlocks)) {
-      return currentBlocks;
-    }
-
-    // The action carries the raw document, not the GROQ projection the page
-    // rendered from, so only its `_key` order is usable — take that and keep
-    // the resolved blocks. Keys with no resolved block (a just-inserted one)
-    // are dropped until revalidation projects them.
-    const resolved = new Map(currentBlocks.map((block) => [block._key, block]));
-
-    const reordered: PageBuilderBlock[] = [];
-
-    for (const raw of rawBlocks) {
-      const block = raw?._key ? resolved.get(raw._key) : undefined;
-
-      if (block) {
-        reordered.push(block);
-      }
-    }
-
-    return reordered;
-  });
-}
-
-function useBlockRenderer(id: string, type: string) {
-  const createBlockDataAttribute = (blockKey: string) =>
-    createSanityDataAttribute({
-      id,
-      type,
-      path: `pageBuilder[_key=="${blockKey}"]`,
-    });
-
-  const renderBlock = (block: PageBuilderBlock, index: number) => {
-    // The leading hero's wrapper is `display: contents` so the banner pins
-    // against this grid, and a box-less element measures 0x0 in the visual
-    // editing overlay — unselectable, undraggable. Hand the attribute to the
-    // hero instead, which puts it on the banner box.
-    const isLeadingHero = index === 0 && block._type === "hero";
-    const dataSanity = createBlockDataAttribute(block._key);
-
-    const content = renderBlockComponent(
-      block,
-      index === 0,
-      isLeadingHero ? dataSanity : undefined,
-    );
-
-    if (!content) {
-      return (
-        <UnknownBlockError
-          blockKey={block._key}
-          blockType={block._type}
-          key={`${block._type}-${block._key}`}
-        />
-      );
-    }
-
-    return (
-      <div
-        className={cn(
-          "min-w-0",
-          isLeadingHero ? "contents" : "relative z-10 bg-background",
-        )}
-        data-sanity={isLeadingHero ? undefined : dataSanity}
-        key={`${block._type}-${block._key}`}
-      >
-        {content}
-      </div>
-    );
-  };
-
-  return { renderBlock };
-}
-
+/**
+ * Renders every block on the server. A visitor gets the grid as plain
+ * server HTML. In Presentation, the rendered nodes go to the small client
+ * `OptimisticBlockOrder` instead, so block components and their
+ * dependencies never ship to the browser through the page builder.
+ */
 export function PageBuilder({
   pageBuilder: initialBlocks = NO_BLOCKS,
   id,
   type,
+  editable,
+  atPageTop = true,
 }: PageBuilderProps): JSX.Element | null {
-  const blocks = useOptimisticPageBuilder(initialBlocks, id);
-  const { renderBlock } = useBlockRenderer(id, type);
+  if (initialBlocks.length === 0) {
+    return null;
+  }
 
-  const containerDataAttribute = createSanityDataAttribute({
+  const keys = blockKeys(initialBlocks);
+
+  const blocks = initialBlocks.map((block, index) =>
+    renderBlock(block, atPageTop && index === 0, { id, type, editable }),
+  );
+
+  const dataSanity = createSanityDataAttribute({
     id,
     type,
     path: "pageBuilder",
   });
 
-  if (blocks.length === 0) {
-    return null;
+  if (!editable) {
+    const byKey = new Map(keys.map((key, index) => [key, blocks[index]]));
+
+    return <BlockGrid blocks={byKey} dataSanity={dataSanity} keys={keys} />;
   }
 
   return (
-    <div
-      className="grid min-w-0 grid-cols-1"
-      data-sanity={containerDataAttribute}
-    >
-      {blocks.map(renderBlock)}
-    </div>
+    <OptimisticBlockOrder
+      blocks={blocks}
+      dataSanity={dataSanity}
+      documentId={id}
+      initialKeys={keys}
+    />
   );
 }

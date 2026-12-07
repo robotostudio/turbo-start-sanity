@@ -19,6 +19,11 @@ process.env.NEXT_PUBLIC_SANITY_DATASET =
 
 process.env.SANITY_STUDIO_DATASET = process.env.NEXT_PUBLIC_SANITY_DATASET;
 
+// The site's `frame-ancestors` allows only this Studio, and `next start` runs
+// in production, so a `.env.local` naming the deployed Studio would leave
+// every Presentation frame blank. Matches `STUDIO_URL` in the fixtures.
+process.env.NEXT_PUBLIC_SANITY_STUDIO_URL = "http://localhost:3333";
+
 // Without a secret the revalidate route fails closed and 401s everything, so
 // both "rejects a bad secret" tests would pass without exercising the compare.
 process.env.SANITY_REVALIDATE_SECRET ||= `e2e-${Date.now()}`;
@@ -60,8 +65,12 @@ export default defineConfig({
   // dev` is Vite), which alone can take longer than the 30s default.
   timeout: 120_000,
   forbidOnly: isCI,
+  // `github` only in CI: it writes `::error` annotations that name each failing
+  // test on the commit's check, where a red run otherwise says only "exit code
+  // 1". Locally those lines are noise.
   reporter: [
     ["list"],
+    ...(isCI ? [["github"] as const] : []),
     ["html", { outputFolder: "playwright-report", open: "never" }],
   ],
   use: {

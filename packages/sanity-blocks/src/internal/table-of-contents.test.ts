@@ -85,6 +85,5 @@ test("prefixes ids with toc- and falls back to the slug without a key", () => {
 
 test("returns an empty list for missing rich text", () => {
   expect(getTableOfContents(null)).toStrictEqual([]);
-  // oxlint-disable-next-line unicorn/no-useless-undefined -- the parameter is required: undefined is the missing-value case under test
   expect(getTableOfContents(undefined)).toStrictEqual([]);
 });

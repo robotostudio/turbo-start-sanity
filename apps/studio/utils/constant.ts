@@ -27,7 +27,3 @@ export const GROUPS: FieldGroupDefinition[] = [
 
 export const API_VERSION =
   process.env.SANITY_STUDIO_API_VERSION || DEFAULT_SANITY_API_VERSION;
-
-/** The web app's origin, shown in front of a slug's path. */
-export const PRESENTATION_ORIGIN_URL =
-  process.env.SANITY_STUDIO_PRESENTATION_URL;

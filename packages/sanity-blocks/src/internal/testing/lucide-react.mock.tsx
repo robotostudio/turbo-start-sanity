@@ -47,6 +47,8 @@ export const Menu = iconStub("menu");
 
 export const MessageCircle = iconStub("message-circle");
 
+export const Pause = iconStub("pause");
+
 export const Phone = iconStub("phone");
 
 export const Plus = iconStub("plus");

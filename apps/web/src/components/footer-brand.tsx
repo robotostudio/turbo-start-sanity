@@ -6,6 +6,8 @@ import {
   XBrandIcon,
   YoutubeIcon,
 } from "@workspace/sanity-blocks/internal/icons";
+import { NEW_TAB_NOTE } from "@workspace/sanity-blocks/internal/new-tab-note";
+import { sanitizeHref } from "@workspace/sanity-blocks/internal/safe-href";
 import type {
   QueryFooterDataResult,
   QueryGlobalSeoSettingsResult,
@@ -52,7 +54,11 @@ function socialLinkList(data: NonNullable<SocialLinksProps["data"]>) {
       Icon: RedditBrandIcon,
       label: "Join us on Reddit",
     },
-  ].filter((link) => link.url);
+  ].flatMap((link) => {
+    const url = sanitizeHref(link.url);
+
+    return url ? [{ ...link, url }] : [];
+  });
 }
 
 function SocialLinks({ data }: Readonly<SocialLinksProps>) {
@@ -67,15 +73,14 @@ function SocialLinks({ data }: Readonly<SocialLinksProps>) {
       {socialLinks.map(({ url, Icon, label }, index) => (
         <li key={`social-link-${url}-${index.toString()}`}>
           <Link
-            aria-label={label}
+            aria-label={`${label}${NEW_TAB_NOTE}`}
             className="focus-ring-inset group inline-flex cursor-pointer items-center justify-center p-1.5 focus-visible:outline-accent-green-foreground!"
-            href={url || "#"}
+            href={url}
             prefetch={false}
             rel="noopener noreferrer"
             target="_blank"
           >
             <Icon className="h-[18px] w-auto fill-accent-green-foreground transition-opacity duration-200 group-hover:opacity-75" />
-            <span className="sr-only">{label}</span>
           </Link>
         </li>
       ))}

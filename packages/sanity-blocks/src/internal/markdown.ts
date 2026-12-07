@@ -23,6 +23,8 @@ export type {
   PortableTextValue,
 } from "./portable-text-to-markdown";
 
+export { imageToMarkdown } from "./portable-text-to-markdown";
+
 export interface MarkdownButton {
   _key?: string | null;
   text?: string | null;
@@ -39,7 +41,7 @@ export interface MarkdownCard {
   richText?: PortableTextValue;
 }
 
-export interface MarkdownFaq {
+interface MarkdownFaq {
   _key?: string | null;
   _id?: string;
   title?: string | null;
@@ -170,26 +172,6 @@ export function buttonsToMarkdown(
     })
     .filter(Boolean)
     .join("\n");
-}
-
-export function imageToMarkdown(
-  image: MarkdownImage | null | undefined,
-  options: MarkdownOptions,
-): string {
-  const alt = (image?.alt || "").trim();
-  const caption = (image?.caption || "").trim();
-  const url = image?.id ? options.resolveImageUrl?.(image) : undefined;
-
-  // Mirror portable-text: image when a URL resolves, else caption/alt text.
-  if (url) {
-    const img = `![${escapeMarkdown(alt)}](${formatUrl(url)})`;
-
-    return caption && caption !== alt
-      ? `${img}\n\n_${escapeMarkdown(caption)}_`
-      : img;
-  }
-
-  return escapeMarkdown(caption || alt);
 }
 
 /** Enough for a reader; a source-resolution still would be pointless here. */

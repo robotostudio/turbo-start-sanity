@@ -2,6 +2,7 @@
 
 import { cn } from "@workspace/tailwind-config/utils";
 import { ArrowRight, Plus } from "lucide-react";
+import { useId } from "react";
 import type { MouseEvent as ReactMouseEvent, JSX } from "react";
 
 import { DISCLOSURE_ANIMATION_CLASS } from "./faq-list";
@@ -63,7 +64,7 @@ function Thinking() {
       <ArrowGlyph />
       {/* No pulse on the words: fading them to half opacity dropped them
           under 4.5:1. The glyph's blinking dots carry the motion. */}
-      <span>Thinking...</span>
+      <span>Thinking…</span>
     </span>
   );
 }
@@ -164,7 +165,10 @@ function AskClear({ onClear }: Readonly<{ onClear: () => void }>) {
 }
 
 /** The question form: the input, Clear, and the ask or toggle button. */
-function AskForm({ ask }: Readonly<{ ask: AskState }>) {
+function AskForm({
+  ask,
+  inputId,
+}: Readonly<{ ask: AskState; inputId: string }>) {
   const {
     answerId,
     expanded,
@@ -183,13 +187,13 @@ function AskForm({ ask }: Readonly<{ ask: AskState }>) {
 
   return (
     <form
-      className="flex items-center py-4"
+      className="flex items-center pt-1 pb-4"
       onSubmit={handleSubmit}
       ref={formRef}
     >
       <input
-        aria-label="Ask your own question"
         autoComplete="off"
+        id={inputId}
         className="w-0 min-w-0 flex-1 bg-transparent text-lg leading-6 font-medium text-foreground outline-none placeholder:font-normal placeholder:text-muted-foreground"
         enterKeyHint="send"
         maxLength={ASK_MAX_LENGTH}
@@ -243,6 +247,7 @@ export function AskItem({
   animationDelay,
 }: Readonly<{ animationDelay: string }>): JSX.Element {
   const ask = useAsk();
+  const inputId = useId();
   const { expanded, formRef, inputRef } = ask;
 
   return (
@@ -260,7 +265,14 @@ export function AskItem({
       }
       style={{ animationDelay }}
     >
-      <AskForm ask={ask} />
+      {/* Visible, so the prompt stays once the placeholder is typed over. */}
+      <label
+        className="block pt-4 font-mono text-sm leading-5 font-light tracking-[0.28px] text-muted-foreground uppercase"
+        htmlFor={inputId}
+      >
+        Ask your own question
+      </label>
+      <AskForm ask={ask} inputId={inputId} />
       <AskAnswerPanel ask={ask} />
     </div>
   );

@@ -19,12 +19,18 @@ function applyContrast(el: HTMLElement, value: string) {
   }
 }
 
+// Reads every rect before the first write: a write between two reads forces a
+// fresh layout for each link.
 function paint(header: HTMLElement, behindBar: Map<HTMLElement, DOMRect>) {
   const items = header.querySelectorAll<HTMLElement>("[data-nav-adaptive]");
 
-  for (const item of items) {
+  const placed = Array.from(items, (item) => {
     const rect = item.getBoundingClientRect();
-    const middle = rect.left + rect.width / 2;
+
+    return { item, middle: rect.left + rect.width / 2 };
+  });
+
+  for (const { item, middle } of placed) {
     let value = "";
 
     for (const [section, sectionRect] of behindBar) {

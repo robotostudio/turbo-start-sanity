@@ -242,9 +242,7 @@ async function defaultSeoMetadata(fields: SeoFields): Promise<Metadata> {
   };
 }
 
-export async function getSEOMetadata(
-  page: PageSeoData = {},
-): Promise<Metadata> {
+async function getSEOMetadata(page: PageSeoData = {}): Promise<Metadata> {
   const {
     title,
     description,

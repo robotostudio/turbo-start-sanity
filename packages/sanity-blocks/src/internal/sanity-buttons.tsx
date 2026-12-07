@@ -3,7 +3,8 @@ import { Button } from "@workspace/ui/components/button";
 import Link from "next/link";
 import type { ComponentProps, JSX } from "react";
 
-import { sanitizeHref } from "./safe-href";
+import { NewTabNote } from "./new-tab-note";
+import { sanitizeHref, showBrokenLinkHint } from "./safe-href";
 
 export interface ButtonProps {
   _key?: string | null;
@@ -57,7 +58,21 @@ function SanityButton({
   const safeHref = sanitizeHref(href);
 
   if (!safeHref) {
-    return <Button>Link Broken</Button>;
+    if (showBrokenLinkHint(href, text)) {
+      return <Button>Link Broken</Button>;
+    }
+
+    // Plain words, not a button, but still in the caller's type and size.
+    // `data-variant="outline"` picks up the ink callers give outline buttons
+    // (the navbar's adapts to the hero behind it); a span has no border.
+    return text ? (
+      <span
+        className={cn("inline-flex items-center", className)}
+        data-variant="outline"
+      >
+        {text}
+      </span>
+    ) : null;
   }
 
   const newTab = openInNewTab === true;
@@ -76,7 +91,7 @@ function SanityButton({
         target={newTab ? "_blank" : "_self"}
       >
         {text}
-        {newTab ? <span className="sr-only"> (opens in a new tab)</span> : null}
+        {newTab ? <NewTabNote /> : null}
       </Link>
     </Button>
   );

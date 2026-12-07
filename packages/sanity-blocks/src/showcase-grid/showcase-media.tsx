@@ -18,14 +18,18 @@ export interface CardView {
   logo: SanityImageData | null;
 }
 
+// Inside a link, a logo's alt would only repeat the name the link already
+// reads out, so linked cards pass `decorative` and their images go silent.
 export function AttributionLogo({
   item,
   base = 20,
   className,
+  decorative,
 }: Readonly<{
   item: CardView;
   base?: number;
   className?: string;
+  decorative: boolean;
 }>): JSX.Element | null {
   if (!item.logo) {
     return null;
@@ -33,7 +37,7 @@ export function AttributionLogo({
 
   return (
     <SanityImage
-      alt={`${item.name} logo`}
+      alt={decorative ? "" : `${item.name} logo`}
       className={cn("w-auto shrink-0 object-contain", className)}
       height={24}
       image={item.logo}
@@ -51,12 +55,13 @@ export function AttributionLogo({
 
 export function AttributionMark({
   item,
-}: Readonly<{ item: CardView }>): JSX.Element {
+  decorative,
+}: Readonly<{ item: CardView; decorative: boolean }>): JSX.Element {
   return (
     <span className="flex size-6 shrink-0 items-center justify-center overflow-hidden bg-zinc-900 text-white">
       {item.logo ? (
         <SanityImage
-          alt={`${item.name} logo`}
+          alt={decorative ? "" : `${item.name} logo`}
           className="size-full object-contain"
           height={24}
           image={item.logo}
@@ -77,17 +82,19 @@ export function ScreenshotImage({
   sizes,
   className,
   loading,
+  decorative,
 }: Readonly<{
   screenshot: ImageSource;
   name: string;
   sizes: string;
   className?: string;
   loading?: "eager" | "lazy";
+  decorative: boolean;
 }>): JSX.Element | null {
   if (screenshot.kind === "sanity") {
     return (
       <SanityImage
-        alt={`${name} website screenshot`}
+        alt={decorative ? "" : `${name} website screenshot`}
         className={cn("absolute inset-0 size-full object-cover", className)}
         height={810}
         image={screenshot.image}

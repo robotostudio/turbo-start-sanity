@@ -92,11 +92,19 @@ const CONFIGS = new Map(
           ] as const;
 
           return reserved.flatMap(([prefix, label]) =>
-            slug.startsWith(prefix)
+            slug === prefix || slug.startsWith(`${prefix}/`)
               ? [`Pages cannot use "${prefix}" prefix - reserved for ${label}`]
               : [],
           );
         },
+        // The site serves the home page's Markdown at /index.md, so a page at
+        // /index would never be reachable as Markdown.
+        (slug) =>
+          slug === "/index"
+            ? [
+                'Pages cannot use "/index" - reserved for the home page\'s Markdown URL (/index.md)',
+              ]
+            : [],
       ],
     },
   }),

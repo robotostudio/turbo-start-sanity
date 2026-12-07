@@ -1,8 +1,9 @@
+import { SanityImage } from "@workspace/sanity-blocks/internal/sanity-image";
 import {
   resolveAssetId,
   svgUrlFromAssetId,
-} from "@workspace/sanity-blocks/internal/asset-id";
-import { SanityImage } from "@workspace/sanity-blocks/internal/sanity-image";
+} from "@workspace/sanity-blocks/internal/sanity-image-asset";
+import { capture } from "@workspace/sanity-blocks/internal/testing/capture";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { expect, test } from "vitest";
@@ -21,7 +22,6 @@ test("resolveAssetId normalizes a stray drafts. prefix to canonical form", () =>
 
 test("resolveAssetId returns null for a missing image", () => {
   expect(resolveAssetId(null)).toBeNull();
-  // oxlint-disable-next-line unicorn/no-useless-undefined -- the parameter is required: undefined is the missing-value case under test
   expect(resolveAssetId(undefined)).toBeNull();
 });
 
@@ -89,4 +89,59 @@ test("no fallback <img> is emitted when the image has no preview", () => {
   );
 
   expect(html).not.toContain("<noscript>");
+});
+
+const PREVIEW_IMAGE = {
+  id: "image-abc123def456-1000x1000-png",
+  preview: "data:image/svg+xml;base64,AAAA",
+};
+
+test.each([
+  { name: "loading=eager", props: { loading: "eager" } },
+  { name: "fetchPriority=high", props: { fetchPriority: "high" } },
+] as const)(
+  "a $name image is a visible <img> in the server HTML",
+  ({ props }) => {
+    const html = renderToStaticMarkup(
+      createElement(SanityImage, {
+        image: PREVIEW_IMAGE,
+        width: 400,
+        ...props,
+      }),
+    );
+
+    // The lib's preview mode hides the real <img> (opacity:0, 10px) until a
+    // React onLoad reveals it, so LCP waits on hydration. A priority image
+    // renders one plain <img>: no LQIP placeholder, no hiding style, no
+    // noscript.
+    expect(html.match(/<img /gu)).toHaveLength(1);
+    expect(html).toMatch(/<img [^>]*srcSet="[^"]+"/u);
+    expect(html).not.toContain("data-lqip");
+    expect(html).not.toContain("opacity:0");
+    expect(html).not.toContain("<noscript>");
+  },
+);
+
+test("a lazy image keeps its LQIP placeholder", () => {
+  const html = renderToStaticMarkup(
+    createElement(SanityImage, { image: PREVIEW_IMAGE, width: 400 }),
+  );
+
+  expect(html).toContain("data-lqip");
+});
+
+test("the no-JS fallback carries one src, not a second copy of the srcset", () => {
+  const html = renderToStaticMarkup(
+    createElement(SanityImage, {
+      image: PREVIEW_IMAGE,
+      sizes: "100vw",
+      width: 400,
+    }),
+  );
+
+  const noscript = capture(/<noscript>(.*?)<\/noscript>/su, html);
+
+  expect(noscript).toMatch(/src="[^"]+"/u);
+  expect(noscript).not.toContain("srcSet");
+  expect(noscript).not.toContain("sizes");
 });

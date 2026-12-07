@@ -9,7 +9,4 @@ export const richText = defineType({
   of: richTextMembers,
 });
 
-export {
-  definePortableTextField as customRichText,
-  portableTextMemberTypes as memberTypes,
-} from "@workspace/sanity-blocks/internal/sanity-rich-text";
+export { definePortableTextField as customRichText } from "@workspace/sanity-blocks/internal/sanity-rich-text";

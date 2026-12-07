@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import type { JSX } from "react";
 import { startTransition, useOptimistic } from "react";
 
-export interface PaginationProps {
+interface PaginationProps {
   currentPage: number;
   totalPages: number;
   basePath?: string;

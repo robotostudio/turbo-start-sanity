@@ -1,79 +1,12 @@
 // GROQ fragments shared by the queries in query.ts. Page builder block
-// projections stay in query.ts, beside pageBuilderFragment.
+// projections stay in query.ts, beside pageBuilderFragment; the image and
+// rich-text fragments live with the blocks that read them.
 
-export const imageFields = /* groq */ `
-  "id": asset._ref,
-  "preview": asset->metadata.lqip,
-  "alt": coalesce(
-    alt,
-    asset->altText,
-    caption,
-    asset->originalFilename,
-    "untitled"
-  ),
-  hotspot {
-    x,
-    y
-  },
-  crop {
-    bottom,
-    left,
-    right,
-    top
-  }
-`;
+import { imageFields } from "@workspace/sanity-blocks/internal/groq-fragments";
 
 export const imageFragment = /* groq */ `
   image {
     ${imageFields}
-  }
-`;
-
-const customLinkFragment = /* groq */ `
-  ...customLink{
-    openInNewTab,
-    "href": select(
-      type == "internal" => internal->slug.current,
-      type == "external" => external,
-      "#"
-    ),
-  }
-`;
-
-const markDefsFragment = /* groq */ `
-  markDefs[]{
-    ...,
-    ${customLinkFragment}
-  }
-`;
-
-export const richTextFragment = /* groq */ `
-  richText[]{
-    ...,
-    _type == "block" => {
-      ...,
-      ${markDefsFragment}
-    },
-    _type == "image" => {
-      ${imageFields},
-      "caption": caption
-    },
-    _type == "table" => {
-      ...,
-      rows[]{
-        ...,
-        cells[]{
-          ...,
-          value[]{
-            ...,
-            _type == "block" => {
-              ...,
-              ${markDefsFragment}
-            }
-          }
-        }
-      }
-    }
   }
 `;
 

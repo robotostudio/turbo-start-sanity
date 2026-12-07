@@ -2,12 +2,39 @@ name: E2E Smoke Tests
 
 on:
   deployment_status:
+  # Runs the Presentation suite on demand against a branch of this repository:
+  # `gh workflow run e2e.yml --ref <branch>`. Branches only: a tag would skip
+  # every job and show green, so `dispatch-ref` fails it instead. It takes no
+  # input on purpose. `guard` still requires the commit to head a branch here,
+  # so a fork's code can never be chosen. The Smoke job does not run: there is
+  # no deployment to test.
+  workflow_dispatch:
 
+# A dispatch has no deployment id, so it keys on its own run id instead of
+# sharing one empty-keyed group with every other dispatch.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.event.deployment.id }}
+  group: ${{ github.workflow }}-${{ github.event.deployment.id || github.run_id }}
   cancel-in-progress: true
 
 jobs:
+  # A dispatch on a tag (or any ref outside refs/heads/) skips `guard`, so every
+  # job after it skips too, and a run of only skipped jobs shows as a pass.
+  # Fail it here so it reads as nothing tested.
+  dispatch-ref:
+    name: Dispatch Ref Is A Branch
+    permissions: {}
+    if: >-
+      github.event_name == 'workflow_dispatch' &&
+      !startsWith(github.ref, 'refs/heads/')
+    runs-on: ubuntu-latest
+    timeout-minutes: 1
+    steps:
+      - env:
+          REF: ${{ github.ref }}
+        run: |
+          echo "::error::Dispatch on a branch only, not $REF" >&2
+          exit 1
+
   # Vercel builds fork pull requests too, and the deployment ref is a bare
   # commit sha, so nothing in the event says which repository the commit came
   # from. Without this gate a fork's own spec files run with the Vercel bypass
@@ -15,37 +42,52 @@ jobs:
   # so ask the API before any secret is handed to code from that commit. This
   # job holds no secrets. It also skips a deployment its branch has already
   # moved past, which the newer deployment covers anyway.
+  # `main_head` says whether the commit is still the head of the default
+  # branch, which is what lets a Production deployment run Presentation.
   guard:
     name: Verify Deployed Commit
     permissions:
       contents: read
-    if: github.event.deployment_status.state == 'success'
+    if: >-
+      github.event.deployment_status.state == 'success' ||
+      (github.event_name == 'workflow_dispatch' &&
+       startsWith(github.ref, 'refs/heads/'))
     runs-on: ubuntu-latest
     timeout-minutes: 5
     outputs:
       trusted: ${{ steps.check.outputs.trusted }}
+      main_head: ${{ steps.check.outputs.main_head }}
     steps:
       - id: check
         env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
-          SHA: ${{ github.event.deployment.sha }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+          SHA: ${{ github.event.deployment.sha || github.sha }}
         run: |
-          heads=$(gh api "repos/$REPO/commits/$SHA/branches-where-head" --jq 'length' 2>/dev/null || true)
-          # Anything but a positive count - a fork, or an API error - is untrusted.
-          if [ "$heads" -gt 0 ] 2>/dev/null; then
+          # On an API error gh prints the error body to stdout, so only a
+          # zero exit counts. No branch at all - a fork, or an error - is
+          # untrusted.
+          heads=$(gh api "repos/$REPO/commits/$SHA/branches-where-head" --jq '[.[].name] | join(" ")' 2>/dev/null) || heads=""
+          if [ -n "$heads" ]; then
             echo "trusted=true" >> "$GITHUB_OUTPUT"
           else
             echo "$SHA heads no branch in $REPO - skipping" >&2
             echo "trusted=false" >> "$GITHUB_OUTPUT"
           fi
+          case " $heads " in
+            *" $DEFAULT_BRANCH "*) echo "main_head=true" >> "$GITHUB_OUTPUT" ;;
+            *) echo "main_head=false" >> "$GITHUB_OUTPUT" ;;
+          esac
 
   e2e:
     name: Playwright Smoke Tests
     permissions:
       contents: read
     needs: guard
-    if: needs.guard.outputs.trusted == 'true'
+    if: >-
+      github.event_name == 'deployment_status' &&
+      needs.guard.outputs.trusted == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -98,10 +140,15 @@ jobs:
           path: apps/web/playwright-report/
           retention-days: 14
 
-  # Studio → website loop. Both halves are built here from the PR's own source,
-  # so a schema or Studio change is what gets tested, and the site is served
-  # here rather than on the preview (see playwright.presentation.config.ts).
-  # Hands a write-capable token to PR code, hence the same `guard` gate.
+  # Studio → website loop. Both halves are built here from the commit's own
+  # source, so a schema or Studio change is what gets tested, and the site is
+  # served here rather than on the deployment (see
+  # playwright.presentation.config.ts). Hands a write-capable token to that
+  # code, hence the same `guard` gate.
+  #
+  # Runs after a merge, not on every preview: on the Production deployment of a
+  # commit that still heads the default branch, or on a manual dispatch. Each
+  # run queued behind every open PR's run, so PRs sat pending for hours.
   presentation:
     name: Playwright Presentation Tests
     permissions:
@@ -110,10 +157,15 @@ jobs:
     # One at a time repo-wide: two runs sharing a dataset would each restore the
     # other's singleton edits as if they were the original. Its own group
     # because the workflow-level one keys on the deployment id, so never queues.
+    # Never cancel a run in progress: it may be mid-way through a singleton
+    # edit, and its `afterAll` restore never runs. The snapshot it left in the
+    # dataset lets the next run put the singletons back, but that run then
+    # starts late. A queued run is different: GitHub keeps one pending run per
+    # group, so a newer merge replaces an older one that has not started yet.
+    # A dispatch shares the group because it edits the same dataset, so it can
+    # replace a queued merge run too (and a merge a queued dispatch).
     concurrency:
       group: presentation-e2e
-      # Without this only one run stays pending; a newer preview drops the rest.
-      queue: max
       cancel-in-progress: false
     # Both fields: Vercel has shipped the environment name on the deployment and
     # on the status in different versions, and matching neither is a silent no-op.
@@ -121,12 +173,23 @@ jobs:
     # leaves this job a permanent green no-op.
     if: >-
       needs.guard.outputs.trusted == 'true' &&
-      (startsWith(github.event.deployment_status.environment, 'Preview') ||
-       startsWith(github.event.deployment_status.environment, 'preview') ||
-       startsWith(github.event.deployment.environment, 'Preview') ||
-       startsWith(github.event.deployment.environment, 'preview'))
+      (github.event_name == 'workflow_dispatch' ||
+       (needs.guard.outputs.main_head == 'true' &&
+        (startsWith(github.event.deployment_status.environment, 'Production') ||
+         startsWith(github.event.deployment_status.environment, 'production') ||
+         startsWith(github.event.deployment.environment, 'Production') ||
+         startsWith(github.event.deployment.environment, 'production'))))
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    # Sized from the worst legitimate run, not from passing ones. The slowest
+    # pass took 15m10s (run 46825020113; 80 passes on 2026-12-01/03 took 7-15
+    # min). A flake that passes on retry adds one 120s test timeout plus a
+    # rerun of its serial file, and the biggest file (presentation-blocks) took
+    # 98s. Allowing one flaky file in one run: 15m10s + 120s + 98s = 18m48s,
+    # rounded up to 20. A second flake in the same run can hit the cap. Still a
+    # hard cap, so a hang ends here. It counts run time only, never time waiting
+    # in the queue. A run cut off here leaves the same dataset snapshot as a
+    # cancel, which the next run restores.
+    timeout-minutes: 20
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

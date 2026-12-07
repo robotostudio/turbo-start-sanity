@@ -1,4 +1,6 @@
 import { normalizedLogoHeight } from "@workspace/sanity-blocks/internal/logo-height";
+import { NewTabNote } from "@workspace/sanity-blocks/internal/new-tab-note";
+import { sanitizeHref } from "@workspace/sanity-blocks/internal/safe-href";
 import { SanityImage } from "@workspace/sanity-blocks/internal/sanity-image";
 import type {
   QueryFooterDataResult,
@@ -12,18 +14,15 @@ type FooterData = NonNullable<QueryFooterDataResult>;
 
 type Credit = NonNullable<FooterData["credits"]>[number];
 
-/** One credit, linked when it has a URL, after a divider unless it is first. */
-function FooterCredit({
-  item,
-  isFirst,
-}: Readonly<{ item: Credit; isFirst: boolean }>) {
+/** A credit's label, and its logo when it has one. */
+function CreditContent({ item }: Readonly<{ item: Credit }>) {
   const logoHeight = normalizedLogoHeight(item.logo, {
     base: 34,
     min: 11,
     max: 18,
   });
 
-  const creditContent = (
+  return (
     <span className="flex items-center gap-1 whitespace-nowrap">
       {item.label}
       {item.logo?.id && (
@@ -40,6 +39,14 @@ function FooterCredit({
       )}
     </span>
   );
+}
+
+/** One credit, linked when it has a URL, after a divider unless it is first. */
+function FooterCredit({
+  item,
+  isFirst,
+}: Readonly<{ item: Credit; isFirst: boolean }>) {
+  const creditHref = sanitizeHref(item.url);
 
   return (
     <>
@@ -49,17 +56,18 @@ function FooterCredit({
           className="hidden h-4 w-px shrink-0 bg-accent-green-foreground/30 sm:block"
         />
       )}
-      {item.url ? (
+      {creditHref ? (
         <a
           className="focus-ring rounded-none hover:opacity-90 focus-visible:outline-accent-green-foreground!"
-          href={item.url}
+          href={creditHref}
           rel="noopener noreferrer"
           target="_blank"
         >
-          {creditContent}
+          <CreditContent item={item} />
+          <NewTabNote />
         </a>
       ) : (
-        creditContent
+        <CreditContent item={item} />
       )}
     </>
   );

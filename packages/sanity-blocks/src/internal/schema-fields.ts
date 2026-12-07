@@ -13,6 +13,8 @@ import type {
   ValidationBuilder,
 } from "sanity";
 
+import { altTextRule } from "./alt-text";
+
 export { definePortableTextField } from "./sanity-rich-text";
 
 export const buttonsField = defineField({
@@ -63,17 +65,7 @@ export const imageWithAltField = ({
         title: "Alt Text",
         description:
           "The text that describes the image for screen readers and search engines",
-        validation: (Rule) =>
-          Rule.custom((value, { parent }) => {
-            const hasAsset =
-              parent instanceof Object &&
-              "asset" in parent &&
-              Boolean(parent.asset);
-
-            return hasAsset && !value?.trim()
-              ? "Alt text is required when an image is set"
-              : true;
-          }),
+        validation: altTextRule,
       }),
     ],
   });

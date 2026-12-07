@@ -10,6 +10,7 @@ import {
   TableOfContent,
 } from "@/components/elements/table-of-content";
 import { ArticleJsonLd } from "@/components/json-ld";
+import { MAIN_CONTENT_ID } from "@/components/skip-link";
 import { formatDate, getBaseUrl } from "@/utils";
 
 type BlogPostData = NonNullable<QueryBlogSlugPageDataResult>;
@@ -26,7 +27,7 @@ function BlogPostAuthor({
       {image?.id && (
         <span className="inline-block size-6 overflow-hidden rounded-full">
           <SanityImage
-            alt={name}
+            alt=""
             className="size-6 rounded-full object-cover"
             height={24}
             image={image}
@@ -90,7 +91,7 @@ export function BlogPostContent({
   const tocHeadings = getTableOfContents(richText);
 
   return (
-    <main className="bg-background">
+    <main className="scroll-mt-16 bg-background" id={MAIN_CONTENT_ID}>
       <ArticleJsonLd article={data} />
       <Breadcrumbs
         crumbs={[

@@ -10,6 +10,7 @@ import {
   runId,
   STUDIO_URL,
   SYNC_TIMEOUT,
+  skipUnlessCI,
   soft,
   status,
   test,
@@ -59,7 +60,7 @@ test.beforeAll(async () => {
   shared.assets = await client.fetch<BlockAssets>(
     `{
     "imageId": *[_type == "sanity.imageAsset"] | order(_id asc) [0]._id,
-    "muxAssetId": *[_type == "mux.videoAsset" && status != "errored" && defined(playbackId) && data.playback_ids[0].policy == "public"] | order(_id asc) [0]._id
+    "muxAssetId": *[_type == "mux.videoAsset" && status != "errored" && defined(playbackId) && data.playback_ids[id == ^.playbackId][0].policy == "public"] | order(_id asc) [0]._id
   }`,
     {},
     PUBLISHED,
@@ -146,14 +147,13 @@ for (const fixture of blockFixtures) {
       `thumbnail for ${fixture.type} is not an image`,
     ).toContain("image/");
 
-    test.skip(
+    skipUnlessCI(
       Boolean(fixture.requiresImage) && !shared.assets.imageId,
       "dataset holds no image asset",
     );
-
     // The schema marks the video required, so without one the fixture is not a
     // publishable document and a green test would be meaningless.
-    test.skip(
+    skipUnlessCI(
       Boolean(fixture.requiresMux) && !shared.assets.muxAssetId,
       "dataset holds no usable Mux asset",
     );
@@ -186,7 +186,7 @@ for (const fixture of blockFixtures) {
 test("videoFeature renders the facade, not the player", async ({
   page: studio,
 }) => {
-  test.skip(!shared.assets.muxAssetId, "dataset holds no ready Mux asset");
+  skipUnlessCI(!shared.assets.muxAssetId, "dataset holds no ready Mux asset");
 
   await studio.goto(presentationUrl);
   const preview = studio.frameLocator("iframe");
@@ -228,12 +228,12 @@ test.describe("markdown", () => {
 
   for (const fixture of blockFixtures) {
     test(`${fixture.type} serializes`, () => {
-      test.skip(
+      skipUnlessCI(
         Boolean(fixture.requiresImage) && !shared.assets.imageId,
         "dataset holds no image asset",
       );
 
-      test.skip(
+      skipUnlessCI(
         Boolean(fixture.requiresMux) && !shared.assets.muxAssetId,
         "dataset holds no usable Mux asset",
       );

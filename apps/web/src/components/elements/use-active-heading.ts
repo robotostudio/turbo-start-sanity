@@ -151,3 +151,13 @@ export function useActiveHeading(headings: TocHeading[]): ActiveHeading {
 
   return { activeSlug, showClicked };
 }
+
+/**
+ * Reduced motion jumps straight to the heading instead of gliding there.
+ * `instant`, not `auto`: `auto` defers to the page's CSS `scroll-behavior`.
+ */
+export function scrollBehavior(): ScrollBehavior {
+  return globalThis.matchMedia("(prefers-reduced-motion: reduce)").matches
+    ? "instant"
+    : "smooth";
+}

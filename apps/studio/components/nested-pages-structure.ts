@@ -1,4 +1,4 @@
-import { friendlyWords } from "friendlier-words";
+import { joyful } from "joyful";
 import { File, Folder } from "lucide-react";
 import type { ListItemBuilder, StructureBuilder } from "sanity/structure";
 
@@ -62,7 +62,7 @@ const createFolderListItem = (
   uniqueId: string,
   listItems: SanityListItem[],
 ): ListItemBuilder => {
-  const pageSlug = friendlyWords();
+  const pageSlug = joyful();
   const pageTitle = getTitleCase(pageSlug);
 
   return S.listItem()

@@ -13,7 +13,7 @@ const params = { category: "", end: 9, slug: "", start: 0 };
 
 describe("the GROQ queries", () => {
   it("finds the exported queries", () => {
-    expect(exported.length).toBeGreaterThanOrEqual(15);
+    expect(exported.length).toBeGreaterThanOrEqual(14);
   });
 
   it.each(exported)("%s parses", (_name, query) => {

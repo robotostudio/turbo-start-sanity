@@ -1,12 +1,12 @@
 import type { QueryBlogIndexPageResult } from "@workspace/sanity/types";
 import type { ReactNode, JSX } from "react";
 
-import { BlogHeader, FeaturedBlogCard } from "@/components/blog-card";
+import { BlogHeader } from "@/components/blog-card";
 import { BlogCategoryFilter } from "@/components/blog-category-filter";
-import { BlogList } from "@/components/blog-list";
-import { BlogPagination } from "@/components/blog-pagination";
+import { FeaturedBlogList, PagedBlogList } from "@/components/blog-list";
 import { BlogSearchLayout } from "@/components/blog-search-layout";
 import { Breadcrumbs } from "@/components/breadcrumbs";
+import { MAIN_CONTENT_ID } from "@/components/skip-link";
 import type { Blog } from "@/types";
 import type { PaginationMetadata } from "@/utils";
 
@@ -20,29 +20,6 @@ interface BlogPageContentProps {
   searchQuery: string;
   searchResults: Blog[];
   children?: ReactNode;
-}
-
-/** The grid of posts, with pagination when there is more than one page. */
-function PagedBlogList({
-  activeCategory,
-  blogs,
-  paginationMetadata,
-}: Readonly<
-  Pick<BlogPageContentProps, "activeCategory" | "blogs" | "paginationMetadata">
->) {
-  return (
-    <>
-      <BlogList blogs={blogs} />
-      {paginationMetadata.totalPages > 1 && (
-        <BlogPagination
-          category={activeCategory}
-          className="mt-12"
-          currentPage={paginationMetadata.currentPage}
-          totalPages={paginationMetadata.totalPages}
-        />
-      )}
-    </>
-  );
 }
 
 export function BlogPageContent({
@@ -60,7 +37,7 @@ export function BlogPageContent({
   const showFeatured = paginationMetadata.currentPage === 1 && !activeCategory;
 
   return (
-    <main className="bg-background">
+    <main className="scroll-mt-16 bg-background" id={MAIN_CONTENT_ID}>
       <Breadcrumbs crumbs={[{ label: "Home", href: "/" }, { label: "Blog" }]} />
       <div className="container mt-8 mb-16 md:my-16">
         <BlogHeader description={description} title={title} />
@@ -73,11 +50,9 @@ export function BlogPageContent({
             />
           }
           featured={
-            featuredBlogs.length > 0
-              ? featuredBlogs.map((blog) => (
-                  <FeaturedBlogCard blog={blog} key={blog._id} />
-                ))
-              : null
+            featuredBlogs.length > 0 ? (
+              <FeaturedBlogList blogs={featuredBlogs} />
+            ) : null
           }
           activeCategory={activeCategory}
           searchQuery={searchQuery}

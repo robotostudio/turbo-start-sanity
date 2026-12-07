@@ -9,6 +9,7 @@ import {
   XLogoIcon,
   YoutubeIcon,
 } from "@workspace/sanity-blocks/internal/icons";
+import { NewTabNote } from "@workspace/sanity-blocks/internal/new-tab-note";
 import { sanitizeHref } from "@workspace/sanity-blocks/internal/safe-href";
 import { SanityImage } from "@workspace/sanity-blocks/internal/sanity-image";
 import type { SanityImageData } from "@workspace/sanity-blocks/internal/sanity-image";
@@ -122,7 +123,7 @@ function SocialCard({ social }: Readonly<{ social: SocialGridItem }>) {
         {href ? (
           <ArrowRight
             aria-hidden="true"
-            className="h-4 w-0 shrink-0 overflow-hidden opacity-0 transition-all duration-200 group-hover:ml-1 group-hover:w-4 group-hover:opacity-100"
+            className="h-4 w-0 shrink-0 overflow-hidden opacity-0 transition-[margin,width,opacity] duration-200 group-hover:ml-1 group-hover:w-4 group-hover:opacity-100"
           />
         ) : null}
       </span>
@@ -138,6 +139,7 @@ function SocialCard({ social }: Readonly<{ social: SocialGridItem }>) {
         target={openInNewTab === true ? "_blank" : undefined}
       >
         {card}
+        {openInNewTab === true ? <NewTabNote /> : null}
       </Link>
     );
   }
@@ -156,7 +158,7 @@ export function SocialGrid({
   }
 
   return (
-    <section className="block-section" id="socials">
+    <section className="block-section">
       <div className="container">
         <BlockHeader eyebrow={eyebrow} title={title}>
           {subtitle ? (

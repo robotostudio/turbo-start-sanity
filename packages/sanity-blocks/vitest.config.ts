@@ -34,17 +34,17 @@ export default defineConfig({
         ),
       },
       {
-        find: "lucide-react/dynamic",
-        replacement: path.resolve(
-          import.meta.dirname,
-          "src/internal/testing/lucide-react-dynamic.mock.tsx",
-        ),
-      },
-      {
         find: "lucide-react",
         replacement: path.resolve(
           import.meta.dirname,
           "src/internal/testing/lucide-react.mock.tsx",
+        ),
+      },
+      {
+        find: /^server-only$/u,
+        replacement: path.resolve(
+          import.meta.dirname,
+          "src/internal/testing/server-only.mock.ts",
         ),
       },
       {

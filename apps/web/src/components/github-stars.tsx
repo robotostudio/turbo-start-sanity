@@ -1,4 +1,5 @@
 import { GithubIcon } from "@workspace/sanity-blocks/internal/icons";
+import { sanitizeHref } from "@workspace/sanity-blocks/internal/safe-href";
 import { cn } from "@workspace/tailwind-config/utils";
 import type { JSX } from "react";
 
@@ -21,8 +22,10 @@ export function GithubStars({
   gitHubUrl?: string | null;
   stars?: number | null;
 }>): JSX.Element | null {
+  const href = sanitizeHref(gitHubUrl);
+
   // oxlint-disable-next-line roboto/no-long-missing-check -- 0 stars is a real count to show; only a missing count hides the link
-  if (!gitHubUrl || stars === null || stars === undefined) {
+  if (!href || stars === null || stars === undefined) {
     return null;
   }
 
@@ -35,7 +38,7 @@ export function GithubStars({
         "focus-ring inline-flex h-8 items-center gap-2 rounded-full px-2 font-mono text-sm font-normal tracking-wide text-foreground uppercase group-data-[nav-on=dark]:text-white group-data-[nav-on=light]:text-zinc-900",
         className,
       )}
-      href={gitHubUrl}
+      href={href}
       rel="noopener noreferrer"
       target="_blank"
     >

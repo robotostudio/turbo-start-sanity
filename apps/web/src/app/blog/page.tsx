@@ -120,6 +120,7 @@ async function BlogIndexShell() {
         activeCategory=""
         currentPage={1}
         data={data}
+        editable={false}
         featuredBlogs={data.featuredBlogs}
         searchQuery=""
         searchResults={[]}
@@ -174,6 +175,7 @@ async function BlogIndexView({ searchParams }: BlogPageProps) {
       activeCategory={activeCategory}
       currentPage={currentPage}
       data={data}
+      editable={stega}
       featuredBlogs={allPostsPage?.featuredBlogs ?? []}
       searchQuery={searchQuery}
       searchResults={searchResults}

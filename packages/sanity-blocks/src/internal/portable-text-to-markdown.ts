@@ -12,6 +12,10 @@ import type {
   PortableTextTypeRendererOptions,
 } from "@portabletext/markdown";
 
+import { prepareBlocks } from "./prepare-portable-text";
+import type { TypedNode } from "./prepare-portable-text";
+import { isSafeHref } from "./safe-href";
+
 export interface PortableTextSpan {
   _type?: string;
   _key?: string | null;
@@ -93,23 +97,32 @@ export function absolutizeUrl(
   return `${base}${url}`;
 }
 
-// Script-executing schemes dropped so a link href can't smuggle XSS.
-const UNSAFE_URL_SCHEME = /^\s*(?:javascript|vbscript|data):/iu;
-
 // Format a URL for a Markdown link/image target. Spaces or parens would close
-// the `(...)` early, so wrap those in CommonMark's angle-bracket form. Unsafe
-// schemes return an empty target.
+// the `(...)` early, so wrap those in CommonMark's angle-bracket form. A URL the
+// site would not link (`isSafeHref`: http(s), mailto, tel or relative only)
+// returns an empty target.
 export function formatUrl(href: string | null | undefined): string {
-  // Strip ASCII control chars (browsers ignore them) so `java\nscript:` can't
-  // slip past the scheme check.
+  // Strip ASCII control chars, DEL included (browsers ignore them), so
+  // `java\nscript:` can't slip past the scheme check and a bare target can't
+  // end early at one.
   // oxlint-disable-next-line eslint/no-control-regex -- matching control chars is the point: stripping them is the fix.
-  const url = (href || "").replaceAll(/[\u0000-\u001F]/gu, "").trim();
+  const url = (href || "").replaceAll(/[\u0000-\u001F\u007F]/gu, "").trim();
 
-  if (!url || UNSAFE_URL_SCHEME.test(url)) {
+  if (!(url && isSafeHref(url))) {
     return "";
   }
 
-  return /[\s()]/u.test(url) ? `<${url}>` : url;
+  // Inside a link destination (CommonMark 6.3) only control chars and line
+  // endings (stripped above), `<`, `>` and `\` are special: `<...>` ends at the first `>`, and a
+  // `\` escapes whatever follows, the closing `>` or `)` included. Escape `\`
+  // (read back as one backslash) and percent-encode `<` and `>`, so nothing in
+  // the URL can end the target early and let the rest parse as fresh Markdown.
+  const target = url
+    .replaceAll("\\", String.raw`\\`)
+    .replaceAll("<", "%3C")
+    .replaceAll(">", "%3E");
+
+  return /[\s()]/u.test(target) ? `<${target}>` : target;
 }
 
 // Escape inline Markdown metacharacters so literal author text (e.g.
@@ -119,14 +132,11 @@ export function escapeMarkdown(text: string): string {
   return text.replaceAll(/([\\`*_[\]<>~|#])/gu, String.raw`\$1`);
 }
 
-/** A node as the official serializer types it: `_type` set, `_key` never null. */
-type TypedNode = PortableTextNode & { _type: string; _key?: string };
-
 type NodeRendererOptions = PortableTextTypeRendererOptions<TypedNode>;
 
-/** The `customLink` mark def as `markDefsFragment` projects it. */
-interface CustomLinkMarkDef {
-  _type: "customLink";
+/** The `customLink` mark def as `markDefsFragment` projects it, renamed by `prepareBlocks`. */
+interface LinkMarkDef {
+  _type: "link";
   href?: string | null;
 }
 
@@ -200,6 +210,26 @@ function renderTable(node: PortableTextNode, options: MarkdownOptions): string {
   ].join("\n");
 }
 
+export function imageToMarkdown(
+  image: MarkdownImage | null | undefined,
+  options: MarkdownOptions,
+): string {
+  const alt = (image?.alt || "").trim();
+  const caption = (image?.caption || "").trim();
+  const url = image?.id ? options.resolveImageUrl?.(image) : undefined;
+
+  // An image when a URL resolves; else its caption or alt, never broken markup.
+  if (url) {
+    const img = `![${escapeMarkdown(alt)}](${formatUrl(url)})`;
+
+    return caption && caption !== alt
+      ? `${img}\n\n_${escapeMarkdown(caption)}_`
+      : img;
+  }
+
+  return escapeMarkdown(caption || alt);
+}
+
 /**
  * Converts a portable-text array to a Markdown string.
  *
@@ -215,14 +245,13 @@ export function portableTextToMarkdown(
     return "";
   }
 
-  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- SAFETY: every node Sanity stores has a string `_type` and `_key`; the loose fields only mirror the GROQ projection.
-  return officialPortableTextToMarkdown(blocks as TypedNode[], {
+  return officialPortableTextToMarkdown(prepareBlocks(blocks), {
     marks: {
-      // Sanity schema convention: links use `customLink`, not the standard `link`.
-      customLink: ({
+      // `customLink`, renamed by `prepareBlocks`, so the library escapes the label.
+      link: ({
         value,
         children,
-      }: PortableTextMarkRendererOptions<CustomLinkMarkDef>) => {
+      }: PortableTextMarkRendererOptions<LinkMarkDef>) => {
         const href = value?.href;
 
         if (!href || href === "#") {
@@ -247,25 +276,8 @@ export function portableTextToMarkdown(
       table: ({ value }: NodeRendererOptions) => renderTable(value, options),
       // Sanity images carry `{id, alt, caption}`, not `{src, alt, title}`.
       // Resolve the CDN URL via the caller-supplied resolver when available.
-      image: ({ value: node, isInline }: NodeRendererOptions) => {
-        if (isInline) {
-          return "";
-        }
-
-        const alt = (node.alt || "").trim();
-        const caption = (node.caption || "").trim();
-
-        const url = node.id ? options.resolveImageUrl?.(node) : undefined;
-
-        if (url) {
-          const img = `![${alt}](${formatUrl(url)})`;
-
-          return caption && caption !== alt ? `${img}\n\n_${caption}_` : img;
-        }
-
-        // No resolvable URL — keep textual content instead of broken markup.
-        return caption || alt;
-      },
+      image: ({ value, isInline }: NodeRendererOptions) =>
+        isInline ? "" : imageToMarkdown(value, options),
     },
     // Suppress unknown block types; the default emits a JSON code block.
     unknownType: () => "",

@@ -1,16 +1,15 @@
 "use client";
 
-import type { RichTextValue } from "@workspace/sanity-blocks/internal/rich-text";
-import { RichText } from "@workspace/sanity-blocks/internal/rich-text";
 import { cn } from "@workspace/tailwind-config/utils";
 import { Plus } from "lucide-react";
 import { useId } from "react";
 import type { JSX, ReactNode } from "react";
 
-export interface FaqItem {
-  _key?: string | null;
+// A FAQ as the client sees it: the answer arrives already rendered.
+export interface ClientFaqItem {
   _id: string;
-  richText?: RichTextValue;
+  _key?: string | null;
+  answer: JSX.Element | null;
   title?: string | null;
 }
 
@@ -67,19 +66,19 @@ function FaqDisclosure({
 }: Readonly<{
   animationDelay: string;
   defaultOpen: boolean;
-  faq: FaqItem;
+  faq: ClientFaqItem;
   name: string;
 }>) {
   return (
     <Disclosure {...props} title={faq.title}>
-      {(faq.richText?.length ?? 0) > 0 ? (
-        <RichText className="body-text" richText={faq.richText} />
-      ) : null}
+      {faq.answer}
     </Disclosure>
   );
 }
 
-export function FaqList({ faqs }: Readonly<{ faqs: FaqItem[] }>): JSX.Element {
+export function FaqList({
+  faqs,
+}: Readonly<{ faqs: ClientFaqItem[] }>): JSX.Element {
   const name = useId();
   const defaultFaq = faqs.find((faq) => faq.title);
 

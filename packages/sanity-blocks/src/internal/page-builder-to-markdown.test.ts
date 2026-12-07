@@ -4,7 +4,6 @@ import { expect, test } from "vitest";
 import { para } from "./testing/fixtures";
 
 test("returns empty string for missing input", () => {
-  // oxlint-disable-next-line unicorn/no-useless-undefined -- the parameter is required: undefined is the missing-value case under test
   expect(pageBuilderToMarkdown(undefined)).toBe("");
   expect(pageBuilderToMarkdown(null)).toBe("");
   expect(pageBuilderToMarkdown([])).toBe("");

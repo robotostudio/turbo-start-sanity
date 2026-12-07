@@ -2,7 +2,6 @@ import { Logger } from "@workspace/logger";
 import {
   DRAFTS_WITHOUT_SESSION,
   getDynamicFetchOptions,
-  resolvePageFetchOptions,
   sanityFetch,
   sanityFetchMetadata,
   sanityFetchStaticParams,
@@ -13,13 +12,14 @@ import type { Metadata } from "next";
 import { draftMode } from "next/headers";
 import { notFound } from "next/navigation";
 import type { JSX } from "react";
-import { Suspense } from "react";
 
 import { SlugPageContent } from "@/app/[...slug]/slug-page-content";
 import { seoFromDocument } from "@/lib/seo";
 import { PLACEHOLDER_SLUG } from "@/utils";
 
 export const ensureStatic = "navigation";
+// next dev logs an "instant" insight on draft navigations: expected, as the
+// draft path blocks on purpose. No instant = false here (see 71e18fa5).
 
 const logger = new Logger("PageSlug");
 
@@ -82,12 +82,12 @@ export default async function SlugPage({
 }: Readonly<{ params: Promise<SlugParams> }>): Promise<JSX.Element> {
   const { isEnabled: isDraftMode } = await draftMode();
 
+  // Presentation sessions and local dev take the draft-aware path. No
+  // Suspense: draft mode disables `use cache` entirely, so a boundary would
+  // always paint its empty fallback; blocking keeps the previous page on
+  // screen, as editors expect.
   if (isDraftMode || DRAFTS_WITHOUT_SESSION) {
-    return (
-      <Suspense fallback={null}>
-        <SlugPageInner params={params} />
-      </Suspense>
-    );
+    return <SlugPageInner params={params} />;
   }
 
   // Published render, with a real 404 — not a soft one streamed inside
@@ -99,7 +99,7 @@ export default async function SlugPage({
     notFound();
   }
 
-  return <SlugPageContent pageData={pageData} slug={slug} />;
+  return <SlugPageContent editable={false} pageData={pageData} slug={slug} />;
 }
 
 // Cached published fetch; a miss lets the caller return a real 404.
@@ -122,7 +122,7 @@ async function SlugPageInner({
 }: Readonly<{ params: Promise<SlugParams> }>) {
   const [{ slug }, { perspective, stega }] = await Promise.all([
     params,
-    resolvePageFetchOptions(),
+    getDynamicFetchOptions(),
   ]);
 
   const pageData = await getDraftSlugPage({ slug, perspective, stega });
@@ -131,7 +131,7 @@ async function SlugPageInner({
     notFound();
   }
 
-  return <SlugPageContent pageData={pageData} slug={slug} />;
+  return <SlugPageContent editable={stega} pageData={pageData} slug={slug} />;
 }
 
 async function getDraftSlugPage({

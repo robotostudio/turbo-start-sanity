@@ -20,6 +20,8 @@ export interface VideoFeatureProps {
   video?: VideoFeatureVideo | null;
 }
 
+const CAPTION_CLASS = "text-muted-foreground text-sm";
+
 export function VideoFeature({
   caption,
   eyebrow,
@@ -33,7 +35,7 @@ export function VideoFeature({
   const hasVideo = Boolean(muxPlaybackId(video?.asset));
 
   return (
-    <section className="block-section" id="video-feature">
+    <section className="block-section">
       <div className="container grid gap-10">
         <BlockHeader eyebrow={eyebrow} title={title}>
           <RichText
@@ -41,18 +43,23 @@ export function VideoFeature({
             richText={richText}
           />
         </BlockHeader>
-        {(hasVideo || caption) && (
+        {hasVideo ? (
           <figure className="grid gap-3">
             <MuxVideo options={video} title={title} video={video?.asset} />
             {caption && (
-              <figcaption
-                className="text-sm text-muted-foreground"
-                data-inline-edit
-              >
+              <figcaption className={CAPTION_CLASS} data-inline-edit>
                 {caption}
               </figcaption>
             )}
           </figure>
+        ) : (
+          // A figcaption with no figure content captions nothing, so the
+          // caption stands as plain text until a video resolves.
+          caption && (
+            <p className={CAPTION_CLASS} data-inline-edit>
+              {caption}
+            </p>
+          )
         )}
       </div>
     </section>

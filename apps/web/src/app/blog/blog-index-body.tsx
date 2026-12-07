@@ -9,6 +9,7 @@ import { calculateBlogPaginationMetadata } from "@/utils";
 
 export function BlogIndexBody({
   data,
+  editable,
   activeCategory,
   currentPage,
   featuredBlogs,
@@ -16,6 +17,7 @@ export function BlogIndexBody({
   searchResults,
 }: Readonly<{
   data: BlogIndexPageData;
+  editable: boolean;
   activeCategory: string;
   currentPage: number;
   featuredBlogs: Blog[];
@@ -42,6 +44,8 @@ export function BlogIndexBody({
         {data.pageBuilder && data.pageBuilder.length > 0 ? (
           <div className="pb-16">
             <PageBuilder
+              atPageTop={false}
+              editable={editable}
               id={data._id}
               pageBuilder={data.pageBuilder}
               type={data._type}

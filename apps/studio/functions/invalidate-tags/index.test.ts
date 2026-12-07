@@ -85,6 +85,8 @@ describe("invalidate-tags", () => {
           Authorization: `Bearer ${SECRET}`,
         },
         body: JSON.stringify({ syncTags: ["s1:abc", "s1:def"] }),
+        // Never follow a redirect with the Bearer secret attached.
+        redirect: "error",
       }),
     );
     expect(done).toHaveBeenCalledWith(["s1:abc", "s1:def"]);

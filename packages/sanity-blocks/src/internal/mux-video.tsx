@@ -1,6 +1,7 @@
 "use client";
 
 import { cn } from "@workspace/tailwind-config/utils";
+import { useMediaQuery } from "@workspace/ui/hooks/use-media-query";
 import { Play } from "lucide-react";
 import { stegaClean } from "next-sanity";
 import dynamic from "next/dynamic";
@@ -9,6 +10,7 @@ import { useState } from "react";
 
 import { muxAspectRatio, muxPlaybackId, muxThumbnailUrl } from "./mux";
 import type { MuxVideoData } from "./mux";
+import { startOf } from "./mux-video-start";
 
 /** ~100 kB of chrome over hls.js: it arrives only when someone asks to watch. */
 const MuxPlayer = dynamic(async () => import("@mux/mux-player-react"), {
@@ -54,6 +56,42 @@ function PlayButton({
   );
 }
 
+/** The player, once the clip plays: autoplay muted, or after a press. */
+function MuxClipPlayer({
+  autoPlay,
+  loop,
+  playbackId,
+  poster,
+  thumbTime,
+  videoTitle,
+}: Readonly<{
+  autoPlay: boolean;
+  loop: boolean;
+  playbackId: string;
+  poster?: string | null;
+  thumbTime?: number | null;
+  videoTitle?: string;
+}>) {
+  return (
+    <MuxPlayer
+      autoPlay={autoPlay ? "muted" : "any"}
+      className="absolute inset-0 size-full"
+      // Mux Data would beacon and set a year-long cookie ahead of any
+      // consent gate. Drop this and set `envKey` to opt back in.
+      disableTracking
+      loop={loop}
+      // Stega-encoded strings carry the Studio edit URL — project id,
+      // dataset, document id — off to Mux on every draft-mode view.
+      metadata={videoTitle ? { video_title: videoTitle } : undefined}
+      muted={autoPlay}
+      placeholder={poster ?? undefined}
+      playbackId={playbackId}
+      streamType="on-demand"
+      thumbnailTime={thumbTime ?? undefined}
+    />
+  );
+}
+
 /**
  * A Mux clip for content, which waits to be asked for: until then it is a
  * poster and a play button, so neither the player nor the video bytes Mux
@@ -67,7 +105,12 @@ export function MuxVideo({
   title,
   video,
 }: Readonly<MuxVideoProps>): JSX.Element | null {
-  const autoPlay = Boolean(options?.autoPlay);
+  const prefersReducedMotion = useMediaQuery(
+    "(prefers-reduced-motion: reduce)",
+  );
+
+  const start = startOf(Boolean(options?.autoPlay), prefersReducedMotion);
+  const autoPlay = start === "autoplay";
   // Derived, not seeded: Presentation keeps the instance mounted across edits,
   // so state initialised at mount would ignore the editor's toggle.
   const [pressed, setPressed] = useState(false);
@@ -100,25 +143,18 @@ export function MuxVideo({
         />
       )}
       {playing ? (
-        <MuxPlayer
-          autoPlay={autoPlay ? "muted" : "any"}
-          className="absolute inset-0 size-full"
-          // Mux Data would beacon and set a year-long cookie ahead of any
-          // consent gate. Drop this and set `envKey` to opt back in.
-          disableTracking
+        <MuxClipPlayer
+          autoPlay={autoPlay}
           loop={Boolean(options?.loop)}
-          // Stega-encoded strings carry the Studio edit URL — project id,
-          // dataset, document id — off to Mux on every draft-mode view.
-          metadata={videoTitle ? { video_title: videoTitle } : undefined}
-          muted={autoPlay}
-          placeholder={poster}
           playbackId={playbackId}
-          streamType="on-demand"
-          thumbnailTime={video?.thumbTime ?? undefined}
+          poster={poster}
+          thumbTime={video?.thumbTime}
+          videoTitle={videoTitle}
         />
-      ) : (
+      ) : null}
+      {!playing && start !== "waiting" ? (
         <PlayButton onPlay={() => setPressed(true)} videoTitle={videoTitle} />
-      )}
+      ) : null}
     </div>
   );
 }

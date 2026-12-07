@@ -32,7 +32,8 @@ export interface MuxVideoData {
  * The policy check is load-bearing. The plugin stores whichever ID Mux
  * returned first without checking its policy, and a signed or DRM ID needs a
  * JWT this starter never mints — it would 403 in the player and the thumbnail
- * while `status` still read `ready`.
+ * while `status` still read `ready`. `policy` is that stored ID's own, not the
+ * first listed: a resync keeps the stored ID while the list around it changes.
  */
 export function muxPlaybackId(video?: MuxVideoData | null): string | null {
   if (

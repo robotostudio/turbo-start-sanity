@@ -1,18 +1,18 @@
 import { createMCPClient } from "@ai-sdk/mcp";
+import type { MCPClient } from "@ai-sdk/mcp";
 import { env } from "@workspace/env/server";
 import { Logger } from "@workspace/logger";
 import { isStepCount, streamText } from "ai";
+import type { ToolSet } from "ai";
 import type { NextRequest } from "next/server";
+
+import { clientIp, createRateLimiter } from "@/lib/rate-limit";
 
 const logger = new Logger("AskRoute");
 
 const MAX_QUESTION_LENGTH = 500;
 
 const MAX_STEPS = 10;
-
-const REQUESTS_PER_MINUTE = 5;
-
-const WINDOW_MS = 60_000;
 
 const ERROR_MESSAGE = "Sorry, something went wrong. Please try again.";
 
@@ -21,8 +21,7 @@ const CUT_OFF_NOTE = "\n\n(The answer was cut off. Please try again.)";
 const UNAVAILABLE_MESSAGE =
   "The assistant is temporarily unavailable. Please try again later.";
 
-// Per server instance only; use a Vercel Firewall rule for a global limit.
-const recentRequests = new Map<string, number[]>();
+const isRateLimited = createRateLimiter();
 
 const SYSTEM_PROMPT = `You answer visitor questions in the FAQ section of the Turbo Start Sanity website.
 Use the knowledge base tools for every answer: call initial_context, then knowledge_base_read on the entries that fit the question.
@@ -33,30 +32,6 @@ Keep answers short: a few sentences, in plain text with no Markdown.`;
 interface AskConfig {
   endpoint: string;
   token: string;
-}
-
-function isRateLimited(ip: string) {
-  const now = Date.now();
-
-  for (const [key, times] of recentRequests) {
-    if (now - (times.at(-1) ?? 0) >= WINDOW_MS) {
-      recentRequests.delete(key);
-    }
-  }
-
-  const recent = (recentRequests.get(ip) ?? []).filter(
-    (time) => now - time < WINDOW_MS,
-  );
-
-  const limited = recent.length >= REQUESTS_PER_MINUTE;
-
-  if (!limited) {
-    recent.push(now);
-  }
-
-  recentRequests.set(ip, recent);
-
-  return limited;
 }
 
 /** The JSON a client posts. */
@@ -95,62 +70,143 @@ function isBudgetExhausted(error: unknown): error is BudgetExhaustedError {
   );
 }
 
+interface KnowledgeBase {
+  client: MCPClient;
+  tools: ToolSet;
+}
+
+// One MCP client per server instance, opened on the first question and shared
+// by the ones after it, so a question no longer pays for a connect and a tool
+// listing. The client drops itself when it fails (open, transport or session
+// error), and the next question opens a fresh one. Model errors leave it be.
+let knowledgeBase: Promise<KnowledgeBase> | undefined = undefined;
+
+// A dropped client stays open this long: questions still answering hold it,
+// and so does the library's own retry of a 408, 409, 429 or 5xx tool call,
+// which a close would turn into a "closed client" failure. Matches Vercel's
+// default function duration, so no answer outlives it.
+const DROPPED_CLIENT_CLOSE_DELAY_MS = 300_000;
+
+function dropKnowledgeBase(stale: Promise<KnowledgeBase>) {
+  if (knowledgeBase !== stale) {
+    return;
+  }
+
+  knowledgeBase = undefined;
+  setTimeout(() => {
+    void closeKnowledgeBase(stale);
+  }, DROPPED_CLIENT_CLOSE_DELAY_MS).unref();
+}
+
+async function closeKnowledgeBase(stale: Promise<KnowledgeBase>) {
+  try {
+    const { client } = await stale;
+
+    await client.close();
+  } catch (error) {
+    logger.warn("Dropped knowledge base client did not close", error);
+  }
+}
+
+async function openKnowledgeBase(
+  config: AskConfig,
+  onFailure: () => void,
+): Promise<KnowledgeBase> {
+  const client = await createMCPClient({
+    transport: {
+      type: "http",
+      url: config.endpoint,
+      headers: { Authorization: `Bearer ${config.token}` },
+      onSessionExpired: onFailure,
+    },
+    onUncaughtError: (error) => {
+      logger.error("Knowledge base client failed", error);
+      onFailure();
+    },
+  });
+
+  try {
+    return { client, tools: await client.tools() };
+  } catch (error) {
+    try {
+      await client.close();
+    } catch (closeError) {
+      logger.warn("Knowledge base client did not close", closeError);
+    }
+
+    throw error;
+  }
+}
+
+// A failed open drops itself too, so the next question retries. The caller
+// that awaits `opening` reports the error.
+async function dropOnFailedOpen(opening: Promise<KnowledgeBase>) {
+  try {
+    await opening;
+  } catch {
+    dropKnowledgeBase(opening);
+  }
+}
+
+async function getKnowledgeBase(config: AskConfig): Promise<KnowledgeBase> {
+  if (!knowledgeBase) {
+    const opening: Promise<KnowledgeBase> = openKnowledgeBase(config, () => {
+      dropKnowledgeBase(opening);
+    });
+
+    knowledgeBase = opening;
+    void dropOnFailedOpen(opening);
+  }
+
+  return knowledgeBase;
+}
+
 async function streamAnswer(
   config: AskConfig,
   question: string,
   signal: AbortSignal,
   onText: (text: string) => void,
 ): Promise<boolean> {
-  const mcpClient = await createMCPClient({
-    transport: {
-      type: "http",
-      url: config.endpoint,
-      headers: { Authorization: `Bearer ${config.token}` },
-    },
-  });
+  const { tools } = await getKnowledgeBase(config);
 
   // The stream ends quietly on error; keep it to rethrow, so the caller sees
   // the cause.
   const streamErrors: unknown[] = [];
 
+  const result = streamText({
+    model: "anthropic/claude-opus-5",
+    maxOutputTokens: 8000,
+    reasoning: "low",
+    instructions: SYSTEM_PROMPT,
+    tools,
+    stopWhen: isStepCount(MAX_STEPS),
+    prompt: question,
+    abortSignal: signal,
+    onError: ({ error }) => {
+      streamErrors.push(error);
+    },
+  });
+
+  for await (const text of result.textStream) {
+    onText(text);
+  }
+
   try {
-    const result = streamText({
-      model: "anthropic/claude-opus-5",
-      maxOutputTokens: 8000,
-      reasoning: "low",
-      instructions: SYSTEM_PROMPT,
-      tools: await mcpClient.tools(),
-      stopWhen: isStepCount(MAX_STEPS),
-      prompt: question,
-      abortSignal: signal,
-      onError: ({ error }) => {
-        streamErrors.push(error);
-      },
-    });
+    const finishReason = await result.finishReason;
 
-    for await (const text of result.textStream) {
-      onText(text);
+    if (streamErrors.length > 0) {
+      throw streamErrors.at(-1);
     }
 
-    try {
-      const finishReason = await result.finishReason;
+    if (finishReason === "content-filter") {
+      onText("Sorry, I can't answer that.");
 
-      if (streamErrors.length > 0) {
-        throw streamErrors.at(-1);
-      }
-
-      if (finishReason === "content-filter") {
-        onText("Sorry, I can't answer that.");
-
-        return true;
-      }
-
-      return finishReason === "stop";
-    } catch (error) {
-      throw streamErrors.at(-1) ?? error;
+      return true;
     }
-  } finally {
-    await mcpClient.close();
+
+    return finishReason === "stop";
+  } catch (error) {
+    throw streamErrors.at(-1) ?? error;
   }
 }
 
@@ -212,10 +268,7 @@ export async function POST(req: NextRequest): Promise<Response> {
     });
   }
 
-  const ip =
-    req.headers.get("x-forwarded-for")?.split(",").at(-1)?.trim() || "local";
-
-  if (isRateLimited(ip)) {
+  if (isRateLimited(clientIp(req.headers))) {
     return Response.json(
       {
         error:

@@ -2,7 +2,6 @@ import { Logger } from "@workspace/logger";
 import {
   DRAFTS_WITHOUT_SESSION,
   getDynamicFetchOptions,
-  resolvePageFetchOptions,
   sanityFetch,
   sanityFetchMetadata,
   sanityFetchStaticParams,
@@ -19,6 +18,8 @@ import { seoFromDocument } from "@/lib/seo";
 import { PLACEHOLDER_SLUG } from "@/utils";
 
 export const ensureStatic = "navigation";
+// next dev logs an "instant" insight on draft navigations: expected, as the
+// draft path blocks on purpose. No instant = false here (see 71e18fa5).
 
 const logger = new Logger("BlogSlug");
 
@@ -126,7 +127,7 @@ async function BlogSlugInner({
 }: Readonly<{ params: Promise<BlogParams> }>) {
   const [{ slug }, { perspective, stega }] = await Promise.all([
     params,
-    resolvePageFetchOptions(),
+    getDynamicFetchOptions(),
   ]);
 
   const data = await getDraftBlogPage({ slug, perspective, stega });

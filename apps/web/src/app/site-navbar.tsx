@@ -3,6 +3,7 @@ import type { DynamicFetchOptions } from "@workspace/sanity/live";
 import type { JSX } from "react";
 import { Suspense } from "react";
 
+import { menuLinkIcons } from "@/components/elements/menu-link-icons";
 import { Navbar } from "@/components/navbar";
 import { getGithubStars } from "@/lib/github-stars";
 import { getNavigationData } from "@/lib/navigation";
@@ -32,7 +33,13 @@ async function PublishedNavbar() {
     stega: false,
   });
 
-  return <Navbar navbarData={navbarData} settingsData={settingsData} />;
+  return (
+    <Navbar
+      menuIcons={menuLinkIcons(navbarData)}
+      navbarData={navbarData}
+      settingsData={settingsData}
+    />
+  );
 }
 
 async function CachedNavbar({ perspective, stega }: DynamicFetchOptions) {
@@ -44,6 +51,11 @@ async function CachedNavbar({ perspective, stega }: DynamicFetchOptions) {
   const stars = await getGithubStars(navbarData?.gitHubUrl);
 
   return (
-    <Navbar navbarData={navbarData} settingsData={settingsData} stars={stars} />
+    <Navbar
+      menuIcons={menuLinkIcons(navbarData)}
+      navbarData={navbarData}
+      settingsData={settingsData}
+      stars={stars}
+    />
   );
 }

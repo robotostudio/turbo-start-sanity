@@ -2,10 +2,12 @@ import type { FilterByType, Get } from "@sanity/codegen";
 import type {
   QueryBlogIndexPageResult,
   QueryBlogSlugPageDataResult,
-  QueryGlobalSeoSettingsResult,
   QueryHomePageDataResult,
   QueryNavbarDataResult,
 } from "@workspace/sanity/types";
+import type { ReactNode } from "react";
+
+import type { NavbarSettings } from "@/lib/navbar-settings";
 
 export type PageBuilderBlock = Get<
   QueryHomePageDataResult,
@@ -33,22 +35,18 @@ export type Maybe<T> = T | null | undefined;
 
 export interface NavigationData {
   navbarData: QueryNavbarDataResult;
-  settingsData: QueryGlobalSeoSettingsResult;
+  settingsData: NavbarSettings | null;
 }
 
 export type NavColumn = Get<QueryNavbarDataResult, "columns", number>;
 
-export type ColumnLink = Extract<
-  NavColumn,
-  { type: "column" }
->["links"] extends (infer T)[]
-  ? T
-  : never;
+/** Menu link icons rendered on the server, keyed by `menuLinkIconKey`. */
+export type MenuLinkIcons = Record<string, ReactNode>;
 
 export interface MenuLinkProps {
   name: string;
-  href: string;
+  href?: string | null;
   description?: string;
-  icon?: string | null;
+  icon?: ReactNode;
   onClick?: () => void;
 }

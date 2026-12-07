@@ -4,31 +4,22 @@ import { PortableText } from "next-sanity";
 import type {
   PortableTextBlock,
   PortableTextBlockComponent,
-  PortableTextMarkComponentProps,
   PortableTextReactComponents,
   PortableTextTypeComponentProps,
 } from "next-sanity";
-import Link from "next/link";
 import type { JSX } from "react";
 
 import { CodeBlock } from "./code-block";
 import type { CodeBlockValue } from "./code-block";
 import { getHeadingSlugs, headingSlug } from "./heading-slug";
 import type { HeadingSlugs } from "./heading-slug";
-import { sanitizeHref } from "./safe-href";
+import { RichTextLink } from "./rich-text-link";
 import { SanityImage } from "./sanity-image";
 import type { SanityImageData } from "./sanity-image";
 import { TableBlock } from "./table-block";
 import type { TableBlockValue } from "./table-block";
 
 const logger = new Logger("RichText");
-
-/** The `customLink` mark def as `markDefsFragment` projects it. */
-interface CustomLinkMark {
-  _type: "customLink";
-  href?: string | null;
-  openInNewTab?: boolean | null;
-}
 
 /** The rich text's image member as `richTextFragment` projects it. */
 interface RichTextImage extends SanityImageData {
@@ -137,43 +128,11 @@ const components: Partial<PortableTextReactComponents> = {
   block: headingBlocks(new Map()),
   marks: {
     code: ({ children }) => (
-      <code className="rounded-none border border-border bg-zinc-200 px-1.5 py-0.5 font-mono text-[0.85em] text-foreground before:content-none after:content-none lg:whitespace-nowrap dark:bg-zinc-800">
+      <code className="rounded-none border border-border bg-zinc-200 px-1.5 py-0.5 font-mono text-[0.85em] text-foreground before:content-none after:content-none dark:bg-zinc-800">
         {children}
       </code>
     ),
-    customLink: ({
-      children,
-      value,
-    }: PortableTextMarkComponentProps<CustomLinkMark>) => {
-      const safeHref = sanitizeHref(value?.href);
-      const newTab = value?.openInNewTab === true;
-
-      if (!safeHref || safeHref === "#") {
-        return (
-          <span className="underline decoration-dotted underline-offset-2">
-            Link Broken
-          </span>
-        );
-      }
-
-      return (
-        // The anchor text is the accessible name. An `aria-label` here would
-        // replace it with a raw URL, which is what a screen reader would then
-        // read out in place of the words the author wrote.
-        <Link
-          className="underline decoration-dotted underline-offset-2"
-          href={safeHref}
-          prefetch={false}
-          rel={newTab ? "noopener noreferrer" : undefined}
-          target={newTab ? "_blank" : "_self"}
-        >
-          {children}
-          {newTab ? (
-            <span className="sr-only"> (opens in a new tab)</span>
-          ) : null}
-        </Link>
-      );
-    },
+    customLink: RichTextLink,
   },
   types: {
     code: ({
@@ -253,8 +212,11 @@ export function RichText({
     <div
       className={cn(
         // `strong` is the design's highlight treatment: foreground ink at
-        // normal weight, not bold.
-        "prose max-w-none prose-zinc dark:prose-invert prose-headings:scroll-m-24 dark:prose-headings:text-zinc-100 prose-h2:first:mt-0 prose-a:decoration-dotted prose-strong:font-normal prose-strong:text-foreground",
+        // normal weight, not bold. `wrap-anywhere` breaks a long word, URL or
+        // code run (marks inherit it) so the clipped `body` does not hide it.
+        // `break-words` is not enough: it leaves min-content width alone, so
+        // inside a grid item with `min-width: auto` the track still grows.
+        "prose max-w-none wrap-anywhere prose-zinc dark:prose-invert prose-headings:scroll-m-24 dark:prose-headings:text-zinc-100 prose-h2:first:mt-0 prose-a:decoration-dotted prose-strong:font-normal prose-strong:text-foreground",
         className,
       )}
     >

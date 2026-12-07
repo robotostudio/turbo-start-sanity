@@ -312,13 +312,25 @@ export const test = base.extend<object, { e2eDataset: undefined }>({
         query: `*[${inPrefix} || ${isStale}]`,
         params: { prefix },
       });
-      // oxlint-disable-next-line unicorn/no-useless-undefined -- Playwright's use() takes the fixture's value, and this worker fixture has none
       await use(undefined);
       await deleteOwn();
     },
     { scope: "worker", auto: true },
   ],
 });
+
+/**
+ * `test.skip` for a fixture or setting this run lacks, except under CI: there
+ * a skip shrinks coverage and still goes green, so the test fails instead and
+ * names what is missing.
+ */
+export const skipUnlessCI = (missing: boolean, reason: string): void => {
+  if (process.env.CI) {
+    expect(missing, `CI must provide this: ${reason}`).toBe(false);
+  }
+
+  test.skip(missing, reason);
+};
 
 // Every visitor context holds an open SanityLive connection. A test that fails
 // before its own `close()` leaks one, and enough of them stop live events

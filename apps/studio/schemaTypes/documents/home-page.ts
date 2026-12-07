@@ -21,6 +21,8 @@ export const homePage = defineType({
       description:
         "The main heading that will appear at the top of your home page",
       group: GROUP.MAIN_CONTENT,
+      validation: (Rule) =>
+        Rule.required().error("A home page title is required"),
     }),
     defineField({
       name: "description",

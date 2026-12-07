@@ -40,6 +40,7 @@ Image handling is split across two packages:
 | A CDN URL with transforms, e.g. `urlFor(img).width(800).url()`              | `@workspace/sanity/client` (here)                                 |
 | Rendering an image — responsive srcset, LQIP, hotspot/crop, SVG passthrough | `SanityImage` in `@workspace/sanity-blocks/internal/sanity-image` |
 
-`@workspace/sanity-blocks/internal/asset-id` exports `resolveAssetId` (validates the asset ref and strips
-the stray `drafts.` prefix the media library can add) and `getImageDimensions`
+`@workspace/sanity-blocks/internal/sanity-image-asset` exports `resolveAssetId`
+(validates the asset ref and strips the stray `drafts.` prefix the media
+library can add) and `getImageDimensions`
 (reads intrinsic size out of the asset id for aspect-ratio-normalized logos).

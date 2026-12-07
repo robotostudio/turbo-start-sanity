@@ -8,6 +8,7 @@ import type { MouseEvent, JSX } from "react";
 import { ShareOptions } from "@/components/elements/share-options";
 import {
   flattenHeadings,
+  scrollBehavior,
   useActiveHeading,
 } from "@/components/elements/use-active-heading";
 
@@ -76,14 +77,14 @@ function scrollToHeading(
     details.open = false;
     globalThis.setTimeout(() => {
       onSelect(slug);
-      target.scrollIntoView({ behavior: "smooth" });
+      target.scrollIntoView({ behavior: scrollBehavior() });
     }, DISCLOSURE_CLOSE_MS);
 
     return;
   }
 
   onSelect(slug);
-  target.scrollIntoView({ behavior: "smooth" });
+  target.scrollIntoView({ behavior: scrollBehavior() });
 }
 
 function TableOfContentAnchor({

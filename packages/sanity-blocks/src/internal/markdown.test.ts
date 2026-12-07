@@ -313,7 +313,6 @@ test("mdLink returns escaped plain text for null href", () => {
 });
 
 test("mdLink returns escaped plain text for undefined href", () => {
-  // oxlint-disable-next-line unicorn/no-useless-undefined -- the parameter is required: undefined is the missing-value case under test
   expect(mdLink("Label", undefined)).toBe("Label");
 });
 

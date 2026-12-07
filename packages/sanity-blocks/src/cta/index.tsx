@@ -77,18 +77,20 @@ export function CTABlock({
   const hasLogos = logos.length > 0;
 
   return (
-    <section className="block-section" id="cta">
+    <section className="block-section">
       <div className="container">
         <div className="flex flex-col gap-10 lg:flex-row lg:items-center lg:justify-between lg:gap-16">
           <div className="flex max-w-[690px] flex-col items-start gap-6 lg:min-w-0">
             <BlockEyebrow eyebrow={eyebrow} />
             <div className="flex flex-col items-start gap-4">
-              <h2
-                className="text-3xl leading-tight font-normal tracking-[-0.24px] text-foreground md:text-4xl lg:text-5xl"
-                data-inline-edit
-              >
-                {title}
-              </h2>
+              {title ? (
+                <h2
+                  className="text-3xl leading-tight font-normal tracking-[-0.24px] text-foreground md:text-4xl lg:text-5xl"
+                  data-inline-edit
+                >
+                  {title}
+                </h2>
+              ) : null}
               <RichText
                 className="body-text text-muted-foreground prose-p:text-base prose-p:leading-6 sm:prose-p:text-lg sm:prose-p:leading-7"
                 richText={richText}
@@ -104,7 +106,7 @@ export function CTABlock({
         </div>
         <div className="my-20 sm:my-28 lg:my-34">
           <SanityButtons
-            buttonClassName="h-auto px-8 py-4 font-normal text-xl sm:text-2xl lg:px-24 lg:py-6 lg:text-5xl lg:leading-[60px]"
+            buttonClassName="h-auto max-w-full whitespace-normal px-8 py-4 text-center wrap-anywhere font-normal text-xl sm:text-2xl lg:px-24 lg:py-6 lg:text-5xl lg:leading-[60px]"
             buttons={buttons}
             className="flex w-full flex-wrap justify-center gap-4"
           />

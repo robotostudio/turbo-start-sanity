@@ -3,13 +3,12 @@ import { EarthGlobeIcon } from "@sanity/icons/EarthGlobe";
 import { useToast } from "@sanity/ui/toast";
 import { useCallback } from "react";
 import { definePlugin, getPublishedId, useEditState } from "sanity";
-import type { DocumentActionComponent, SlugValue } from "sanity";
+import type {
+  DocumentFieldAction,
+  DocumentFieldActionProps,
+  SlugValue,
+} from "sanity";
 import { useRouter } from "sanity/router";
-
-interface PresentationUrlAction {
-  documentId: string;
-  documentType: string;
-}
 
 function getDocumentSlug(
   draft?: SanityDocument<{ slug?: SlugValue }> | null,
@@ -21,10 +20,14 @@ function getDocumentSlug(
 export const presentationUrl = definePlugin(() => ({
   name: "presentationUrl",
   document: {
-    unstable_fieldActions: (props: DocumentActionComponent[]) => [
+    unstable_fieldActions: (prev: DocumentFieldAction[]) => [
       {
         name: "open-in-presentation",
-        useAction: ({ documentId, documentType }: PresentationUrlAction) => {
+        useAction: ({
+          documentId,
+          documentType,
+          path,
+        }: DocumentFieldActionProps) => {
           const publishedId = getPublishedId(documentId);
           const doc = useEditState(publishedId, documentType);
           const router = useRouter();
@@ -50,7 +53,7 @@ export const presentationUrl = definePlugin(() => ({
           return {
             type: "action" as const,
             icon: EarthGlobeIcon,
-            hidden: documentId === "root",
+            hidden: path.length > 0,
             disabled: !slug,
             renderAsButton: true,
             onAction: handlePresentationOpen,
@@ -58,7 +61,7 @@ export const presentationUrl = definePlugin(() => ({
           };
         },
       },
-      ...props,
+      ...prev,
     ],
   },
 }));

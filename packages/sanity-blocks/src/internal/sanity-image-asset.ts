@@ -1,12 +1,24 @@
 import { env } from "@workspace/env/client";
 
-/** The CDN folder that holds this dataset's image assets. */
+// Pure helpers for Sanity image asset ids. They live apart from the
+// `"use client"` SanityImage module so a Server Component can call them:
+// a function exported from a client module is only a client reference on the
+// server, and calling one throws at render.
+
 export const SANITY_BASE_URL =
   `https://cdn.sanity.io/images/${env.NEXT_PUBLIC_SANITY_PROJECT_ID}/${env.NEXT_PUBLIC_SANITY_DATASET}/` as const;
 
-/** The part of an image value these helpers read. */
-interface AssetIdSource {
+export interface SanityImageData {
   id?: string | null;
+  alt?: string | null;
+  preview?: string | null;
+  hotspot?: { x: number; y: number } | null;
+  crop?: {
+    bottom: number;
+    left: number;
+    right: number;
+    top: number;
+  } | null;
 }
 
 // A well-formed Sanity image asset id: `image-<assetId>-<width>x<height>-<format>`.
@@ -20,7 +32,7 @@ const SANITY_ASSET_ID = /^image-[a-zA-Z0-9]+-\d+x\d+-\w+$/u;
 // `${SANITY_BASE_URL}<hash>-<w>x<h>.svg` (drop the `image-` prefix, swap the
 // trailing `-svg` for `.svg`).
 export function svgUrlFromAssetId(id: string | null): string | null {
-  if (!id || !id.endsWith("-svg")) {
+  if (id?.endsWith("-svg") !== true) {
     return null;
   }
 
@@ -36,9 +48,10 @@ export function svgUrlFromAssetId(id: string | null): string | null {
 // degrades to nothing instead of throwing "Could not parse image ID". Exported
 // so callers gate on the exact same validity as SanityImage.
 export function resolveAssetId(
-  image: AssetIdSource | null | undefined,
+  image: SanityImageData | null | undefined,
 ): string | null {
-  if (!image?.id) {
+  // oxlint-disable-next-line roboto/no-runtime-typeof -- the I/O boundary: GROQ data is unparsed, and a malformed reference can carry a non-string id.
+  if (!image?.id || typeof image.id !== "string") {
     return null;
   }
 
@@ -53,7 +66,7 @@ export function resolveAssetId(
 // wordmark and a square icon read as the same visual weight (the "logo soup"
 // problem) without any extra CMS fields.
 export function getImageDimensions(
-  image: AssetIdSource | null | undefined,
+  image: SanityImageData | null | undefined,
 ): { width: number; height: number; aspectRatio: number } | null {
   const id = resolveAssetId(image);
 

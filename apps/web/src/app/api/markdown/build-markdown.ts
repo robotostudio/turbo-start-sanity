@@ -14,6 +14,7 @@ import {
   blogPostToMarkdown,
   pageToMarkdown,
 } from "@/lib/markdown";
+import { matchRedirect } from "@/lib/redirects";
 import { calculateBlogPaginationMetadata, parseBlogPageParam } from "@/utils";
 
 const PUBLISHED: DynamicFetchOptions = {
@@ -174,9 +175,6 @@ export async function findRedirect(
   path: string,
 ): Promise<{ destination: string; permanent: boolean } | null> {
   const data = await fetchRedirects();
-  const match = data.find((redirect) => redirect.source === path);
 
-  return match
-    ? { destination: match.destination, permanent: match.permanent }
-    : null;
+  return matchRedirect(data, path);
 }

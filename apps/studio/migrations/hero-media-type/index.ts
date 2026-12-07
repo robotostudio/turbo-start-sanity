@@ -36,7 +36,7 @@ async function playableAssetIds(refs: string[], context: MigrationContext) {
   }
 
   const assets = await context.client.fetch<MuxAsset[]>(
-    `*[_id in $ids]{ _id, playbackId, status, "policy": data.playback_ids[0].policy }`,
+    `*[_id in $ids]{ _id, playbackId, status, "policy": data.playback_ids[id == ^.playbackId][0].policy }`,
     { ids: refs },
   );
 

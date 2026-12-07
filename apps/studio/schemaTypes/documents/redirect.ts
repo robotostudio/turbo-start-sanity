@@ -1,35 +1,34 @@
 import { TrendingUpDown } from "lucide-react";
-import type { SanityClient, SlugValue } from "sanity";
-import { defineField, defineType, getDraftId, getPublishedId } from "sanity";
+import type { SlugValue } from "sanity";
+import {
+  defineField,
+  defineType,
+  getDraftId,
+  getPublishedId,
+  getVersionFromId,
+} from "sanity";
 
 import { API_VERSION } from "@/utils/constant";
 
-interface Redirect {
-  source: SlugValue;
-  destination: SlugValue;
-  permanent: boolean;
-  status: string;
+import {
+  ACTIVE_REDIRECTS_QUERY,
+  findRedirectLoop,
+  SOURCE_TAKEN_QUERY,
+  validateRedirectDestination,
+  validateRedirectSource,
+} from "./redirect-rules";
+import type { RedirectPair } from "./redirect-rules";
+
+interface RedirectDocument {
+  _id?: string;
+  source?: SlugValue;
+  destination?: SlugValue;
 }
 
-async function validateRedirectLoop(
-  client: SanityClient,
-  {
-    slug,
-    _id,
-  }: {
-    _id: string;
-    slug: string;
-  },
-) {
-  const id = getPublishedId(_id);
-  const draftId = getDraftId(_id);
+function idsOf(document: RedirectDocument | undefined) {
+  const published = getPublishedId(document?._id || "");
 
-  const existingRedirect = await client.fetch<Redirect[]>(
-    `*[_type == "redirect" && !(_id in $ids) && (source.current == $slug ||  destination.current == $slug)]`,
-    { slug, ids: [id, draftId] },
-  );
-
-  return existingRedirect.length > 0;
+  return { draft: getDraftId(published), published };
 }
 
 export const redirect = defineType({
@@ -64,32 +63,32 @@ export const redirect = defineType({
         rule.custom<SlugValue>(async (value, { document, getClient }) => {
           const source = value?.current;
 
-          if (!(value && source)) {
+          if (!source) {
             return "Can't be blank";
           }
 
-          if (!source.startsWith("/")) {
-            return "The path must start with a /";
+          const pathError = validateRedirectSource(source);
+
+          if (pathError !== true) {
+            return pathError;
           }
 
-          // SAFETY: a redirect's `destination` field is a slug.
-          // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- a redirect's `destination` field is a slug
-          const destination = (document?.destination as SlugValue | undefined)
-            ?.current;
+          // SAFETY: this validator runs on redirect documents, whose fields are RedirectDocument's.
+          const current = document as RedirectDocument | undefined;
 
-          if (source === destination) {
+          if (source === current?.destination?.current) {
             return "Source and destination cannot be the same URL";
           }
 
           const client = getClient({ apiVersion: API_VERSION });
 
-          const existingRedirect = await validateRedirectLoop(client, {
-            _id: document?._id || "",
-            slug: source,
+          const taken = await client.fetch<number>(SOURCE_TAKEN_QUERY, {
+            ...idsOf(current),
+            source,
           });
 
-          if (existingRedirect) {
-            return "This would create a redirect loop - a redirect already exists from the source";
+          if (taken > 0) {
+            return "Another redirect already starts from this URL. Edit that redirect instead.";
           }
 
           return true;
@@ -108,31 +107,37 @@ export const redirect = defineType({
         rule.custom<SlugValue>(async (value, { getClient, document }) => {
           const destination = value?.current;
 
-          if (!(value && destination)) {
+          if (!destination) {
             return "Can't be blank";
           }
 
-          if (!destination.startsWith("/")) {
-            return "The path must start with a /";
+          // SAFETY: this validator runs on redirect documents, whose fields are RedirectDocument's.
+          const current = document as RedirectDocument | undefined;
+          const source = current?.source?.current;
+          const destinationError = validateRedirectDestination(destination);
+
+          if (destinationError !== true) {
+            return destinationError;
           }
 
-          // SAFETY: a redirect's `source` field is a slug.
-          // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- a redirect's `source` field is a slug
-          const source = (document?.source as SlugValue | undefined)?.current;
-
-          if (destination === source) {
-            return "Source and destination cannot be the same URL";
+          if (!source || destination === source) {
+            return true;
           }
 
           const client = getClient({ apiVersion: API_VERSION });
 
-          const existingRedirect = await validateRedirectLoop(client, {
-            _id: document?._id || "",
-            slug: destination,
-          });
+          const existing = await client.fetch<RedirectPair[]>(
+            ACTIVE_REDIRECTS_QUERY,
+            {
+              ...idsOf(current),
+              release: getVersionFromId(current._id || "") || "",
+            },
+          );
 
-          if (existingRedirect) {
-            return "This would create a redirect loop - a redirect already exists from the destination";
+          const loop = findRedirectLoop({ source, destination }, existing);
+
+          if (loop) {
+            return `This would send visitors round in a loop: ${loop.join(" to ")}. Pick a destination that doesn't lead back to the source.`;
           }
 
           return true;
@@ -173,7 +178,7 @@ export const redirect = defineType({
       status?: string;
     }) => ({
       title: `${title || "Untitled"} to ${subtitle || "Untitled"}`,
-      subtitle: `${permanent ? "Permanent" : "Temporary"}, ${status}`,
+      subtitle: `${permanent === "true" ? "Permanent" : "Temporary"}, ${status}`,
       media: TrendingUpDown,
     }),
   },

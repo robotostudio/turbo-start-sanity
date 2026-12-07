@@ -9,7 +9,7 @@ import type { Blog } from "@/types";
 interface BlogSearchLayoutProps {
   activeCategory: string;
   categoryFilter: ReactNode;
-  featured: JSX.Element[] | null;
+  featured: JSX.Element | null;
   list: ReactNode;
   searchQuery: string;
   searchResults: Blog[];
@@ -20,7 +20,7 @@ interface BlogSearchLayoutProps {
 function FeaturedPosts({
   open,
   posts,
-}: Readonly<{ open: boolean; posts: JSX.Element[] }>) {
+}: Readonly<{ open: boolean; posts: JSX.Element }>) {
   return (
     <section
       aria-label="Featured posts"

@@ -2184,6 +2184,13 @@
                       },
                       "optional": true
                     },
+                    "decorative": {
+                      "type": "objectAttribute",
+                      "value": {
+                        "type": "boolean"
+                      },
+                      "optional": true
+                    },
                     "caption": {
                       "type": "objectAttribute",
                       "value": {
@@ -4348,6 +4355,13 @@
                 },
                 "optional": true
               },
+              "decorative": {
+                "type": "objectAttribute",
+                "value": {
+                  "type": "boolean"
+                },
+                "optional": true
+              },
               "caption": {
                 "type": "objectAttribute",
                 "value": {
@@ -5963,7 +5977,7 @@
         "value": {
           "type": "string"
         },
-        "optional": true
+        "optional": false
       },
       "description": {
         "type": "objectAttribute",
@@ -6066,7 +6080,7 @@
         "value": {
           "type": "string"
         },
-        "optional": true
+        "optional": false
       },
       "description": {
         "type": "objectAttribute",

@@ -9,6 +9,9 @@ import type {
   QueryNavbarDataResult,
 } from "@workspace/sanity/types";
 
+import { navbarSettings } from "@/lib/navbar-settings";
+import type { NavbarSettings } from "@/lib/navbar-settings";
+
 /** The Settings singleton as its own cache entry, so the navbar and footer
  * share one fetch instead of baking private copies into their boundaries.
  * Sync tags still reach both callers — Next propagates a nested `'use cache'`
@@ -33,7 +36,7 @@ export async function getNavigationData({
   stega,
 }: DynamicFetchOptions): Promise<{
   navbarData: QueryNavbarDataResult;
-  settingsData: QueryGlobalSeoSettingsResult;
+  settingsData: NavbarSettings | null;
 }> {
   "use cache";
 
@@ -42,5 +45,8 @@ export async function getNavigationData({
     getGlobalSettings({ perspective, stega }),
   ]);
 
-  return { navbarData: navbarData.data, settingsData };
+  return {
+    navbarData: navbarData.data,
+    settingsData: navbarSettings(settingsData),
+  };
 }

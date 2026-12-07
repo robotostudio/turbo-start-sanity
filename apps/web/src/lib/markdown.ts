@@ -1,4 +1,3 @@
-import { env } from "@workspace/env/client";
 import {
   imageToMarkdown,
   pageBuilderToMarkdown,
@@ -7,6 +6,7 @@ import type { MarkdownBlock } from "@workspace/sanity-blocks/internal/page-build
 import {
   absolutizeUrl,
   escapeMarkdown,
+  formatUrl,
   portableTextToMarkdown,
 } from "@workspace/sanity-blocks/internal/portable-text-to-markdown";
 import type {
@@ -17,8 +17,9 @@ import type {
 import { urlFor } from "@workspace/sanity/client";
 import type { QueryAllBlogDataForSearchResult } from "@workspace/sanity/types";
 
-// Site origin for absolutizing internal `.md`/page links (already protocol-prefixed).
-const BASE_URL = env.NEXT_PUBLIC_VERCEL_PROJECT_PRODUCTION_URL;
+import { getBaseUrl } from "@/utils";
+
+const BASE_URL = getBaseUrl();
 
 /** Resolves a Sanity image (by asset `_ref`) to a public CDN URL for Markdown. */
 export const resolveImageUrl: NonNullable<
@@ -105,7 +106,9 @@ export function blogIndexToMarkdown(
       const slug = post.slug?.trim();
 
       return title && slug
-        ? [`- [${escapeMarkdown(title)}](${absolutizeUrl(slug, BASE_URL)})`]
+        ? [
+            `- [${escapeMarkdown(title)}](${formatUrl(absolutizeUrl(slug, BASE_URL))})`,
+          ]
         : [];
     })
     .join("\n");

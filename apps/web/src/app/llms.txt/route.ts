@@ -1,5 +1,9 @@
 import { Logger } from "@workspace/logger";
-import { absolutizeUrl } from "@workspace/sanity-blocks/internal/portable-text-to-markdown";
+import {
+  absolutizeUrl,
+  escapeMarkdown,
+  formatUrl,
+} from "@workspace/sanity-blocks/internal/portable-text-to-markdown";
 import { sanityFetch } from "@workspace/sanity/live";
 import {
   queryGlobalSeoSettings,
@@ -13,10 +17,13 @@ const logger = new Logger("LlmsTxt");
 
 const BASE_URL = getBaseUrl();
 
-function mdHref(slug: string): string {
+/** A Markdown list link to a page's `.md` version. Titles and slugs are editor
+ * content, so both go through the same escaping as every other `.md` link. */
+function mdLinkLine(title: string, slug: string): string {
   const path = slug.startsWith("/") ? slug : `/${slug}`;
+  const href = formatUrl(absolutizeUrl(`${path}.md`, BASE_URL));
 
-  return absolutizeUrl(`${path}.md`, BASE_URL);
+  return `- [${escapeMarkdown(title)}](${href})`;
 }
 
 const PUBLISHED = { perspective: "published", stega: false } as const;
@@ -67,19 +74,23 @@ function slugToTitle(slug: string): string {
     .join(" / ");
 }
 
+/** Editor text on one line (a newline would end the heading or quote),
+ * escaped like every other title in the .md output. */
+function oneLine(text: string): string {
+  return escapeMarkdown(text.replaceAll(/\s+/gu, " "));
+}
+
 function pageLines(slugs: QuerySitemapDataResult["slugPages"]): string[] {
   return [
-    `- [Home](${mdHref("/index")})`,
+    mdLinkLine("Home", "/index"),
     // A singleton, not a `page`, so it is absent from the slug list above.
-    `- [Blog](${mdHref("/blog")})`,
+    mdLinkLine("Blog", "/blog"),
     ...slugs.flatMap(({ slug }) => {
       if (!slug) {
         return [];
       }
 
-      const path = slug.startsWith("/") ? slug : `/${slug}`;
-
-      return [`- [${slugToTitle(path)}](${mdHref(path)})`];
+      return [mdLinkLine(slugToTitle(slug), slug)];
     }),
   ];
 }
@@ -87,7 +98,7 @@ function pageLines(slugs: QuerySitemapDataResult["slugPages"]): string[] {
 function blogLines(posts: QuerySitemapDataResult["blogPages"]): string[] {
   return posts.flatMap((post) =>
     post.slug
-      ? [`- [${post.title || slugToTitle(post.slug)}](${mdHref(post.slug)})`]
+      ? [mdLinkLine(post.title || slugToTitle(post.slug), post.slug)]
       : [],
   );
 }
@@ -122,8 +133,8 @@ export async function GET(): Promise<Response> {
 
   const index = indexResult.value;
 
-  const siteTitle = settings?.siteTitle || "Turbo Start Sanity";
-  const siteDescription = settings?.siteDescription || "";
+  const siteTitle = oneLine(settings?.siteTitle || "Turbo Start Sanity");
+  const siteDescription = oneLine(settings?.siteDescription || "");
 
   const body = [
     `# ${siteTitle}`,

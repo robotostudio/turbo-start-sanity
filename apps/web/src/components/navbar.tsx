@@ -2,34 +2,15 @@
 
 import { SanityButtons } from "@workspace/sanity-blocks/internal/sanity-buttons";
 import { cn } from "@workspace/tailwind-config/utils";
-import {
-  NavigationMenu,
-  NavigationMenuContent,
-  NavigationMenuItem,
-  NavigationMenuLink,
-  NavigationMenuList,
-  NavigationMenuTrigger,
-} from "@workspace/ui/components/navigation-menu";
 import type { JSX } from "react";
 import { useRef } from "react";
 
-import { NavLink } from "@/components/elements/nav-link";
+import { DesktopNav } from "@/components/desktop-nav";
 import { GithubStars } from "@/components/github-stars";
 import { Logo } from "@/components/logo";
 import { MobileMenu } from "@/components/mobile-menu";
 import { useNavContrast } from "@/components/use-nav-contrast";
-import type { ColumnLink, NavColumn, NavigationData } from "@/types";
-
-// Focus-visible mirrors the `hover-surface` wash so keyboard and pointer land
-// on the same colour. The `data-nav-on` overrides win over both, keeping the
-// translucent treatment where the bar sits on a fixed-ground section.
-const NAV_LINK_CLASS =
-  "hover-surface h-auto rounded-full bg-transparent px-3 py-2 font-light font-mono text-foreground text-sm uppercase tracking-normal outline-none focus-visible:bg-zinc-100 focus-visible:[outline:2px_dotted_currentColor]! focus-visible:outline-offset-2! dark:focus-visible:bg-zinc-900 data-[nav-on=dark]:text-white data-[nav-on=dark]:hover:bg-white/15 data-[nav-on=dark]:focus-visible:bg-white/15 data-[nav-on=light]:text-zinc-900 data-[nav-on=light]:hover:bg-zinc-900/10 data-[nav-on=light]:focus-visible:bg-zinc-900/10";
-
-const TRIGGER_CLASS = cn(
-  NAV_LINK_CLASS,
-  "data-popup-open:bg-zinc-100 data-[nav-on=dark]:data-popup-open:bg-white/15 data-[nav-on=light]:data-popup-open:bg-zinc-900/10 dark:data-popup-open:bg-zinc-900",
-);
+import type { MenuLinkIcons, NavigationData } from "@/types";
 
 // The outline pill draws itself in theme ink, which lands white-on-bright over
 // a section whose ground is fixed regardless of theme. Filled variants carry
@@ -42,33 +23,16 @@ const NAV_BUTTON_CLASS = cn(
   NAV_OUTLINE_ADAPTIVE,
 );
 
-// Anchored in px from the wrapper's bottom (`to top`), so the bar keeps this
-// progression at rest.
-const BLUR_LAYERS = [
-  {
-    radius: 24,
-    mask: "linear-gradient(to top, transparent 45px, black 56px, black 83px, transparent 83px)",
-  },
-  {
-    radius: 8,
-    mask: "linear-gradient(to top, transparent 33px, black 45px, black 56px, transparent 66px)",
-  },
-  {
-    radius: 4,
-    mask: "linear-gradient(to top, transparent 23px, black 33px, black 45px, transparent 56px)",
-  },
-  {
-    radius: 2,
-    mask: "linear-gradient(to top, transparent 13px, black 23px, black 33px, transparent 45px)",
-  },
-  {
-    radius: 1,
-    mask: "linear-gradient(to top, transparent 3px, black 13px, black 23px, transparent 33px)",
-  },
-];
+// One backdrop layer: the compositor re-filters every backdrop-filter element
+// under the sticky bar on each scroll frame, so the blur and the saturate
+// share a single filter and a single mask. The mask stays solid through most
+// of the bar: a mask that fades early lets fine detail (the dot grid, a
+// heading) show through sharp behind the links. Replaces five stacked radii
+// that cost about twice as much to composite while scrolling (ROB-4664).
+const BACKDROP_FILTER = "blur(8px) saturate(1.5)";
 
-const SATURATE_MASK =
-  "linear-gradient(to bottom, black 0%, black 50%, transparent 95%)";
+const BACKDROP_MASK =
+  "linear-gradient(to bottom, black 0%, black 70%, transparent 95%)";
 
 function ProgressiveBlur() {
   return (
@@ -77,103 +41,23 @@ function ProgressiveBlur() {
       className="pointer-events-none absolute inset-x-0 top-0 h-[130%]"
     >
       <div
-        className="absolute inset-0 [backdrop-filter:saturate(1.5)] [-webkit-backdrop-filter:saturate(1.5)]"
-        style={{ WebkitMaskImage: SATURATE_MASK, maskImage: SATURATE_MASK }}
+        className="absolute inset-0"
+        style={{
+          WebkitBackdropFilter: BACKDROP_FILTER,
+          backdropFilter: BACKDROP_FILTER,
+          WebkitMaskImage: BACKDROP_MASK,
+          maskImage: BACKDROP_MASK,
+        }}
       />
-      <div className="absolute inset-x-0 top-0 bottom-0">
-        {BLUR_LAYERS.map(({ radius, mask }) => (
-          <div
-            className="absolute inset-0"
-            key={radius}
-            style={{
-              WebkitMaskImage: mask,
-              maskImage: mask,
-              WebkitBackdropFilter: `blur(${radius}px)`,
-              backdropFilter: `blur(${radius}px)`,
-            }}
-          />
-        ))}
-      </div>
       <div className="absolute inset-0 bg-gradient-to-b from-background/30 via-background/25 via-30% to-transparent dark:from-background/70 dark:via-background/45" />
     </div>
   );
 }
 
-/** One dropdown column: its trigger, and its links with descriptions. */
-function NavColumnMenu({
-  column,
-}: Readonly<{ column: Extract<NavColumn, { type: "column" }> }>) {
-  return (
-    <NavigationMenuItem>
-      <NavigationMenuTrigger className={TRIGGER_CLASS} data-nav-adaptive="">
-        {column.title}
-      </NavigationMenuTrigger>
-      <NavigationMenuContent>
-        <ul className="flex w-max max-w-sm flex-col gap-1 p-2">
-          {/* oxlint-disable-next-line typescript/no-unnecessary-condition -- a draft column with no links yet projects `links` as null; the type is non-null only from `rule.required()` */}
-          {column.links?.map((link: ColumnLink) => (
-            <li key={link._key}>
-              <NavigationMenuLink
-                className="group focus-ring-inset flex flex-col gap-0.5 rounded-none hover-surface px-3 py-2.5"
-                closeOnClick
-                render={<NavLink href={link.href || "#"} />}
-              >
-                <span className="font-mono text-sm font-light tracking-normal text-foreground uppercase">
-                  {link.name}
-                </span>
-                {link.description ? (
-                  <span className="line-clamp-2 text-sm text-muted-foreground">
-                    {link.description}
-                  </span>
-                ) : null}
-              </NavigationMenuLink>
-            </li>
-          ))}
-        </ul>
-      </NavigationMenuContent>
-    </NavigationMenuItem>
-  );
-}
-
-/** The desktop menu: a dropdown per column, a plain link per link. */
-function DesktopNav({
-  columns,
-}: Readonly<{ columns: NavColumn[] | null | undefined }>) {
-  return (
-    <NavigationMenu
-      aria-label="Main"
-      className="hidden lg:flex"
-      closeDelay={150}
-      viewport
-    >
-      <NavigationMenuList className="gap-8">
-        {columns?.map((column) => {
-          if (column.type === "column") {
-            return <NavColumnMenu column={column} key={column._key} />;
-          }
-
-          if (!column.href) {
-            return null;
-          }
-
-          return (
-            <NavigationMenuItem key={column._key}>
-              <NavigationMenuLink
-                data-nav-adaptive=""
-                className={cn("flex items-center", NAV_LINK_CLASS)}
-                render={<NavLink href={column.href} />}
-              >
-                {column.name}
-              </NavigationMenuLink>
-            </NavigationMenuItem>
-          );
-        })}
-      </NavigationMenuList>
-    </NavigationMenu>
-  );
-}
-
-type NavbarProps = NavigationData & { stars?: number | null };
+type NavbarProps = NavigationData & {
+  menuIcons?: MenuLinkIcons;
+  stars?: number | null;
+};
 
 /** GitHub stars and the CTA buttons, desktop only. */
 function NavActions({
@@ -204,6 +88,7 @@ function NavActions({
 export function Navbar({
   navbarData,
   settingsData,
+  menuIcons,
   stars,
 }: Readonly<NavbarProps>): JSX.Element {
   const { columns, buttons, gitHubUrl } = navbarData || {};
@@ -225,6 +110,7 @@ export function Navbar({
               className="h-5 w-auto object-left"
               image={logos?.logo}
               imageDark={logos?.logoDark}
+              priority
             />
           </div>
 
@@ -238,7 +124,11 @@ export function Navbar({
               gitHubUrl={gitHubUrl}
               stars={stars}
             />
-            <MobileMenu navbarData={navbarData} settingsData={settingsData} />
+            <MobileMenu
+              menuIcons={menuIcons}
+              navbarData={navbarData}
+              settingsData={settingsData}
+            />
           </div>
         </div>
       </div>

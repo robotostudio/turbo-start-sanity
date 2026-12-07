@@ -1,8 +1,8 @@
-import { resolveAssetId } from "@workspace/sanity-blocks/internal/asset-id";
 import type { ButtonProps } from "@workspace/sanity-blocks/internal/sanity-buttons";
 import { SanityButtons } from "@workspace/sanity-blocks/internal/sanity-buttons";
 import type { SanityImageData } from "@workspace/sanity-blocks/internal/sanity-image";
 import { SanityImage } from "@workspace/sanity-blocks/internal/sanity-image";
+import { resolveAssetId } from "@workspace/sanity-blocks/internal/sanity-image-asset";
 import type { JSX } from "react";
 
 export interface HeroSplitProps {
@@ -23,7 +23,7 @@ export function HeroSplit({
   const Heading = isFirst ? "h1" : "h2";
 
   return (
-    <section className="block-section" id="hero-split">
+    <section className="block-section">
       <div className="container grid items-center gap-10 lg:grid-cols-2 lg:gap-16">
         <div className="grid gap-5">
           {title && (

@@ -9,6 +9,7 @@ import {
   runId,
   STUDIO_URL,
   SYNC_TIMEOUT,
+  skipUnlessCI,
   soft,
   stamp,
   status,
@@ -171,7 +172,7 @@ test("release: created in the Studio, page version added to it", async ({
 test("Presentation: the navbar perspective menu switches the preview between release and published", async ({
   page: studio,
 }) => {
-  test.skip(
+  skipUnlessCI(
     !SUPPORTS_RELEASES,
     `the web app is pinned to NEXT_PUBLIC_SANITY_API_VERSION=${appApiVersion}, which rejects a release perspective; unset it or use >= 2025-02-19`,
   );

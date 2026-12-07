@@ -97,16 +97,16 @@ cp apps/studio/.env.example apps/studio/.env
 `apps/web/.env` — validated by `@workspace/env`, so the app refuses to start if
 a required value is missing:
 
-| Variable                         | Required   | Notes                                                                                                                                     |
-| -------------------------------- | ---------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
-| `NEXT_PUBLIC_SANITY_PROJECT_ID`  | yes        | From sanity.io/manage                                                                                                                     |
-| `NEXT_PUBLIC_SANITY_DATASET`     | yes        | Usually `production`                                                                                                                      |
-| `NEXT_PUBLIC_SANITY_API_VERSION` | no         | Defaults to today's UTC date if unset                                                                                                     |
-| `NEXT_PUBLIC_SANITY_STUDIO_URL`  | yes        | `http://localhost:3333` locally                                                                                                           |
-| `NEXT_PUBLIC_SITE_URL`           | off Vercel | Public origin for canonicals, OG urls, sitemap and JSON-LD, e.g. `https://example.com`. Unset off Vercel, they all point at localhost     |
-| `SANITY_API_READ_TOKEN`          | yes        | Viewer token — drafts, live preview, Visual Editing                                                                                       |
-| `SANITY_API_WRITE_TOKEN`         | no         | Editor token. Read only by the Presentation e2e suite and the `generate-thumbnails-agentic` skill's placeholder upload, never by the site |
-| `SANITY_REVALIDATE_SECRET`       | no         | Shared secret for the `/api/revalidate-sync-tags` webhook. The route rejects all requests while unset                                     |
+| Variable                         | Required   | Notes                                                                                                                                                                                 |
+| -------------------------------- | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `NEXT_PUBLIC_SANITY_PROJECT_ID`  | yes        | From sanity.io/manage                                                                                                                                                                 |
+| `NEXT_PUBLIC_SANITY_DATASET`     | yes        | Usually `production`                                                                                                                                                                  |
+| `NEXT_PUBLIC_SANITY_API_VERSION` | no         | Defaults to today's UTC date if unset                                                                                                                                                 |
+| `NEXT_PUBLIC_SANITY_STUDIO_URL`  | yes        | `http://localhost:3333` locally. In production, the deployed Studio's URL: only that Studio (and the Sanity Dashboard) may frame the site, so a wrong value leaves Presentation blank |
+| `NEXT_PUBLIC_SITE_URL`           | off Vercel | Public origin for canonicals, OG urls, sitemap and JSON-LD, e.g. `https://example.com`. Unset off Vercel, they all point at localhost                                                 |
+| `SANITY_API_READ_TOKEN`          | yes        | Viewer token — drafts, live preview, Visual Editing                                                                                                                                   |
+| `SANITY_API_WRITE_TOKEN`         | no         | Editor token. Read only by the Presentation e2e suite and the `generate-thumbnails-agentic` skill's placeholder upload, never by the site                                             |
+| `SANITY_REVALIDATE_SECRET`       | no         | Shared secret for the `/api/revalidate-sync-tags` webhook. The route rejects all requests while unset                                                                                 |
 
 `apps/studio/.env` — read via plain `process.env`, no schema validation:
 
@@ -215,7 +215,16 @@ because the singleton test publishes into the real `navbar`, `footer` and
 `settings`, which cannot carry a prefix. Everything else is prefixed
 `e2e-<runId>-` and deleted afterwards. Still one run at a time
 per dataset — the singletons are shared. CI builds and serves both halves inside
-the runner and runs the same specs on every PR.
+the runner and runs the same specs after a merge, on the Production deployment
+of the commit at the head of `main`, not on every PR. A newer merge replaces a
+run still waiting in the queue, and a run is cut off after 20 minutes. To run
+it against a branch before merging (branches only: a dispatch on a tag fails;
+it shares that queue, so a dispatch made while a merge run waits replaces
+it):
+
+```sh
+gh workflow run e2e.yml --ref <branch>
+```
 
 ## Content model
 
@@ -398,7 +407,7 @@ For Vercel:
 
 1. Create a new project from this repository.
 2. Set the Root Directory to `apps/web`.
-3. Add the web environment variables from `apps/web/.env.example`.
+3. Add the web environment variables from `apps/web/.env.example`. Set `NEXT_PUBLIC_SANITY_STUDIO_URL` to the deployed Studio's URL, not `http://localhost:3333`, or Presentation shows a blank frame.
 4. Add your production domain to Sanity CORS origins.
 
 ### Sanity Studio
@@ -432,10 +441,10 @@ To use that workflow, configure these GitHub repository secrets:
 `apps/studio/sanity.blueprint.ts` declares two Sanity Functions. Neither runs
 until you deploy the blueprint, and `deploy-sanity.yml` does not deploy it.
 
-| Function          | Runs on                                          | Does                                                                                                      |
-| ----------------- | ------------------------------------------------ | --------------------------------------------------------------------------------------------------------- |
-| `invalidate-tags` | Every sync-tag invalidation in this dataset      | POSTs the tags to the web app's `/api/revalidate-sync-tags`, so published edits show up without a rebuild |
-| `auto-redirect`   | Publishing a `page` or `blog` whose slug changed | Writes a `redirect` from the old slug to the new one, and repoints redirects that ended at the old slug   |
+| Function          | Runs on                                          | Does                                                                                                                                                                                                                           |
+| ----------------- | ------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `invalidate-tags` | Every sync-tag invalidation in this dataset      | POSTs the tags to the web app's `/api/revalidate-sync-tags`, so published edits show up without a rebuild                                                                                                                      |
+| `auto-redirect`   | Publishing a `page` or `blog` whose slug changed | Writes a `redirect` from the old slug to the new one (or turns an inactive one back on), repoints redirects (drafts included, not release versions) that ended at the old slug, and deactivates any that start at the new slug |
 
 Deploy from `apps/studio`, with `NEXT_PUBLIC_SITE_URL` set to the deployed
 `https` web root (no path) in `apps/studio/.env` (or your shell), then give
@@ -517,8 +526,9 @@ The repository currently ships with:
 
 - `.github/workflows/ci.yml`: lint, format check, type check, and unit tests on
   push/PR to `main`
-- `.github/workflows/e2e.yml`: Playwright smoke and Presentation tests on
-  successful deployment status events
+- `.github/workflows/e2e.yml`: Playwright smoke tests on every successful
+  deployment, and Presentation tests on the Production deployment of `main`
+  or a manual dispatch
 - `.github/workflows/deploy-sanity.yml`: manual Studio deploy workflow
 - `.github/workflows/sanity-template.yml`: Sanity template validation on `main`
 

@@ -85,6 +85,43 @@ function useFooterPinning(ref: RefObject<HTMLDivElement | null>): boolean {
   return pinned;
 }
 
+// A fixed element can't be scrolled into view, so a link tabbed to while the
+// page still covers the footer would take focus out of sight. Scroll to the
+// end, where the pinned footer is fully revealed. Keyboard focus only: a
+// click focuses too, and must not jump the page.
+function useRevealFocusedFooter(
+  ref: RefObject<HTMLDivElement | null>,
+  pinned: boolean,
+): void {
+  useEffect(() => {
+    const el = ref.current;
+
+    if (!pinned || !el) {
+      return;
+    }
+
+    const reveal = (event: FocusEvent) => {
+      if (
+        !(event.target instanceof Element) ||
+        !event.target.matches(":focus-visible")
+      ) {
+        return;
+      }
+
+      const root = document.documentElement;
+
+      window.scrollTo({ top: root.scrollHeight, behavior: "instant" });
+    };
+
+    el.addEventListener("focusin", reveal);
+
+    // oxlint-disable-next-line typescript/consistent-return -- a React effect returns a cleanup only once it subscribes; the bare early `return` is React's "nothing to clean up"
+    return () => {
+      el.removeEventListener("focusin", reveal);
+    };
+  }, [ref, pinned]);
+}
+
 // Real-time playback when the mark is crossed too fast to scrub, handed back
 // on the way up. Pinned only — in flow the range uses the CSS fallback.
 function useFastMarkPlayback(
@@ -142,6 +179,7 @@ export function StickyFooter({
 }: Readonly<{ children: ReactNode }>): JSX.Element {
   const ref = useRef<HTMLDivElement>(null);
   const pinned = useFooterPinning(ref);
+  useRevealFocusedFooter(ref, pinned);
   useFastMarkPlayback(ref, pinned);
 
   return (

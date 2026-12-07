@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import type { JSX } from "react";
 
+import { MAIN_CONTENT_ID } from "@/components/skip-link";
 import { getNotFoundMetadata } from "@/lib/seo";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -11,7 +12,10 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default function NotFound(): JSX.Element {
   return (
-    <main className="flex min-h-[calc(100svh-4rem)] flex-col items-center justify-center px-6 py-24">
+    <main
+      className="flex min-h-[calc(100svh-4rem)] scroll-mt-16 flex-col items-center justify-center px-6 py-24"
+      id={MAIN_CONTENT_ID}
+    >
       <div className="grid w-full max-w-2xl justify-items-center gap-8 text-center">
         <div className="inline-flex items-center gap-2.5 border border-border px-3 py-1.5 font-mono text-sm font-light tracking-[0.28px] text-foreground uppercase">
           <span className="size-2 shrink-0 rounded-[1px] bg-accent-green" />

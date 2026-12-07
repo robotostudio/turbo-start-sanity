@@ -3,6 +3,10 @@ import { faqAccordionGroqProjection } from "@workspace/sanity-blocks/faq-accordi
 import { featureCardsIconGroqProjection } from "@workspace/sanity-blocks/feature-cards-icon/feature-cards-icon.groq";
 import { heroSplitGroqProjection } from "@workspace/sanity-blocks/hero-split/hero-split.groq";
 import { heroGroqProjection } from "@workspace/sanity-blocks/hero/hero.groq";
+import {
+  imageFields,
+  richTextFragment,
+} from "@workspace/sanity-blocks/internal/groq-fragments";
 import { logoCloudGroqProjection } from "@workspace/sanity-blocks/logo-cloud/logo-cloud.groq";
 import { richTextBlockGroqProjection } from "@workspace/sanity-blocks/rich-text-block/rich-text-block.groq";
 import { showcaseGridGroqProjection } from "@workspace/sanity-blocks/showcase-grid/showcase-grid.groq";
@@ -15,9 +19,7 @@ import {
   blogAuthorFragment,
   blogCardFragment,
   buttonsFragment,
-  imageFields,
   imageFragment,
-  richTextFragment,
 } from "./query-fragments";
 
 // Page builder block fragments are owned by their respective block packages
@@ -40,13 +42,6 @@ const pageBuilderFragment = /* groq */ `
     ${videoFeatureGroqProjection}
   }
 `;
-
-/** Type-reference only — never fetched; drives TS inference for image objects. */
-export const queryImageType = defineQuery(`
-  *[_type == "page" && defined(image)][0]{
-    ${imageFragment}
-  }.image
-`);
 
 export const queryHomePageData =
   defineQuery(`*[_type == "homePage" && _id == "homePage"][0]{

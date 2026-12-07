@@ -271,7 +271,7 @@ test("redirect: Studio rejects a second redirect from the same source", async ({
   // message lives in the collapsed validation panel, so it is attached rather
   // than visible until an editor opens it.
   await expect(
-    studio.getByText("a redirect already exists from the source").first(),
+    studio.getByText("Another redirect already starts from this URL").first(),
   ).toBeAttached({ timeout: SYNC_TIMEOUT });
   await expect(studio.getByTestId("action-publish")).toBeDisabled();
 });

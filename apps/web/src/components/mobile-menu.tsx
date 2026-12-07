@@ -17,7 +17,7 @@ import type { JSX } from "react";
 import { Suspense, useEffect, useEffectEvent, useState } from "react";
 
 import { MobileMenuPanel } from "@/components/mobile-menu-panel";
-import type { NavigationData } from "@/types";
+import type { MenuLinkIcons, NavigationData } from "@/types";
 
 const TABLET_QUERY = "(min-width: 768px) and (max-width: 1023.98px)";
 
@@ -75,7 +75,8 @@ function useMenuDrawer() {
 export function MobileMenu({
   navbarData,
   settingsData,
-}: Readonly<NavigationData>): JSX.Element {
+  menuIcons,
+}: Readonly<NavigationData & { menuIcons?: MenuLinkIcons }>): JSX.Element {
   const { isOpen, side, finalFocus, handleOpenChange, closeMenu } =
     useMenuDrawer();
 
@@ -101,6 +102,7 @@ export function MobileMenu({
             finalFocus={finalFocus}
           >
             <MobileMenuPanel
+              menuIcons={menuIcons}
               navbarData={navbarData}
               onNavigate={closeMenu}
               settingsData={settingsData}

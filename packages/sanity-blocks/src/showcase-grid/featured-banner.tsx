@@ -1,6 +1,7 @@
 import { cn } from "@workspace/tailwind-config/utils";
 import type { JSX } from "react";
 
+import { NewTabNote } from "../internal/new-tab-note";
 import { AttributionLogo, ScreenshotImage } from "./showcase-media";
 import type { CardView } from "./showcase-media";
 
@@ -42,6 +43,7 @@ function BannerChip({
         <AttributionLogo
           base={28}
           className="invert group-hover:invert-0 group-focus-visible:invert-0 dark:invert-0"
+          decorative={clickable}
           item={featured}
         />
       ) : (
@@ -71,13 +73,17 @@ function BannerPanel({
   );
 }
 
-function BannerScreenshot({ featured }: Readonly<{ featured: CardView }>) {
+function BannerScreenshot({
+  clickable,
+  featured,
+}: Readonly<{ clickable: boolean; featured: CardView }>) {
   return (
     <div
       className="relative aspect-video w-full overflow-hidden bg-muted before:pointer-events-none before:absolute before:inset-x-0 before:top-0 before:z-10 before:h-28 before:bg-gradient-to-b before:from-black/60 before:to-transparent before:content-['']"
       data-nav-contrast="dark"
     >
       <ScreenshotImage
+        decorative={clickable}
         loading="lazy"
         name={featured.name}
         screenshot={featured.screenshot}
@@ -94,7 +100,10 @@ export function FeaturedBanner({
   const panelRight = side === "right";
   const clickable = Boolean(featured.url);
   const panel = <BannerPanel clickable={clickable} featured={featured} />;
-  const screenshot = <BannerScreenshot featured={featured} />;
+
+  const screenshot = (
+    <BannerScreenshot clickable={clickable} featured={featured} />
+  );
 
   const inner = (
     <div
@@ -128,6 +137,7 @@ export function FeaturedBanner({
         >
           <span className="sr-only">{`Visit ${featured.name}`}</span>
           {inner}
+          <NewTabNote />
         </a>
       ) : (
         inner

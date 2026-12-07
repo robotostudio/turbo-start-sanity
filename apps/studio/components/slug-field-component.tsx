@@ -6,7 +6,7 @@ import { set, useFormValue } from "sanity";
 import type { FormNodeValidation, ObjectFieldProps, SlugValue } from "sanity";
 
 import { ValidationMessages } from "@/components/url-slug/validation-messages";
-import { PRESENTATION_ORIGIN_URL } from "@/utils/constant";
+import { getPresentationUrl } from "@/utils/helper";
 import { generateSlugFromTitle } from "@/utils/slug-generation";
 
 const monoStyle = { fontFamily: "monospace" } as const;
@@ -47,7 +47,7 @@ function toFullUrl(currentSlug: string): string {
     ? currentSlug
     : `/${currentSlug}`;
 
-  return `${PRESENTATION_ORIGIN_URL || ""}${localizedPathname}`;
+  return `${getPresentationUrl()}${localizedPathname}`;
 }
 
 function useValidationMessages(validation: FormNodeValidation[]) {

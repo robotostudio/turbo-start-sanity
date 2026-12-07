@@ -1,17 +1,26 @@
 import { Analytics } from "@vercel/analytics/next";
 
 import "@workspace/ui/globals.css";
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import type { JSX } from "react";
 import { preconnect, prefetchDNS } from "react-dom";
 
 import { SiteShell } from "@/app/site-shell";
+import { SkipLink } from "@/components/skip-link";
 import { fontMono, fontSans } from "@/lib/fonts";
 import { FALLBACK_SITE_CONFIG } from "@/lib/seo";
 
 export const metadata: Metadata = {
   title: FALLBACK_SITE_CONFIG.title,
   description: FALLBACK_SITE_CONFIG.description,
+};
+
+// Browser chrome follows the OS scheme: --background in each theme.
+export const viewport: Viewport = {
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#ffffff" },
+    { media: "(prefers-color-scheme: dark)", color: "#000000" },
+  ],
 };
 
 export default function RootLayout({
@@ -27,6 +36,7 @@ export default function RootLayout({
       <body
         className={`${fontSans.variable} ${fontMono.variable} font-sans antialiased`}
       >
+        <SkipLink />
         {/* No-JS fallback: the footer is revealed by a JS-set --footer-height,
             so with JS off drop it into normal flow. Images render their own
             plain <img> in a per-image noscript (SanityImage); hide the lib's

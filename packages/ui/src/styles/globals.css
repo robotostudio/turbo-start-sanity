@@ -351,7 +351,11 @@
   animation-timing-function: linear;
   animation-fill-mode: both;
   animation-timeline: scroll(root block);
-  animation-range: 0px calc(100svh - var(--hero-copy, 420px));
+  /* Ends where the banner does: a hero with a video sets
+     `--hero-banner-floor` beside its `min-h-36` floor, so the blur never
+     finishes early. Without one the floor is 0 and the range is unchanged. */
+  animation-range: 0px
+    max(var(--hero-banner-floor, 0px), calc(100svh - var(--hero-copy, 420px)));
 }
 
 @keyframes nav-cover {
@@ -406,6 +410,13 @@
   .lg\:nav-exit::before,
   .hero-blur,
   .hero-park {
+    animation-name: none;
+  }
+}
+
+/* The blur tracks the scroll, so under reduced motion the banner stays sharp. */
+@media (prefers-reduced-motion: reduce) {
+  .hero-blur {
     animation-name: none;
   }
 }
