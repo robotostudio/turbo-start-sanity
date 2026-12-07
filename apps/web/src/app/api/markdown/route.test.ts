@@ -54,6 +54,7 @@ describe("GET /api/markdown redirects", () => {
     ["/OLD/", 308, "http://localhost:3000/new.md"],
     ["/docs/setup", 307, "http://localhost:3000/guides/setup.md"],
     ["/promo/x1", 308, "http://localhost:3000/new.md?ref=x1#top"],
+    ["/promo/a&z=1", 308, "http://localhost:3000/new.md?ref=a%26z%3D1#top"],
   ])("redirects %s", async (path, status, location) => {
     const res = await get(path);
     expect(res.status).toBe(status);

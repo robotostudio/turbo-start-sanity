@@ -98,8 +98,17 @@ export function matchRedirect(
         params,
         query: {},
       });
+      // Next rebuilds the query from `to.query`, encoding each value; the raw
+      // `to.search` would let an `&` or `#` in a param split it.
+      const query = new URLSearchParams();
+      for (const [key, value] of Object.entries(to.query)) {
+        for (const item of [value].flat()) {
+          query.append(key, String(item));
+        }
+      }
+      const search = query.size > 0 ? `?${query}` : "";
       return {
-        destination: `${to.pathname}${to.search}${to.hash}`,
+        destination: `${to.pathname}${search}${to.hash}`,
         permanent: redirect.permanent,
       };
     }
