@@ -106,7 +106,7 @@ describe("page builder block registry", () => {
   );
 });
 
-// oxlint-disable-next-line roboto/no-module-mocking, vitest/prefer-import-in-mock -- the blocks read @workspace/env/client directly; a three-key env fails the typed form
+// oxlint-disable-next-line vitest/prefer-import-in-mock -- the blocks read @workspace/env/client directly; a three-key env fails the typed form
 vi.mock("@workspace/env/client", () => ({
   env: {
     NEXT_PUBLIC_SANITY_STUDIO_URL: "http://localhost:3333",
@@ -123,7 +123,7 @@ interface NewsletterEnv {
 
 const serverEnv = vi.hoisted((): NewsletterEnv => ({}));
 
-// oxlint-disable-next-line roboto/no-module-mocking, vitest/prefer-import-in-mock -- the newsletter block reads @workspace/env/server directly; a one-key env fails the typed form
+// oxlint-disable-next-line vitest/prefer-import-in-mock -- the newsletter block reads @workspace/env/server directly; a one-key env fails the typed form
 vi.mock("@workspace/env/server", () => ({ env: serverEnv }));
 
 const read = (file: string) =>
@@ -161,7 +161,7 @@ describe("page builder client boundary", () => {
 // An unknown `_type` renders the fallback card, so no block component runs.
 const blocks = (...keys: (string | undefined)[]) =>
   // SAFETY: no generated block type has an unknown `_type`, which is the point.
-  // oxlint-disable-next-line roboto/no-chained-type-assertions, typescript/no-unsafe-type-assertion -- an unknown `_type` is the case under test, and no block type allows one
+  // oxlint-disable-next-line roboto/no-chained-type-assertions -- an unknown `_type` is the case under test, and no block type allows one
   keys.map((_key) => ({
     _type: "unknown",
     _key,
@@ -246,7 +246,7 @@ describe(PageBuilder, () => {
 
 describe("pageBuilder newsletter block", () => {
   // SAFETY: the newsletter block reads only its title and helper text here.
-  // oxlint-disable-next-line roboto/no-chained-type-assertions, typescript/no-unsafe-type-assertion -- a partial block: the newsletter reads only its title and helper text
+  // oxlint-disable-next-line roboto/no-chained-type-assertions -- a partial block: the newsletter reads only its title and helper text
   const newsletter = [
     {
       _type: "subscribeNewsletter",
@@ -302,7 +302,7 @@ describe("pageBuilder newsletter block", () => {
 // page. The blog index renders it under its own h1, so no block may claim one.
 describe("pageBuilder first block", () => {
   // SAFETY: the page builder reads only `_type` and `_key` to mark the first block.
-  // oxlint-disable-next-line roboto/no-chained-type-assertions, typescript/no-unsafe-type-assertion -- partial heroes: only `_type`, `_key` and the first-block flag matter here
+  // oxlint-disable-next-line roboto/no-chained-type-assertions -- partial heroes: only `_type`, `_key` and the first-block flag matter here
   const heroes = [
     { _type: "hero", _key: "a", title: "One" },
     { _type: "hero", _key: "b", title: "Two" },

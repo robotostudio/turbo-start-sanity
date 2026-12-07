@@ -12,7 +12,7 @@ const warnLog = vi.fn<typeof console.warn>();
 
 const errorLog = vi.fn<typeof console.error>();
 
-// oxlint-disable-next-line roboto/no-module-mocking, vitest/prefer-import-in-mock -- next.config.ts reads @workspace/env/client directly; a three-key env fails the typed form
+// oxlint-disable-next-line vitest/prefer-import-in-mock -- next.config.ts reads @workspace/env/client directly; a three-key env fails the typed form
 vi.mock("@workspace/env/client", () => ({
   env: {
     NEXT_PUBLIC_SANITY_PROJECT_ID: "proj123",
@@ -21,10 +21,10 @@ vi.mock("@workspace/env/client", () => ({
   },
 }));
 
-// oxlint-disable-next-line roboto/no-module-mocking, vitest/prefer-import-in-mock -- next.config.ts imports @workspace/env/server directly; an empty env fails the typed form
+// oxlint-disable-next-line vitest/prefer-import-in-mock -- next.config.ts imports @workspace/env/server directly; an empty env fails the typed form
 vi.mock("@workspace/env/server", () => ({ env: {} }));
 
-// oxlint-disable-next-line roboto/no-module-mocking, vitest/prefer-import-in-mock -- next.config.ts imports the Sanity client directly; a fetch-only client fails the typed SanityClient
+// oxlint-disable-next-line vitest/prefer-import-in-mock -- next.config.ts imports the Sanity client directly; a fetch-only client fails the typed SanityClient
 vi.mock("@workspace/sanity/client", () => ({
   client: { fetch: fetchRedirects },
 }));
@@ -117,7 +117,6 @@ describe("next.config redirects()", () => {
     ]);
     const { matchRedirect } = await import("@/lib/redirects");
     // SAFETY: next.config ships only safeRedirects' output, each with `permanent`.
-    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- next.config ships only safeRedirects' output, which always sets `permanent`, never `statusCode`
     const shipped = (await redirects()) as Parameters<typeof matchRedirect>[0];
 
     expect(matchRedirect(shipped, path)?.destination).toBe(destination);
@@ -127,7 +126,6 @@ describe("next.config redirects()", () => {
     "//evil.com/login",
     String.raw`/\evil.com`,
     "https://evil.com",
-    // oxlint-disable-next-line eslint/no-script-url -- the unsafe destination under test
     "javascript:alert(1)",
     "//",
     "///",

@@ -17,7 +17,7 @@ export type TypedNode = PortableTextNode & { _type: string; _key?: string };
  */
 export function prepareBlocks(blocks: PortableTextNode[]): TypedNode[] {
   return blocks.map((block) => {
-    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- SAFETY: every node Sanity stores has a string `_type` and `_key`; the loose fields only mirror the GROQ projection.
+    // SAFETY: every node Sanity stores has a string `_type` and `_key`; the loose fields only mirror the GROQ projection.
     const node = block as TypedNode;
 
     if (node._type !== "block") {

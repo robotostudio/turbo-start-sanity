@@ -127,7 +127,6 @@ test.beforeAll(async () => {
     if (E2E_CONTENT.test(JSON.stringify(live))) {
       // SAFETY: only `writeSnapshot` writes this document, as
       // `JSON.stringify([...before])` of a Snapshot.
-      // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- JSON.parse returns any; the SAFETY line above is the invariant
       await restore(JSON.parse(rescue.json) as Snapshot);
       // Only once the restore landed: dropping it on the other branch destroys
       // the one copy that can undo a leak this run failed to recognise.

@@ -25,7 +25,7 @@ const ICON_SIZE = 24;
 const KEBAB_CASE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/u;
 
 // SAFETY: every capitalised lucide export is a component or undefined; resolveIcon checks `displayName` before it renders one.
-// oxlint-disable-next-line roboto/no-chained-type-assertions, typescript/no-unsafe-type-assertion -- a module namespace has no index signature, so reading it by a computed name needs this cast.
+// oxlint-disable-next-line roboto/no-chained-type-assertions -- a module namespace has no index signature, so reading it by a computed name needs this cast.
 const LUCIDE_EXPORTS = lucide as unknown as Record<
   string,
   LucideComponent | undefined

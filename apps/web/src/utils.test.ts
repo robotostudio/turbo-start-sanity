@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const env: Record<string, string | undefined> = {};
 
-// oxlint-disable-next-line roboto/no-module-mocking, vitest/prefer-import-in-mock -- utils.ts reads @workspace/env/client directly; a mutable partial env fails the typed form
+// oxlint-disable-next-line vitest/prefer-import-in-mock -- utils.ts reads @workspace/env/client directly; a mutable partial env fails the typed form
 vi.mock("@workspace/env/client", () => ({ env }));
 
 const { getBaseUrl, parseBlogPageParam } = await import("./utils");

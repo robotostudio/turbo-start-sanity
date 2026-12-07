@@ -86,7 +86,7 @@ function applyAll(mutations: Mutation[]) {
   }
 }
 
-// oxlint-disable-next-line roboto/no-module-mocking, vitest/prefer-import-in-mock -- the handler builds its client with createClient directly; a fetch/mutate stub fails the typed SanityClient
+// oxlint-disable-next-line vitest/prefer-import-in-mock -- the handler builds its client with createClient directly; a fetch/mutate stub fails the typed SanityClient
 vi.mock("@sanity/client", () => ({
   createClient: () => ({
     fetch: async (
@@ -129,7 +129,6 @@ const { handler } = await import("./index");
 
 async function rename(beforeSlug: string, slug: string) {
   // SAFETY: the handler reads only context.clientOptions and event.data.
-  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the handler reads only context.clientOptions and event.data
   return handler({
     context: { clientOptions: {} },
     event: { data: { beforeSlug, slug } },

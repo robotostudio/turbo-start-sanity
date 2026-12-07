@@ -60,14 +60,12 @@ export default defineConfig({
       rules: { "import/max-dependencies": "off" },
     },
     {
-      // Playwright specs, not Vitest: each step waits for the one browser
-      // before the next, and the fixtures read CI's env. A `.test.ts` name
-      // here would mean a Vitest file.
+      // Playwright specs, not Vitest: the fixtures read CI's env. A
+      // `.test.ts` name here would mean a Vitest file.
       files: ["apps/web/tests/e2e/**"],
       // Loaded again here, or its rule settings below are ignored.
       plugins: ["vitest"],
       rules: {
-        "eslint/no-await-in-loop": "off",
         "node/no-process-env": "off",
         "vitest/consistent-test-filename": "off",
       },

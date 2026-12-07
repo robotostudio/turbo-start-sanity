@@ -12,6 +12,6 @@ export function startOf(
     return "press";
   }
 
-  // oxlint-disable-next-line roboto/no-long-missing-check -- false is real data: undefined means the preference is not read yet.
+  // `false` is real data: `undefined` means the preference is not read yet.
   return prefersReducedMotion === undefined ? "waiting" : "autoplay";
 }

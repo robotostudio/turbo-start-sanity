@@ -2,7 +2,6 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 // The real module boots Sanity's browser stores on import; `defineDocuments`
 // itself only hands its resolvers back.
-// oxlint-disable-next-line roboto/no-module-mocking -- documents.ts imports `defineDocuments` from sanity/presentation directly; no seam to inject
 vi.mock(import("sanity/presentation"), () => ({
   defineDocuments: <T>(resolvers: T) => resolvers,
 }));

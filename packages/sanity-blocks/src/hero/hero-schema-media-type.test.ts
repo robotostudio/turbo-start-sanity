@@ -28,7 +28,7 @@ interface ValidationSeen {
   result: true | string;
 }
 
-// oxlint-disable-next-line typescript/no-unsafe-type-assertion, roboto/no-chained-type-assertions -- SAFETY: the first field is the light variant object, and its callbacks read only what FieldLike and StubRule name; Sanity's Rule type has no stub.
+// oxlint-disable-next-line roboto/no-chained-type-assertions -- SAFETY: the first field is the light variant object, and its callbacks read only what FieldLike and StubRule name; Sanity's Rule type has no stub.
 const variantField = heroVideoField.fields[0] as unknown as VariantField;
 
 const fieldsOf = variantField.fields;

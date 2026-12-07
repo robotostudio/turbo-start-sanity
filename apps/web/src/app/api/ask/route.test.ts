@@ -36,14 +36,14 @@ const createMCPClient = vi
   >()
   .mockResolvedValue({ tools: listTools, close: closeClient });
 
-// oxlint-disable-next-line roboto/no-module-mocking, vitest/prefer-import-in-mock -- the route reads @workspace/env/server directly; a two-key env fails the typed form
+// oxlint-disable-next-line vitest/prefer-import-in-mock -- the route reads @workspace/env/server directly; a two-key env fails the typed form
 vi.mock("@workspace/env/server", () => ({ env }));
 
 // The model and the knowledge base are network boundaries.
-// oxlint-disable-next-line roboto/no-module-mocking, vitest/prefer-import-in-mock -- the route imports createMCPClient directly; a tools/close stub fails the typed MCPClient
+// oxlint-disable-next-line vitest/prefer-import-in-mock -- the route imports createMCPClient directly; a tools/close stub fails the typed MCPClient
 vi.mock("@ai-sdk/mcp", () => ({ createMCPClient }));
 
-// oxlint-disable-next-line roboto/no-module-mocking, vitest/prefer-import-in-mock -- the route imports streamText directly; a stub of the generic streamText fails the typed form
+// oxlint-disable-next-line vitest/prefer-import-in-mock -- the route imports streamText directly; a stub of the generic streamText fails the typed form
 vi.mock("ai", () => ({ isStepCount: () => () => false, streamText }));
 
 // The knowledge base client lives for the module, so a test that counts
@@ -86,7 +86,7 @@ async function ask(body: AskBody, forwardedFor: string) {
 
 function answerWith(text: string) {
   streamText.mockReturnValue({
-    // oxlint-disable-next-line typescript/require-await -- an async generator is how the stub yields an AsyncIterable, as the AI SDK's textStream is
+    // An async generator is how the stub yields an AsyncIterable, as the AI SDK's textStream is.
     textStream: (async function* () {
       yield text;
     })(),
@@ -146,7 +146,7 @@ describe("the /api/ask POST handler", () => {
     const statuses: number[] = [];
 
     for (let i = 0; i < 6; i++) {
-      // oxlint-disable-next-line eslint/no-await-in-loop -- the limiter counts requests in arrival order, so each must land before the next
+      // The limiter counts requests in arrival order, so each must land before the next.
       const res = await ask({}, ip);
       statuses.push(res.status);
     }
@@ -163,7 +163,7 @@ describe("the /api/ask POST handler", () => {
     const ip = freshIp();
 
     for (let i = 0; i < 5; i++) {
-      // oxlint-disable-next-line eslint/no-await-in-loop -- the limiter counts requests in arrival order, so each must land before the next
+      // The limiter counts requests in arrival order, so each must land before the next.
       await ask({}, `198.51.100.${i}, ${ip}`);
     }
 
@@ -177,7 +177,7 @@ describe("the /api/ask POST handler", () => {
     const ip = freshIp();
 
     for (let i = 0; i < 5; i++) {
-      // oxlint-disable-next-line eslint/no-await-in-loop -- the limiter counts requests in arrival order, so each must land before the next
+      // The limiter counts requests in arrival order, so each must land before the next.
       await ask({}, ip);
     }
 

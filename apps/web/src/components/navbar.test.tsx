@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 
 import { Navbar } from "@/components/navbar";
 
-// oxlint-disable-next-line roboto/no-module-mocking, vitest/prefer-import-in-mock -- the image and URL helpers read @workspace/env/client directly; a partial env fails the typed form
+// oxlint-disable-next-line vitest/prefer-import-in-mock -- the image and URL helpers read @workspace/env/client directly; a partial env fails the typed form
 vi.mock("@workspace/env/client", () => ({ env: {} }));
 
 // The compositor re-filters every backdrop-filter element under the sticky bar

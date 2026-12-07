@@ -23,7 +23,7 @@ interface FieldLike {
 }
 
 // SAFETY: definePortableTextField returns plain schema objects; the alt field's validation only calls `rule.custom`, which StubRule provides.
-// oxlint-disable-next-line roboto/no-chained-type-assertions, typescript/no-unsafe-type-assertion -- reads the schema definition back as data; Sanity's field types do not expose `of[].fields`.
+// oxlint-disable-next-line roboto/no-chained-type-assertions -- reads the schema definition back as data; Sanity's field types do not expose `of[].fields`.
 const schema = definePortableTextField(["image"]) as unknown as {
   of: { fields: FieldLike[] }[];
 };

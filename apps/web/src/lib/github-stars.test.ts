@@ -1,6 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-// oxlint-disable-next-line roboto/no-module-mocking -- github-stars.ts imports next/cache directly; no seam to inject
 vi.mock(import("next/cache"), () => ({
   cacheLife:
     vi.fn<

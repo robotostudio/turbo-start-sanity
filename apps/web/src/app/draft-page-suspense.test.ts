@@ -5,14 +5,13 @@ import { describe, expect, it, vi } from "vitest";
 // straight from these modules, with no seam to inject. The test reads only
 // the element each page returns, so the render graph is mocked away empty.
 
-// oxlint-disable-next-line roboto/no-module-mocking, vitest/prefer-import-in-mock -- the pages import draftMode directly; an isEnabled-only stub fails the typed DraftMode
+// oxlint-disable-next-line vitest/prefer-import-in-mock -- the pages import draftMode directly; an isEnabled-only stub fails the typed DraftMode
 vi.mock("next/headers", () => ({
   draftMode: vi
     .fn<() => Promise<{ isEnabled: boolean }>>()
     .mockResolvedValue({ isEnabled: true }),
 }));
 
-// oxlint-disable-next-line roboto/no-module-mocking -- the pages import the live fetchers directly; no seam to inject
 vi.mock(import("@workspace/sanity/live"), () => ({
   DRAFTS_WITHOUT_SESSION: false,
   getDynamicFetchOptions: vi.fn<() => never>(),
@@ -21,7 +20,6 @@ vi.mock(import("@workspace/sanity/live"), () => ({
   sanityFetchStaticParams: vi.fn<() => never>(),
 }));
 
-// oxlint-disable-next-line roboto/no-module-mocking -- render graph only; the test never renders it
 vi.mock(import("@workspace/sanity/query"), () => ({}));
 
 // oxlint-disable-next-line roboto/no-module-mocking -- render graph only; the test never renders it

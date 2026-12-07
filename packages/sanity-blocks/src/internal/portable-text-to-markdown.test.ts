@@ -113,7 +113,6 @@ const linkToMarkdown = (href: string, text = "click me") =>
   ]);
 
 test("custom links with an unsafe scheme drop to an empty target", () => {
-  // oxlint-disable-next-line eslint/no-script-url -- test input: the serializer must drop a javascript: URL
   const md = linkToMarkdown("javascript:alert(1)");
 
   // The `javascript:` scheme is stripped by formatUrl, so no executable target

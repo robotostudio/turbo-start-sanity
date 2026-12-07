@@ -67,7 +67,6 @@ function hasStarCount(body: unknown): body is RepoStars {
   return (
     body instanceof Object &&
     "stargazers_count" in body &&
-    // oxlint-disable-next-line roboto/no-runtime-typeof -- this guard is the parser at the GitHub response boundary
     typeof body.stargazers_count === "number"
   );
 }

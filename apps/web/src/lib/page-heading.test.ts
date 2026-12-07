@@ -12,7 +12,7 @@ interface HeadingFields {
 
 function block(fields: HeadingFields) {
   // SAFETY: pageHeadingText reads only `_type` and `title`.
-  // oxlint-disable-next-line roboto/no-chained-type-assertions, typescript/no-unsafe-type-assertion -- a partial block: pageHeadingText reads only `_type` and `title`
+  // oxlint-disable-next-line roboto/no-chained-type-assertions -- a partial block: pageHeadingText reads only `_type` and `title`
   return { _key: "k", ...fields } as unknown as PageBuilderBlock;
 }
 

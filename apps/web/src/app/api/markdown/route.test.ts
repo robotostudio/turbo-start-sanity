@@ -6,7 +6,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 // The route awaits it, so a plain result stands in for the resolved one.
 const sanityFetch = vi.fn<(options: { query: string }) => { data: unknown }>();
 
-// oxlint-disable-next-line roboto/no-module-mocking, vitest/prefer-import-in-mock -- the Sanity client reads @workspace/env/client directly; a four-key env fails the typed form
+// oxlint-disable-next-line vitest/prefer-import-in-mock -- the Sanity client reads @workspace/env/client directly; a four-key env fails the typed form
 vi.mock("@workspace/env/client", () => ({
   env: {
     NEXT_PUBLIC_SANITY_PROJECT_ID: "proj123",
@@ -16,10 +16,10 @@ vi.mock("@workspace/env/client", () => ({
   },
 }));
 
-// oxlint-disable-next-line roboto/no-module-mocking, vitest/prefer-import-in-mock -- the route's imports read @workspace/env/server directly; an empty env fails the typed form
+// oxlint-disable-next-line vitest/prefer-import-in-mock -- the route's imports read @workspace/env/server directly; an empty env fails the typed form
 vi.mock("@workspace/env/server", () => ({ env: {} }));
 
-// oxlint-disable-next-line roboto/no-module-mocking, vitest/prefer-import-in-mock -- the route imports sanityFetch directly; a stub of the generic sanityFetch fails the typed form
+// oxlint-disable-next-line vitest/prefer-import-in-mock -- the route imports sanityFetch directly; a stub of the generic sanityFetch fails the typed form
 vi.mock("@workspace/sanity/live", () => ({
   sanityFetch,
   getDynamicFetchOptions: () => ({ perspective: "published" }),

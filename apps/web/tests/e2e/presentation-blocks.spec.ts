@@ -86,7 +86,6 @@ test("the fixture list covers every registered block", async () => {
 
   // SAFETY: schema.json is the committed `sanity schema extract` output, and a
   // shape change leaves `registered` undefined, which fails the assertion.
-  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- JSON.parse returns any; the SAFETY line above is the invariant
   const schema = JSON.parse(
     await readFile(
       new URL("../../../../apps/studio/schema.json", import.meta.url),
