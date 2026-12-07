@@ -55,6 +55,7 @@ describe("next.config redirects()", () => {
     "javascript:alert(1)",
     "//",
     "///",
+    "/.//evil.com",
   ])("drops the off-site destination %s", async (destination) => {
     fetchRedirects.mockResolvedValue([
       { source: "/login", destination, permanent: true },
@@ -67,6 +68,8 @@ describe("next.config redirects()", () => {
     ["old", "/new"],
     ["/old", "/new/:missing"],
     ["/old", "/new#:missing"],
+    ["/old/(.*)", "/new?x=:0"],
+    ["/:x((?:a+)+)b", "/new"],
   ])(
     "drops %s -> %s, which would fail the build",
     async (source, destination) => {

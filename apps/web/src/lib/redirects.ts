@@ -1,5 +1,14 @@
+import { stringify } from "node:querystring";
+
 import { Logger } from "@workspace/logger";
-import { getPathMatch } from "next/dist/shared/lib/router/utils/path-match";
+import type { QueryRedirectsResult } from "@workspace/sanity/types";
+// Private Next APIs, so `redirects()` and the `.md` route use Next's own
+// rules. next is pinned exactly; next-config.test.ts and the Markdown
+// route.test.ts run these real helpers and fail on an upgrade that moves them.
+import {
+  getPathMatch,
+  type PatchMatcher,
+} from "next/dist/shared/lib/router/utils/path-match";
 import { prepareDestination } from "next/dist/shared/lib/router/utils/prepare-destination";
 import { safePathToRegexp } from "next/dist/shared/lib/router/utils/route-match-utils";
 
@@ -9,14 +18,15 @@ import { safePathToRegexp } from "next/dist/shared/lib/router/utils/route-match-
  * trailing slash. next.config.ts and the Markdown route both go through here,
  * so a redirect behaves the same for a page and for its `.md`.
  */
-export type SiteRedirect = {
-  source: string;
-  destination: string;
-  permanent: boolean;
-};
+export type SiteRedirect = QueryRedirectsResult[number];
 
 const logger = new Logger("Redirects");
-const BASE = "http://n";
+const BASE = "https://n";
+
+// A custom regex group (`(...)`, `{...}`, `\`) in a source runs editor-written
+// regex on every `.md` lookup, where `(a+)+` can stall the server. The Studio
+// forbids these characters too; `:name`, `:name*`, `:name+`, `:name?` stay.
+const REGEX_GROUP = /[(){}\\]/;
 
 /** Next's options for a `redirects()` source (build-custom-route.js). */
 const matcherOf = (source: string) =>
@@ -31,13 +41,16 @@ function paramsOf(pattern: string): Set<string | number> {
 
 /**
  * Why Next would refuse this redirect at build (it fails the whole build),
- * or send a visitor off this site; null when it is safe to ship. A
- * destination must resolve to this origin: `//evil.com`, `/\evil.com` and
- * absolute URLs do not.
+ * or why it is unsafe; null when it is safe to ship. A destination must
+ * resolve to a path on this origin: `//evil.com`, `/\evil.com`, `/.//evil.com`
+ * and absolute URLs do not.
  */
 function problemWith({ source, destination }: SiteRedirect): string | null {
   if (!source.startsWith("/")) {
     return "source does not start with /";
+  }
+  if (REGEX_GROUP.test(source)) {
+    return "source uses a custom regex group";
   }
   let target: URL;
   try {
@@ -45,7 +58,11 @@ function problemWith({ source, destination }: SiteRedirect): string | null {
   } catch {
     return "destination is not a path on this site";
   }
-  if (!destination.startsWith("/") || target.origin !== BASE) {
+  if (
+    !destination.startsWith("/") ||
+    target.origin !== BASE ||
+    target.pathname.startsWith("//")
+  ) {
     return "destination is not a path on this site";
   }
   try {
@@ -78,6 +95,21 @@ export function safeRedirects(redirects: SiteRedirect[]): SiteRedirect[] {
   });
 }
 
+// ponytail: one entry per redirect this instance has seen, never evicted;
+// bounded by the dataset's redirect count.
+const matchers = new Map<string, PatchMatcher | null>();
+
+/** The checked, compiled matcher for a redirect; null when it is unsafe. */
+function cachedMatcher(redirect: SiteRedirect): PatchMatcher | null {
+  const key = `${redirect.source}\n${redirect.destination}`;
+  let matcher = matchers.get(key);
+  if (matcher === undefined) {
+    matcher = problemWith(redirect) ? null : matcherOf(redirect.source);
+    matchers.set(key, matcher);
+  }
+  return matcher;
+}
+
 /**
  * The first redirect whose source matches `path` (no trailing slash), with
  * the destination's params filled in as Next fills them.
@@ -87,10 +119,7 @@ export function matchRedirect(
   path: string
 ): { destination: string; permanent: boolean } | null {
   for (const redirect of redirects) {
-    if (problemWith(redirect)) {
-      continue;
-    }
-    const params = matcherOf(redirect.source)(path);
+    const params = cachedMatcher(redirect)?.(path);
     if (params) {
       const { parsedDestination: to } = prepareDestination({
         appendParamsToQuery: false,
@@ -98,17 +127,13 @@ export function matchRedirect(
         params,
         query: {},
       });
-      // Next rebuilds the query from `to.query`, encoding each value; the raw
-      // `to.search` would let an `&` or `#` in a param split it.
-      const query = new URLSearchParams();
-      for (const [key, value] of Object.entries(to.query)) {
-        for (const item of [value].flat()) {
-          query.append(key, String(item));
-        }
-      }
-      const search = query.size > 0 ? `?${query}` : "";
+      // As Next's stringifyQuery: destination values go out as they are
+      // (path params arrive percent-encoded already).
+      const query = stringify(to.query, undefined, undefined, {
+        encodeURIComponent: (value: string) => value,
+      });
       return {
-        destination: `${to.pathname}${search}${to.hash}`,
+        destination: `${to.pathname}${query ? `?${query}` : ""}${to.hash}`,
         permanent: redirect.permanent,
       };
     }

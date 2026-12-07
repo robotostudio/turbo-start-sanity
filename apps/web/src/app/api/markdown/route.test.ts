@@ -25,7 +25,11 @@ const REDIRECTS = [
   // Unbuildable: skipped, never a 503 for every other lookup.
   { source: "/broken", destination: "//", permanent: true },
   { source: "/broken(", destination: "/new", permanent: true },
+  // Catastrophic backtracking if it ever ran against a path.
+  { source: "/:x((?:a+)+)b", destination: "/new", permanent: true },
   { source: "/old", destination: "/new", permanent: true },
+  // First match wins, as in Next.
+  { source: "/docs/first", destination: "/first", permanent: true },
   { source: "/docs/:slug", destination: "/guides/:slug", permanent: false },
   { source: "/away", destination: "//evil.com", permanent: true },
   { source: "/promo/:id", destination: "/new?ref=:id#top", permanent: true },
@@ -54,11 +58,21 @@ describe("GET /api/markdown redirects", () => {
     ["/OLD/", 308, "http://localhost:3000/new.md"],
     ["/docs/setup", 307, "http://localhost:3000/guides/setup.md"],
     ["/promo/x1", 308, "http://localhost:3000/new.md?ref=x1#top"],
-    ["/promo/a&z=1", 308, "http://localhost:3000/new.md?ref=a%26z%3D1#top"],
+    ["/docs/first", 308, "http://localhost:3000/first.md"],
+    // Next sends destination query values as they are.
+    ["/promo/caf%C3%A9", 308, "http://localhost:3000/new.md?ref=caf%C3%A9#top"],
+    ["/promo/a&z=1", 308, "http://localhost:3000/new.md?ref=a&z=1#top"],
   ])("redirects %s", async (path, status, location) => {
     const res = await get(path);
     expect(res.status).toBe(status);
     expect(res.headers.get("location")).toBe(location);
+  });
+
+  it("never runs a regex-group source against the path", async () => {
+    const started = Date.now();
+    const res = await get(`/${"a".repeat(40)}c`);
+    expect(res.status).toBe(404);
+    expect(Date.now() - started).toBeLessThan(1000);
   });
 
   it("does not redirect off-site", async () => {
