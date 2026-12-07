@@ -1,7 +1,8 @@
 const ALLOWED_PROTOCOLS = new Set(["http:", "https:", "mailto:", "tel:"]);
 
 export function isSafeHref(href: string): boolean {
-  if (href.startsWith("/") || href.startsWith("#")) {
+  // The same relative forms the Studio's `isValidUrl` accepts.
+  if (href.startsWith("/") || href.startsWith("#") || href.startsWith("?")) {
     return true;
   }
   try {

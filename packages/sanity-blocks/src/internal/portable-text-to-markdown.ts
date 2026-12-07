@@ -99,7 +99,10 @@ export function formatUrl(href: string | null | undefined): string {
   if (!(url && isSafeHref(url))) {
     return "";
   }
-  return /[\s()]/.test(url) ? `<${url}>` : url;
+  // Percent-encode < and >: the `<...>` form ends at the first `>`, so one in
+  // the URL would close it early and let the rest parse as fresh Markdown.
+  const target = url.replaceAll("<", "%3C").replaceAll(">", "%3E");
+  return /[\s()]/.test(target) ? `<${target}>` : target;
 }
 
 // Escape inline Markdown metacharacters so literal author text (e.g.

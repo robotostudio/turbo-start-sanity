@@ -151,6 +151,7 @@ test.each([
   "mailto:a@example.com",
   "tel:+441234",
   "#faq",
+  "?ref=newsletter",
 ])("custom link with an allowed href (%s) keeps its target", (href) => {
   const md = portableTextToMarkdown([
     {
@@ -504,4 +505,27 @@ test("never emits raw JSX-style tags", () => {
     },
   ]);
   expect(md).not.toMatch(/<[A-Za-z]/);
+});
+
+// The `<...>` form ends at the first `>`, so a target holding one could close
+// it early and start a link of its own that never went through the check.
+test("a target with < or > cannot break out of the angle-bracket form", () => {
+  const md = portableTextToMarkdown([
+    {
+      _type: "block",
+      style: "normal",
+      markDefs: [
+        {
+          _key: "l",
+          _type: "customLink",
+          href: "https://x.com/a> [x](javascript:alert(1)) <",
+        },
+      ],
+      children: [{ _type: "span", text: "click me", marks: ["l"] }],
+    },
+  ]);
+
+  expect(md).toBe(
+    "[click me](<https://x.com/a%3E [x](javascript:alert(1)) %3C>)"
+  );
 });
