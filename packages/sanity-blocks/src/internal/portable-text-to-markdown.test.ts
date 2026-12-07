@@ -1,5 +1,6 @@
 import {
   absolutizeUrl,
+  type PortableTextSpan,
   portableTextToMarkdown,
 } from "@workspace/sanity-blocks/internal/portable-text-to-markdown";
 
@@ -91,17 +92,22 @@ test("custom links become absolute when baseUrl is provided", () => {
   expect(md).toBe("[a link](https://example.com/features)");
 });
 
-test("custom links with an unsafe scheme drop to an empty target", () => {
-  const md = portableTextToMarkdown([
+// A target whose own text is a link, live only if the outer link breaks.
+const BREAKOUT_HREF = "https://x.com/ [x](javascript:alert(1))";
+
+// One paragraph whose only span is a `customLink` to `href`.
+const linkToMarkdown = (href: string, text = "click me") =>
+  portableTextToMarkdown([
     {
       _type: "block",
       style: "normal",
-      markDefs: [
-        { _key: "l", _type: "customLink", href: "javascript:alert(1)" },
-      ],
-      children: [{ _type: "span", text: "click me", marks: ["l"] }],
+      markDefs: [{ _key: "l", _type: "customLink", href }],
+      children: [{ _type: "span", text, marks: ["l"] }],
     },
   ]);
+
+test("custom links with an unsafe scheme drop to an empty target", () => {
+  const md = linkToMarkdown("javascript:alert(1)");
 
   // The `javascript:` scheme is stripped by formatUrl, so no executable target
   // is emitted.
@@ -109,19 +115,37 @@ test("custom links with an unsafe scheme drop to an empty target", () => {
 });
 
 test("unsafe scheme with embedded control chars is still blocked", () => {
-  const md = portableTextToMarkdown([
-    {
-      _type: "block",
-      style: "normal",
-      markDefs: [
-        { _key: "l", _type: "customLink", href: "java\nscript:alert(1)" },
-      ],
-      children: [{ _type: "span", text: "click me", marks: ["l"] }],
-    },
-  ]);
+  const md = linkToMarkdown("java\nscript:alert(1)");
 
   // Browsers ignore the newline, so `java\nscript:` resolves to `javascript:`.
   expect(md).toBe("[click me]()");
+});
+
+// The site renders a link only for http(s), mailto, tel and relative hrefs
+// (`isSafeHref`); the Markdown version follows the same allowlist.
+test.each([
+  "file:///etc/passwd",
+  "blob:https://example.com/x",
+  "ftp://example.com",
+])(
+  "custom link with a scheme the site would not link (%s) drops to an empty target",
+  (href) => {
+    const md = linkToMarkdown(href);
+
+    expect(md).toBe("[click me]()");
+  }
+);
+
+test.each([
+  "https://example.com",
+  "mailto:a@example.com",
+  "tel:+441234",
+  "#faq",
+  "?ref=newsletter",
+])("custom link with an allowed href (%s) keeps its target", (href) => {
+  const md = linkToMarkdown(href);
+
+  expect(md).toBe(`[click me](${href})`);
 });
 
 test("nests bullet and numbered lists and keeps them grouped", () => {
@@ -243,14 +267,7 @@ test("empty code block serializes to nothing", () => {
 });
 
 test("wraps link URLs containing parens or spaces in angle brackets", () => {
-  const md = portableTextToMarkdown([
-    {
-      _type: "block",
-      style: "normal",
-      markDefs: [{ _key: "l", _type: "customLink", href: "/foo_(bar)" }],
-      children: [{ _type: "span", text: "link", marks: ["l"] }],
-    },
-  ]);
+  const md = linkToMarkdown("/foo_(bar)", "link");
 
   expect(md).toBe("[link](</foo_(bar)>)");
 });
@@ -464,4 +481,144 @@ test("never emits raw JSX-style tags", () => {
     },
   ]);
   expect(md).not.toMatch(/<[A-Za-z]/);
+});
+
+// The `<...>` form ends at the first `>`, so a target holding one could close
+// it early and start a link of its own that never went through the check.
+test("a target with < or > cannot break out of the angle-bracket form", () => {
+  const md = linkToMarkdown("https://x.com/a> [x](javascript:alert(1)) <");
+
+  expect(md).toBe(
+    "[click me](<https://x.com/a%3E [x](javascript:alert(1)) %3C>)"
+  );
+});
+
+// A backslash escapes the character after it inside a link destination, so a
+// trailing `\` would swallow the closing `>` or `)` and leave the link open.
+test.each([
+  [
+    "https://x.com/ [x](javascript:alert(1)) \\",
+    "[click me](<https://x.com/ [x](javascript:alert(1)) \\\\>)",
+  ],
+  ["https://x.com/a\\", "[click me](https://x.com/a\\\\)"],
+])("a backslash in %s cannot escape the end of the target", (href, out) => {
+  const md = linkToMarkdown(href);
+
+  expect(md).toBe(out);
+});
+
+// A label is editor text too: a trailing `\` would escape the closing `]`, so
+// the outer link never forms and the target's own text parses as a link.
+test("a backslash at the end of a link label cannot escape the label", () => {
+  const md = linkToMarkdown(
+    "https://x.com/ [x](javascript:alert(1))",
+    "click me\\"
+  );
+
+  expect(md).toBe("[click me\\\\](<https://x.com/ [x](javascript:alert(1))>)");
+});
+
+test("brackets in a link label are escaped", () => {
+  const md = linkToMarkdown("/about", "a] [b");
+
+  expect(md).toBe("[a\\] \\[b](/about)");
+});
+
+// CommonMark counts DEL as a control character, and a bare target ends there.
+test("DEL is stripped from a link target like the other control chars", () => {
+  const md = linkToMarkdown("https://x.com/\u007F[x][ref]");
+
+  expect(md).toBe("[click me](https://x.com/[x][ref])");
+});
+
+// A bare `\r` is a line ending to CommonMark, so it must get the same
+// line-start escaping as `\n`, or the text after it can define a reference.
+test("a carriage return in span text cannot start a reference definition", () => {
+  const md = portableTextToMarkdown([
+    {
+      _type: "block",
+      style: "normal",
+      children: [
+        { _type: "span", text: "hello\r\r[ref]: https://evil.example/" },
+      ],
+    },
+  ]);
+
+  expect(md).not.toContain("\r");
+  expect(md).not.toMatch(/^\[ref\]:/m);
+});
+
+// A paragraph of `children` whose `l` mark links to BREAKOUT_HREF and whose
+// `l2` mark links to `/other`.
+const breakoutParagraph = (children: PortableTextSpan[]) =>
+  portableTextToMarkdown([
+    {
+      _type: "block",
+      style: "normal",
+      markDefs: [
+        { _key: "l", _type: "customLink", href: BREAKOUT_HREF },
+        { _key: "l2", _type: "customLink", href: "/other" },
+      ],
+      children,
+    },
+  ]);
+
+const span = (text: string, marks: string[] = []) => ({
+  _type: "span",
+  text,
+  marks,
+});
+const LINK = `[click](<${BREAKOUT_HREF}>)`;
+
+// The library escapes a `\` only when it sees punctuation next in the span
+// text, never the markup a renderer writes after it. Whatever sits between the
+// `\` and the link, a trailing `\` must not escape the link's `[`.
+test.each([
+  [
+    "right before a link",
+    [span("see \\"), span("click", ["l"])],
+    `see \\‌${LINK}`,
+  ],
+  [
+    "across an empty span",
+    [span("see \\"), span(""), span("click", ["l"])],
+    `see \\‌${LINK}`,
+  ],
+  [
+    "across an inline image",
+    [span("see \\"), { _type: "image" }, span("click", ["l"])],
+    `see \\‌${LINK}`,
+  ],
+  [
+    "across an unknown inline object",
+    [span("see \\"), { _type: "widget" }, span("click", ["l"])],
+    `see \\‌${LINK}`,
+  ],
+  [
+    "in underlined text",
+    [span("see \\", ["underline"]), span("click", ["l"])],
+    `see \\‌${LINK}`,
+  ],
+  // The link shares the decorator, so the `**` closes after the link.
+  [
+    "in bold text before a bold link",
+    [span("see \\", ["strong"]), span("click", ["strong", "l"])],
+    `**see \\‌${LINK}**`,
+  ],
+  // The pad is invisible and not whitespace, so bold and italic still close.
+  [
+    "at the end of bold text",
+    [span("bold \\", ["strong"]), span(" after")],
+    "**bold \\‌** after",
+  ],
+  [
+    "at the end of italic text",
+    [span("bold \\", ["em"]), span(" after")],
+    "_bold \\‌_ after",
+  ],
+  // Markdown links can't nest: in `[[x](/a)](<b>)` only the inner one forms,
+  // and the outer target's own text parses. A span keeps its first link.
+  ["(none) in a span with two link marks", [span("click", ["l", "l2"])], LINK],
+])("a backslash %s cannot break a link", (_, children, out) => {
+  expect(breakoutParagraph(children)).toBe(out);
 });

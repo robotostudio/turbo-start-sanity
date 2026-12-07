@@ -8,6 +8,8 @@
 
 import { portableTextToMarkdown as officialPortableTextToMarkdown } from "@portabletext/markdown";
 
+import { isSafeHref } from "./safe-href";
+
 export interface PortableTextSpan {
   _type?: string;
   _key?: string | null;
@@ -85,21 +87,29 @@ export function absolutizeUrl(
   return `${base}${url}`;
 }
 
-// Script-executing schemes dropped so a link href can't smuggle XSS.
-const UNSAFE_URL_SCHEME = /^\s*(?:javascript|vbscript|data):/i;
-
 // Format a URL for a Markdown link/image target. Spaces or parens would close
-// the `(...)` early, so wrap those in CommonMark's angle-bracket form. Unsafe
-// schemes return an empty target.
+// the `(...)` early, so wrap those in CommonMark's angle-bracket form. A URL the
+// site would not link (`isSafeHref`: http(s), mailto, tel or relative only)
+// returns an empty target.
 export function formatUrl(href: string | null | undefined): string {
-  // Strip ASCII control chars (browsers ignore them) so `java\nscript:` can't
-  // slip past the scheme check.
+  // Strip ASCII control chars, DEL included (browsers ignore them), so
+  // `java\nscript:` can't slip past the scheme check and a bare target can't
+  // end early at one.
   // biome-ignore lint/suspicious/noControlCharactersInRegex: intentional — stripping them is the fix
-  const url = (href ?? "").replace(/[\u0000-\u001F]/g, "").trim();
-  if (!url || UNSAFE_URL_SCHEME.test(url)) {
+  const url = (href ?? "").replace(/[\u0000-\u001F\u007F]/g, "").trim();
+  if (!(url && isSafeHref(url))) {
     return "";
   }
-  return /[\s()]/.test(url) ? `<${url}>` : url;
+  // Inside a link destination (CommonMark 6.3) only control chars and line
+  // endings (stripped above), `<`, `>` and `\` are special: `<...>` ends at the first `>`, and a
+  // `\` escapes whatever follows, the closing `>` or `)` included. Escape `\`
+  // (read back as one backslash) and percent-encode `<` and `>`, so nothing in
+  // the URL can end the target early and let the rest parse as fresh Markdown.
+  const target = url
+    .replaceAll("\\", "\\\\")
+    .replaceAll("<", "%3C")
+    .replaceAll(">", "%3E");
+  return /[\s()]/.test(target) ? `<${target}>` : target;
 }
 
 // Escape inline Markdown metacharacters so literal author text (e.g.
@@ -189,6 +199,65 @@ export function imageToMarkdown(
 }
 
 /**
+ * Four fixes to the input the library can't make itself:
+ * - `customLink` (this schema's link) becomes the standard `link` mark, the
+ *   only one whose label the library escapes (`[`, `]`, `\`), so a label can't
+ *   end early and let the target's text parse as a link of its own.
+ * - `\r\n` and a bare `\r` become `\n`: CommonMark ends a line at `\r` too,
+ *   but the library only escapes line starts after `\n`, so text after a bare
+ *   `\r` could open a heading or a reference definition.
+ * - A span with two link marks keeps the first: nested Markdown links break.
+ * - A `\` at the end of span text gets an invisible U+200C after it, so it
+ *   can't escape markup a renderer writes next, such as a link's `[`.
+ */
+function prepareBlocks(blocks: unknown[]): AnyBlock[] {
+  return (blocks as AnyBlock[]).map((block) => {
+    if (block._type !== "block") {
+      return block;
+    }
+    const { children, markDefs } = block as {
+      children?: { text?: unknown; marks?: string[] | null }[];
+      markDefs?: { _key?: string; _type?: string }[] | null;
+    };
+    const linkKeys = new Set(
+      (markDefs ?? []).flatMap((def) =>
+        def._type === "customLink" && def._key ? [def._key] : []
+      )
+    );
+    return {
+      ...block,
+      children: children?.map((child) => {
+        if (typeof child.text !== "string") {
+          return child;
+        }
+        let text = child.text.replace(/\r\n?/g, "\n");
+        // The library escapes a `\` only when it sees punctuation next in the
+        // span text, never the markup a renderer writes after it (a link's
+        // `[`, a closing `**`), so a trailing `\` could escape that. An
+        // invisible U+200C after it makes CommonMark read the `\` as literal,
+        // and unlike a space it doesn't stop bold or italic from closing.
+        // Link labels are escaped by the library, and code spans are raw.
+        if (
+          text.endsWith("\\") &&
+          !child.marks?.some((mark) => linkKeys.has(mark) || mark === "code")
+        ) {
+          text = `${text}\u200C`;
+        }
+        // Markdown links can't nest, so a span keeps only its first link.
+        const firstLink = child.marks?.find((mark) => linkKeys.has(mark));
+        const marks = child.marks?.filter(
+          (mark) => mark === firstLink || !linkKeys.has(mark)
+        );
+        return { ...child, text, marks };
+      }),
+      markDefs: markDefs?.map((def) =>
+        def._type === "customLink" ? { ...def, _type: "link" } : def
+      ),
+    };
+  });
+}
+
+/**
  * Converts a portable-text array to a Markdown string.
  *
  * Consecutive list items are kept together (single newline); everything else
@@ -203,10 +272,10 @@ export function portableTextToMarkdown(
     return "";
   }
 
-  return officialPortableTextToMarkdown(blocks as AnyBlock[], {
+  return officialPortableTextToMarkdown(prepareBlocks(blocks), {
     marks: {
-      // Sanity schema convention: links use `customLink`, not the standard `link`.
-      customLink: ({ value, children }) => {
+      // `customLink`, renamed by `prepareBlocks`, so the library escapes the label.
+      link: ({ value, children }) => {
         const href = value?.href as string | null | undefined;
         if (!href || href === "#") {
           return children;

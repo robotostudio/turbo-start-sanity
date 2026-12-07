@@ -11,6 +11,7 @@ import {
 import {
   absolutizeUrl,
   escapeMarkdown,
+  formatUrl,
   type MarkdownImage,
   type MarkdownOptions,
   type PortableTextValue,
@@ -106,7 +107,7 @@ export function blogIndexToMarkdown(
       const title = post.title?.trim();
       const slug = post.slug?.trim();
       return title && slug
-        ? `- [${escapeMarkdown(title)}](${absolutizeUrl(slug, BASE_URL)})`
+        ? `- [${escapeMarkdown(title)}](${formatUrl(absolutizeUrl(slug, BASE_URL))})`
         : null;
     })
     .filter(Boolean)
