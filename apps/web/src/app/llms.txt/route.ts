@@ -1,14 +1,15 @@
 import { Logger } from "@workspace/logger";
-import { sanityFetch } from "@workspace/sanity/live";
-import {
-  queryGlobalSeoSettings,
-  querySitemapData,
-} from "@workspace/sanity/query";
 import {
   absolutizeUrl,
   escapeMarkdown,
   formatUrl,
 } from "@workspace/sanity-blocks/internal/portable-text-to-markdown";
+import { sanityFetch } from "@workspace/sanity/live";
+import {
+  queryGlobalSeoSettings,
+  querySitemapData,
+} from "@workspace/sanity/query";
+import type { QuerySitemapDataResult } from "@workspace/sanity/types";
 
 import { getBaseUrl } from "@/utils";
 
@@ -21,6 +22,7 @@ const BASE_URL = getBaseUrl();
 function mdLinkLine(title: string, slug: string): string {
   const path = slug.startsWith("/") ? slug : `/${slug}`;
   const href = formatUrl(absolutizeUrl(`${path}.md`, BASE_URL));
+
   return `- [${escapeMarkdown(title)}](${href})`;
 }
 
@@ -35,10 +37,12 @@ const HEADERS = {
 
 async function fetchSettings() {
   "use cache";
+
   const { data } = await sanityFetch({
     query: queryGlobalSeoSettings,
     ...PUBLISHED,
   });
+
   return data;
 }
 
@@ -47,25 +51,56 @@ async function fetchSettings() {
 // `generateStaticParams` and on-site search, which must still see noindexed docs.
 async function fetchIndex() {
   "use cache";
+
   const { data } = await sanityFetch({
     query: querySitemapData,
     ...PUBLISHED,
   });
+
   return data;
 }
 
 function slugToTitle(slug: string): string {
   return slug
-    .replace(/^\//, "")
+    .replace(/^\//u, "")
     .split("/")
     .filter(Boolean)
     .map((segment) =>
       segment
         .split("-")
         .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
-        .join(" ")
+        .join(" "),
     )
     .join(" / ");
+}
+
+/** Editor text on one line (a newline would end the heading or quote),
+ * escaped like every other title in the .md output. */
+function oneLine(text: string): string {
+  return escapeMarkdown(text.replaceAll(/\s+/gu, " "));
+}
+
+function pageLines(slugs: QuerySitemapDataResult["slugPages"]): string[] {
+  return [
+    mdLinkLine("Home", "/index"),
+    // A singleton, not a `page`, so it is absent from the slug list above.
+    mdLinkLine("Blog", "/blog"),
+    ...slugs.flatMap(({ slug }) => {
+      if (!slug) {
+        return [];
+      }
+
+      return [mdLinkLine(slugToTitle(slug), slug)];
+    }),
+  ];
+}
+
+function blogLines(posts: QuerySitemapDataResult["blogPages"]): string[] {
+  return posts.flatMap((post) =>
+    post.slug
+      ? [mdLinkLine(post.title || slugToTitle(post.slug), post.slug)]
+      : [],
+  );
 }
 
 export async function GET(): Promise<Response> {
@@ -82,6 +117,7 @@ export async function GET(): Promise<Response> {
   // with an empty one tells crawlers the site has no pages, for an hour.
   if (indexResult.status === "rejected") {
     logger.error("llms.txt: content fetch failed", indexResult.reason);
+
     return new Response("llms.txt is temporarily unavailable\n", {
       status: 503,
       headers: {
@@ -94,43 +130,21 @@ export async function GET(): Promise<Response> {
 
   const settings =
     settingsResult.status === "fulfilled" ? settingsResult.value : null;
+
   const index = indexResult.value;
-  const slugs = index?.slugPages ?? [];
-  const posts = index?.blogPages ?? [];
 
-  // Editor text on one line each (a newline would end the heading or quote),
-  // escaped like every other title in the .md output.
-  const oneLine = (text: string) => escapeMarkdown(text.replace(/\s+/g, " "));
-  const siteTitle = oneLine(settings?.siteTitle ?? "Turbo Start Sanity");
-  const siteDescription = oneLine(settings?.siteDescription ?? "");
-
-  const pageLines = [
-    mdLinkLine("Home", "/index"),
-    // A singleton, not a `page`, so it is absent from the slug list above.
-    mdLinkLine("Blog", "/blog"),
-    ...slugs.flatMap(({ slug }) => {
-      if (!slug) {
-        return [];
-      }
-      return [mdLinkLine(slugToTitle(slug), slug)];
-    }),
-  ];
-
-  const blogLines = posts.flatMap((post) =>
-    post.slug
-      ? [mdLinkLine(post.title ?? slugToTitle(post.slug), post.slug)]
-      : []
-  );
+  const siteTitle = oneLine(settings?.siteTitle || "Turbo Start Sanity");
+  const siteDescription = oneLine(settings?.siteDescription || "");
 
   const body = [
     `# ${siteTitle}`,
     ...(siteDescription ? [`> ${siteDescription}`] : []),
     "",
     "## Pages",
-    ...pageLines,
+    ...pageLines(index.slugPages),
     "",
     "## Blog",
-    ...blogLines,
+    ...blogLines(index.blogPages),
   ].join("\n");
 
   return new Response(`${body}\n`, { headers: HEADERS });

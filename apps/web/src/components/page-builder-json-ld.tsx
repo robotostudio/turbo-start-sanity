@@ -1,8 +1,9 @@
 import { faqAccordionToJsonLd } from "@workspace/sanity-blocks/faq-accordion/json-ld";
 import { stegaClean } from "next-sanity";
+import type { JSX } from "react";
 
 import { JsonLdScript } from "@/components/json-ld";
-import type { PageBuilderBlock, PagebuilderType } from "@/types";
+import type { PageBuilderBlock } from "@/types";
 
 /**
  * Emits ONE FAQPage for the whole page: Google reads a single FAQPage per URL,
@@ -12,18 +13,24 @@ export function PageBuilderJsonLd({
   pageBuilder,
 }: Readonly<{
   pageBuilder?: PageBuilderBlock[] | null;
-}>) {
-  if (!pageBuilder?.length) return null;
+}>): JSX.Element | null {
+  if (!pageBuilder) {
+    return null;
+  }
 
   const questions = pageBuilder.flatMap((block) => {
-    if (block?._type !== "faqAccordion") return [];
-    const data = faqAccordionToJsonLd(
-      stegaClean(block as PagebuilderType<"faqAccordion">)
-    );
+    if (block._type !== "faqAccordion") {
+      return [];
+    }
+
+    const data = faqAccordionToJsonLd(stegaClean(block));
+
     return data?.mainEntity ?? [];
   });
 
-  if (!questions.length) return null;
+  if (questions.length === 0) {
+    return null;
+  }
 
   return (
     <JsonLdScript

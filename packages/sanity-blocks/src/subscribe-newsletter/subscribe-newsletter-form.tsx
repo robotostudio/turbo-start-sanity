@@ -2,14 +2,11 @@
 
 import { cn } from "@workspace/tailwind-config/utils";
 import { useActionState, useId } from "react";
+import type { JSX } from "react";
 
 import { SubscribeNewsletterButton } from "./subscribe-newsletter-button";
-import {
-  HONEYPOT_FIELD,
-  INITIAL_SUBSCRIBE_STATE,
-  type SubscribeAction,
-  type SubscribeState,
-} from "./subscribe-state";
+import { HONEYPOT_FIELD, INITIAL_SUBSCRIBE_STATE } from "./subscribe-state";
+import type { SubscribeAction, SubscribeState } from "./subscribe-state";
 
 const MESSAGES = {
   success: "Thanks, you're subscribed.",
@@ -24,6 +21,7 @@ function subscribeMessage(state: SubscribeState): string {
   if (state.status === "idle") {
     return "";
   }
+
   return state.status === "success" ? MESSAGES.success : MESSAGES[state.error];
 }
 
@@ -35,7 +33,11 @@ export function SubscribeResult({
   id,
   pending = false,
   state,
-}: Readonly<{ id: string; pending?: boolean; state: SubscribeState }>) {
+}: Readonly<{
+  id: string;
+  pending?: boolean;
+  state: SubscribeState;
+}>): JSX.Element {
   return (
     <p
       aria-live="polite"
@@ -43,13 +45,31 @@ export function SubscribeResult({
         "min-h-5 text-sm leading-5",
         // useActionState keeps the last state while a retry is pending, so
         // the pending text must not inherit the error's red.
-        !pending && state.status === "error" ? "text-danger" : "text-foreground"
+        !pending && state.status === "error"
+          ? "text-danger"
+          : "text-foreground",
       )}
       id={id}
+      // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- a paragraph with role=status is the live region screen readers announce reliably; `<output>` is a form control.
       role="status"
     >
       {pending ? PENDING_MESSAGE : subscribeMessage(state)}
     </p>
+  );
+}
+
+// Off screen and out of the tab order: only a bot fills it in.
+function Honeypot() {
+  return (
+    <div aria-hidden="true" className="absolute -left-[9999px] size-px">
+      <input
+        autoComplete="off"
+        defaultValue=""
+        name={HONEYPOT_FIELD}
+        tabIndex={-1}
+        type="text"
+      />
+    </div>
   );
 }
 
@@ -60,11 +80,12 @@ export function SubscribeResult({
 export function SubscribeNewsletterForm({
   action,
   helperId,
-}: Readonly<{ action: SubscribeAction; helperId?: string }>) {
+}: Readonly<{ action: SubscribeAction; helperId?: string }>): JSX.Element {
   const [state, formAction, pending] = useActionState(
     action,
-    INITIAL_SUBSCRIBE_STATE
+    INITIAL_SUBSCRIBE_STATE,
   );
+
   const inputId = useId();
   const resultId = useId();
   const isInvalid = state.status === "error" && state.error === "invalid-email";
@@ -72,7 +93,7 @@ export function SubscribeNewsletterForm({
   return (
     <>
       <label
-        className="font-medium text-foreground text-sm leading-5"
+        className="text-sm leading-5 font-medium text-foreground"
         htmlFor={inputId}
       >
         Email address
@@ -97,15 +118,7 @@ export function SubscribeNewsletterForm({
           spellCheck={false}
           type="email"
         />
-        <div aria-hidden="true" className="absolute -left-[9999px] size-px">
-          <input
-            autoComplete="off"
-            defaultValue=""
-            name={HONEYPOT_FIELD}
-            tabIndex={-1}
-            type="text"
-          />
-        </div>
+        <Honeypot />
         <SubscribeNewsletterButton pending={pending} />
       </form>
       <SubscribeResult id={resultId} pending={pending} state={state} />

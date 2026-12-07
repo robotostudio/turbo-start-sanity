@@ -1,24 +1,22 @@
-import {
-  headingToMarkdown,
-  joinSections,
-  type MarkdownBlock,
-  type MarkdownOptions,
-  mdLink,
-} from "../internal/markdown";
+import { headingToMarkdown, joinSections, mdLink } from "../internal/markdown";
+import type { MarkdownBlock, MarkdownOptions } from "../internal/markdown";
 import { escapeMarkdown } from "../internal/portable-text-to-markdown";
 
 export function showcaseGridToMarkdown(
   block: MarkdownBlock,
-  options: MarkdownOptions
+  options: MarkdownOptions,
 ): string {
   const items = (block.items ?? [])
     .map((item) => {
-      const name = (item.siteName ?? "").trim();
+      const name = (item.siteName || "").trim();
+
       if (!name) {
         return "";
       }
+
       const link = mdLink(name, item.url, options);
-      const category = (item.category ?? "").trim();
+      const category = (item.category || "").trim();
+
       return category ? `- ${link} — ${escapeMarkdown(category)}` : `- ${link}`;
     })
     .filter(Boolean);

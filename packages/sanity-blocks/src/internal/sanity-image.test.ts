@@ -3,23 +3,29 @@ import {
   resolveAssetId,
   svgUrlFromAssetId,
 } from "@workspace/sanity-blocks/internal/sanity-image-asset";
+import { capture } from "@workspace/sanity-blocks/internal/testing/capture";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
+import { expect, test } from "vitest";
 
 test("resolveAssetId returns the id for a valid canonical asset id", () => {
   const id = "image-abc123def456-1200x630-png";
+
   expect(resolveAssetId({ id })).toBe(id);
 });
 
 test("resolveAssetId normalizes a stray drafts. prefix to canonical form", () => {
   expect(resolveAssetId({ id: "drafts.image-abc123-200x80-png" })).toBe(
-    "image-abc123-200x80-png"
+    "image-abc123-200x80-png",
   );
 });
 
-test("resolveAssetId returns null for missing or undefined ids", () => {
+test("resolveAssetId returns null for a missing image", () => {
   expect(resolveAssetId(null)).toBeNull();
   expect(resolveAssetId(undefined)).toBeNull();
+});
+
+test("resolveAssetId returns null for missing or undefined ids", () => {
   expect(resolveAssetId({})).toBeNull();
   expect(resolveAssetId({ id: undefined })).toBeNull();
   expect(resolveAssetId({ id: null })).toBeNull();
@@ -37,10 +43,11 @@ test("resolveAssetId returns null for malformed ids", () => {
 
 test("svgUrlFromAssetId derives the untransformed .svg URL for svg ids", () => {
   const url = svgUrlFromAssetId("image-abc123def456-210x32-svg");
+
   expect(url).not.toBeNull();
   // Strips the `image-` prefix and swaps the trailing `-svg` for `.svg`, with
   // no `?w=`/format transform that would rasterize the vector.
-  expect(url).toMatch(/\/abc123def456-210x32\.svg$/);
+  expect(url).toMatch(/\/abc123def456-210x32\.svg$/u);
   expect(url).not.toContain("?");
 });
 
@@ -60,13 +67,16 @@ test("no-JS fallback carries the authored crop/hotspot framing in its src", () =
         hotspot: { x: 0.5, y: 0.5 },
       },
       width: 400,
-    })
+    }),
   );
+
   // The lib hides the real <img> until JS reveals it, so a <noscript> plain
   // <img> is the no-JS fallback — and it must reuse the same crop, or a cropped
   // asset reframes with JS off. The crop becomes a Sanity `rect` transform.
   expect(html).toContain("<noscript>");
-  const src = /<noscript>.*?src="([^"]+)"/s.exec(html)?.[1] ?? "";
+
+  const src = /<noscript>.*?src="([^"]+)"/su.exec(html)?.[1];
+
   expect(src).toContain("rect=");
 });
 
@@ -75,8 +85,9 @@ test("no fallback <img> is emitted when the image has no preview", () => {
     createElement(SanityImage, {
       image: { id: "image-abc123def456-1000x1000-png" },
       width: 400,
-    })
+    }),
   );
+
   expect(html).not.toContain("<noscript>");
 });
 
@@ -92,24 +103,30 @@ test.each([
   "a $name image is a visible <img> in the server HTML",
   ({ props }) => {
     const html = renderToStaticMarkup(
-      createElement(SanityImage, { image: PREVIEW_IMAGE, width: 400, ...props })
+      createElement(SanityImage, {
+        image: PREVIEW_IMAGE,
+        width: 400,
+        ...props,
+      }),
     );
+
     // The lib's preview mode hides the real <img> (opacity:0, 10px) until a
     // React onLoad reveals it, so LCP waits on hydration. A priority image
     // renders one plain <img>: no LQIP placeholder, no hiding style, no
     // noscript.
-    expect(html.match(/<img /g)).toHaveLength(1);
-    expect(html).toMatch(/<img [^>]*srcSet="[^"]+"/);
+    expect(html.match(/<img /gu)).toHaveLength(1);
+    expect(html).toMatch(/<img [^>]*srcSet="[^"]+"/u);
     expect(html).not.toContain("data-lqip");
     expect(html).not.toContain("opacity:0");
     expect(html).not.toContain("<noscript>");
-  }
+  },
 );
 
 test("a lazy image keeps its LQIP placeholder", () => {
   const html = renderToStaticMarkup(
-    createElement(SanityImage, { image: PREVIEW_IMAGE, width: 400 })
+    createElement(SanityImage, { image: PREVIEW_IMAGE, width: 400 }),
   );
+
   expect(html).toContain("data-lqip");
 });
 
@@ -119,10 +136,12 @@ test("the no-JS fallback carries one src, not a second copy of the srcset", () =
       image: PREVIEW_IMAGE,
       sizes: "100vw",
       width: 400,
-    })
+    }),
   );
-  const noscript = /<noscript>(.*?)<\/noscript>/s.exec(html)?.[1] ?? "";
-  expect(noscript).toMatch(/src="[^"]+"/);
+
+  const noscript = capture(/<noscript>(.*?)<\/noscript>/su, html);
+
+  expect(noscript).toMatch(/src="[^"]+"/u);
   expect(noscript).not.toContain("srcSet");
   expect(noscript).not.toContain("sizes");
 });

@@ -1,4 +1,5 @@
-import { type DynamicFetchOptions, sanityFetch } from "@workspace/sanity/live";
+import { sanityFetch } from "@workspace/sanity/live";
+import type { DynamicFetchOptions } from "@workspace/sanity/live";
 import { queryBlogIndexPage } from "@workspace/sanity/query";
 import type { QueryBlogIndexPageResult } from "@workspace/sanity/types";
 
@@ -19,12 +20,14 @@ export async function fetchBlogIndexPage({
 } & DynamicFetchOptions): Promise<QueryBlogIndexPageResult> {
   "use cache";
   const { start, end } = getBlogPaginationRange(currentPage);
+
   const { data } = await sanityFetch({
     query: queryBlogIndexPage,
     params: { start, end, category },
     perspective,
     stega,
   });
+
   return data;
 }
 

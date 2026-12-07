@@ -1,18 +1,16 @@
 "use client";
+
 import { cn } from "@workspace/tailwind-config/utils";
-import type { ElementType } from "react";
-import {
-  SanityImage as BaseSanityImage,
-  buildSrc,
-  type WrapperProps,
-} from "sanity-image";
+import type { ElementType, JSX } from "react";
+import { SanityImage as BaseSanityImage, buildSrc } from "sanity-image";
+import type { WrapperProps } from "sanity-image";
 
 import {
   resolveAssetId,
   SANITY_BASE_URL,
-  type SanityImageData,
   svgUrlFromAssetId,
 } from "./sanity-image-asset";
+import type { SanityImageData } from "./sanity-image-asset";
 
 export type { SanityImageData } from "./sanity-image-asset";
 
@@ -20,29 +18,34 @@ export type SanityImageProps = {
   image: SanityImageData;
 } & Omit<WrapperProps<"img">, "id">;
 
-const ImageWrapper = <T extends ElementType = "img">(
-  props: WrapperProps<T>
-) => <BaseSanityImage baseUrl={SANITY_BASE_URL} {...props} />;
+function ImageWrapper<T extends ElementType = "img">(props: WrapperProps<T>) {
+  return <BaseSanityImage baseUrl={SANITY_BASE_URL} {...props} />;
+}
 
 const HOTSPOT_KEYS = ["x", "y"] as const;
+
 const CROP_KEYS = ["top", "bottom", "left", "right"] as const;
 
 // A half-filled hotspot/crop reaches `sanity-image` as NaN and yields a broken
 // transform, so anything not fully numeric is dropped.
-function isFiniteAll(
-  value: unknown,
-  keys: readonly string[]
-): value is Record<string, number> {
-  if (!value || typeof value !== "object") {
+function isFiniteAll<K extends string>(
+  value: Partial<Record<K, number | null>> | null | undefined,
+  keys: readonly K[],
+): value is Record<K, number> {
+  if (!value) {
     return false;
   }
-  const record = value as Record<string, unknown>;
-  return keys.every((key) => Number.isFinite(record[key]));
+
+  return keys.every((key) => Number.isFinite(value[key]));
 }
 
-export function SanityImage({ image, ...props }: SanityImageProps) {
+export function SanityImage({
+  image,
+  ...props
+}: SanityImageProps): JSX.Element | null {
   const id = resolveAssetId(image);
-  if (!(id && image)) {
+
+  if (!id) {
     return null;
   }
 
@@ -52,15 +55,18 @@ export function SanityImage({ image, ...props }: SanityImageProps) {
   // `object-contain` keeps the logo from being cropped by the global
   // `img{object-fit:cover}`.
   const svgUrl = svgUrlFromAssetId(id);
+  // oxlint-disable-next-line roboto/no-nullish-string-default -- alt="" from the caller marks the image decorative; `||` would replace it with the asset's alt.
+  const alt = props.alt ?? image.alt ?? "";
+
   if (svgUrl) {
     return (
-      // biome-ignore lint/performance/noImgElement: intentional plain <img> to serve the original SVG untouched by the CDN transform pipeline.
+      // oxlint-disable-next-line nextjs/no-img-element -- a plain <img> serves the original SVG untouched by the CDN transform pipeline.
       <img
-        alt={props.alt ?? image.alt ?? ""}
+        alt={alt}
         className={cn("object-contain", props.className)}
         decoding="async"
         height={props.height}
-        loading={props.loading ?? "lazy"}
+        loading={props.loading || "lazy"}
         src={svgUrl}
         style={props.style}
         width={props.width}
@@ -74,11 +80,12 @@ export function SanityImage({ image, ...props }: SanityImageProps) {
   // drops the preview and renders one plain <img src srcSet> on the server.
   const isPriority =
     props.loading === "eager" || props.fetchPriority === "high";
+
   const preview = isPriority ? undefined : image.preview;
 
   const processedData = {
     id,
-    alt: props.alt ?? image.alt ?? "",
+    alt,
     ...(preview && { preview }),
     ...(isFiniteAll(image.hotspot, HOTSPOT_KEYS) && { hotspot: image.hotspot }),
     ...(isFiniteAll(image.crop, CROP_KEYS) && { crop: image.crop }),
@@ -123,15 +130,16 @@ function NoScriptFallback({
   const query = {
     baseUrl: SANITY_BASE_URL,
     id,
-    width: typeof imgProps.width === "number" ? imgProps.width : undefined,
-    height: typeof imgProps.height === "number" ? imgProps.height : undefined,
+    width: imgProps.width,
+    height: imgProps.height,
     mode: imgProps.mode,
     ...(hotspot && { hotspot }),
     ...(crop && { crop }),
   };
+
   return (
     <noscript>
-      {/* biome-ignore lint/performance/noImgElement: no-JS fallback; next/image needs JS. */}
+      {/* oxlint-disable-next-line nextjs/no-img-element -- no-JS fallback; next/image needs JS. */}
       <img
         alt={alt}
         className={imgProps.className}

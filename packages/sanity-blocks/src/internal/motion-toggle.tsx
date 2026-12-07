@@ -2,24 +2,7 @@
 
 import { cn } from "@workspace/tailwind-config/utils";
 import { Pause, Play } from "lucide-react";
-
-/** What the visitor last pressed. `null` until they press anything. */
-export type MotionChoice = "paused" | "playing" | null;
-
-/**
- * Whether motion is stopped. A press wins; until then reduced motion decides,
- * and an unknown preference (the first render, before `matchMedia` is read)
- * counts as reduced, so nothing starts moving only to stop a frame later.
- */
-export function isMotionPaused(
-  choice: MotionChoice,
-  prefersReducedMotion: boolean | undefined
-): boolean {
-  if (choice) {
-    return choice === "paused";
-  }
-  return prefersReducedMotion !== false;
-}
+import type { JSX } from "react";
 
 /**
  * The WCAG 2.2.2 control for motion that plays on its own. The name stays
@@ -39,15 +22,16 @@ export function MotionToggle({
   label: string;
   onToggle: () => void;
   paused: boolean;
-}>) {
+}>): JSX.Element {
   const Icon = paused ? Play : Pause;
+
   return (
     <button
       aria-label={label}
       aria-pressed={paused}
       className={cn(
-        "grid size-10 place-items-center rounded-full bg-background/80 text-foreground backdrop-blur transition-colors duration-150 ease-out hover:bg-background outline-none focus-visible:ring-2 focus-visible:ring-foreground focus-visible:ring-offset-2 focus-visible:ring-offset-background motion-reduce:transition-none",
-        className
+        "grid size-10 place-items-center rounded-full bg-background/80 text-foreground backdrop-blur transition-colors duration-150 ease-out outline-none hover:bg-background focus-visible:ring-2 focus-visible:ring-foreground focus-visible:ring-offset-2 focus-visible:ring-offset-background motion-reduce:transition-none",
+        className,
       )}
       onClick={onToggle}
       type="button"

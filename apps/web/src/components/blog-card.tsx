@@ -3,18 +3,18 @@ import { sanitizeHref } from "@workspace/sanity-blocks/internal/safe-href";
 import { SanityImage } from "@workspace/sanity-blocks/internal/sanity-image";
 import { cn } from "@workspace/tailwind-config/utils";
 import Link from "next/link";
-import type { ReactNode } from "react";
+import type { JSX, ReactNode } from "react";
 
 import { getBlogCategoryLabel } from "@/lib/blog-categories";
 import { hasHeadingText } from "@/lib/heading-text";
 import type { Blog } from "@/types";
 import { formatDate } from "@/utils";
 
-type BlogImageProps = {
+interface BlogImageProps {
   image: Blog["image"];
   className?: string;
   priority?: boolean;
-};
+}
 
 // Only the first featured card can be the LCP. The rest load lazily and keep
 // their LQIP preview, so they never compete with it for bandwidth.
@@ -23,6 +23,7 @@ function BlogImage({
   className,
   priority = false,
 }: Readonly<BlogImageProps>) {
+  // oxlint-disable-next-line typescript/no-unnecessary-condition -- a draft post with no image yet projects `image` as null; the type is non-null only from `Rule.required()`
   if (!image?.id) {
     return null;
   }
@@ -31,7 +32,7 @@ function BlogImage({
     <SanityImage
       className={cn(
         "absolute inset-0 size-full rounded-none object-cover",
-        className
+        className,
       )}
       fetchPriority={priority ? "high" : undefined}
       height={600}
@@ -43,9 +44,9 @@ function BlogImage({
   );
 }
 
-type BlogCardProps = {
+interface BlogCardProps {
   blog: Blog;
-};
+}
 
 function BlogDate({
   publishedAt,
@@ -63,7 +64,7 @@ function BlogDate({
   return (
     <time
       className={cn("text-sm text-zinc-800 dark:text-zinc-200", className)}
-      dateTime={publishedAt ?? ""}
+      dateTime={publishedAt || ""}
     >
       {formatted}
     </time>
@@ -134,11 +135,13 @@ function BlogMeta({
 function CardLink({
   href,
   children,
-}: Readonly<{ href?: string | null; children: ReactNode }>) {
+}: Readonly<{ href?: string | null; children: ReactNode }>): ReactNode {
   const safeHref = sanitizeHref(href);
+
   if (!safeHref) {
     return children;
   }
+
   return (
     <Link className="outline-none" href={safeHref}>
       <span className="absolute inset-0 z-10" />
@@ -150,17 +153,17 @@ function CardLink({
 export function FeaturedBlogCard({
   blog,
   priority = false,
-}: Readonly<BlogCardProps & { priority?: boolean }>) {
+}: Readonly<BlogCardProps & { priority?: boolean }>): JSX.Element {
   const { title, publishedAt, slug, description, image, authors, category } =
-    blog ?? {};
+    blog;
 
   return (
-    <article className="hover-surface group focus-ring-within relative grid grid-cols-1 border border-border transition-colors hover:border-transparent lg:grid-cols-2">
+    <article className="group focus-ring-within relative grid grid-cols-1 border border-border hover-surface transition-colors hover:border-transparent lg:grid-cols-2">
       <div className="flex flex-col justify-between gap-10 p-6 sm:p-8">
         <BlockEyebrow eyebrow="Featured" />
         <div className="grid gap-4">
           <BlogMeta category={category} publishedAt={publishedAt} />
-          <h2 className="text-balance font-normal text-3xl leading-tight tracking-tight sm:text-4xl">
+          <h2 className="text-3xl leading-tight font-normal tracking-tight text-balance sm:text-4xl">
             <CardLink href={slug}>{title}</CardLink>
           </h2>
           {description ? (
@@ -169,29 +172,25 @@ export function FeaturedBlogCard({
           <BlogAuthor author={authors} />
         </div>
       </div>
-      <div className="relative order-first min-h-60 overflow-hidden border-border border-b lg:order-last lg:min-h-full lg:border-b-0 lg:border-s">
+      <div className="relative order-first min-h-60 overflow-hidden border-b border-border lg:order-last lg:min-h-full lg:border-s lg:border-b-0">
         <BlogImage image={image} priority={priority} />
       </div>
     </article>
   );
 }
 
-export function BlogCard({ blog }: BlogCardProps) {
-  if (!blog) {
-    return null;
-  }
-
+export function BlogCard({ blog }: BlogCardProps): JSX.Element {
   const { title, publishedAt, slug, description, authors, category } = blog;
 
   return (
-    <article className="hover-surface group focus-ring-within relative flex flex-col gap-4 border border-border p-6 transition-colors hover:border-transparent">
+    <article className="group focus-ring-within relative flex flex-col gap-4 border border-border hover-surface p-6 transition-colors hover:border-transparent">
       <BlogMeta category={category} publishedAt={publishedAt} />
       <div className="flex flex-col gap-3">
-        <h3 className="font-normal text-2xl text-zinc-900 leading-8.5 dark:text-zinc-50">
+        <h3 className="text-2xl leading-8.5 font-normal text-zinc-900 dark:text-zinc-50">
           <CardLink href={slug}>{title}</CardLink>
         </h3>
         {description ? (
-          <p className="body-text line-clamp-3 text-muted-foreground">
+          <p className="line-clamp-3 body-text text-muted-foreground">
             {description}
           </p>
         ) : null}
@@ -207,16 +206,16 @@ export function BlogHeader({
 }: {
   title: string | null;
   description: string | null;
-}) {
+}): JSX.Element {
   return (
     <div className="grid gap-6">
       {hasHeadingText(title) ? (
-        <h1 className="text-balance font-normal text-4xl tracking-tight sm:text-5xl">
+        <h1 className="text-4xl font-normal tracking-tight text-balance sm:text-5xl">
           {title}
         </h1>
       ) : null}
       {description ? (
-        <p className="body-text max-w-2xl text-muted-foreground">
+        <p className="max-w-2xl body-text text-muted-foreground">
           {description}
         </p>
       ) : null}

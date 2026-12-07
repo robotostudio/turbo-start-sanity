@@ -1,7 +1,4 @@
-import {
-  definePortableTextField,
-  portableTextMemberTypes,
-} from "@workspace/sanity-blocks/internal/sanity-rich-text";
+import { richTextMembers } from "@workspace/sanity-blocks/internal/sanity-rich-text";
 import { defineType } from "sanity";
 
 // Reuse the shared portable-text members from @workspace/sanity-blocks instead
@@ -9,7 +6,7 @@ import { defineType } from "sanity";
 export const richText = defineType({
   name: "richText",
   type: "array",
-  of: definePortableTextField(portableTextMemberTypes).of,
+  of: richTextMembers,
 });
 
 export { definePortableTextField as customRichText } from "@workspace/sanity-blocks/internal/sanity-rich-text";

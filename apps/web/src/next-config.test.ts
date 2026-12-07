@@ -1,10 +1,18 @@
+import type { QueryRedirectsResult } from "@workspace/sanity/types";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 // next.config.ts reads redirects from Sanity once per build: a bad document
 // or an unreachable API must cost that redirect (or all of them), never the
 // build, and never send a visitor to another site.
-const fetchRedirects = vi.fn();
+const fetchRedirects =
+  vi.fn<(query: string) => Promise<QueryRedirectsResult>>();
 
+// Stand in for the logger's console calls: silence them and record them.
+const warnLog = vi.fn<typeof console.warn>();
+
+const errorLog = vi.fn<typeof console.error>();
+
+// oxlint-disable-next-line roboto/no-module-mocking, vitest/prefer-import-in-mock -- next.config.ts reads @workspace/env/client directly; a three-key env fails the typed form
 vi.mock("@workspace/env/client", () => ({
   env: {
     NEXT_PUBLIC_SANITY_PROJECT_ID: "proj123",
@@ -12,22 +20,47 @@ vi.mock("@workspace/env/client", () => ({
     NEXT_PUBLIC_SANITY_STUDIO_URL: "https://studio.example.com",
   },
 }));
+
+// oxlint-disable-next-line roboto/no-module-mocking, vitest/prefer-import-in-mock -- next.config.ts imports @workspace/env/server directly; an empty env fails the typed form
 vi.mock("@workspace/env/server", () => ({ env: {} }));
+
+// oxlint-disable-next-line roboto/no-module-mocking, vitest/prefer-import-in-mock -- next.config.ts imports the Sanity client directly; a fetch-only client fails the typed SanityClient
 vi.mock("@workspace/sanity/client", () => ({
   client: { fetch: fetchRedirects },
 }));
 
 // next.config.ts reads redirects once per process: load a fresh copy per test.
-async function redirects() {
+async function freshConfig() {
   vi.resetModules();
   const { default: nextConfig } = await import("../next.config");
-  return (nextConfig.redirects as () => Promise<unknown[]>)();
+
+  return nextConfig;
+}
+
+/** The config's `redirects()`, which every call below needs to exist. */
+async function freshRedirectsLoader() {
+  const { redirects: load } = await freshConfig();
+
+  if (!load) {
+    throw new Error("next.config has no redirects()");
+  }
+
+  return load;
+}
+
+async function redirects() {
+  const load = await freshRedirectsLoader();
+
+  return load();
 }
 
 describe("next.config redirects()", () => {
   beforeEach(() => {
     fetchRedirects.mockReset();
-    vi.spyOn(console, "warn").mockImplementation(() => {});
+    warnLog.mockReset();
+    errorLog.mockReset();
+    vi.spyOn(console, "warn").mockImplementation(warnLog);
+    vi.spyOn(console, "error").mockImplementation(errorLog);
   });
 
   afterEach(() => {
@@ -41,7 +74,8 @@ describe("next.config redirects()", () => {
       { source: "/Home_Page.html", destination: "/", permanent: true },
       { source: "/promo", destination: "/new?ref=promo#top", permanent: true },
     ]);
-    expect(await redirects()).toEqual([
+
+    await expect(redirects()).resolves.toStrictEqual([
       { source: "/old.md", destination: "/new.md", permanent: true },
       { source: "/old", destination: "/new", permanent: true },
       {
@@ -82,14 +116,18 @@ describe("next.config redirects()", () => {
       },
     ]);
     const { matchRedirect } = await import("@/lib/redirects");
+    // SAFETY: next.config ships only safeRedirects' output, each with `permanent`.
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- next.config ships only safeRedirects' output, which always sets `permanent`, never `statusCode`
     const shipped = (await redirects()) as Parameters<typeof matchRedirect>[0];
+
     expect(matchRedirect(shipped, path)?.destination).toBe(destination);
   });
 
   it.each([
     "//evil.com/login",
-    "/\\evil.com",
+    String.raw`/\evil.com`,
     "https://evil.com",
+    // oxlint-disable-next-line eslint/no-script-url -- the unsafe destination under test
     "javascript:alert(1)",
     "//",
     "///",
@@ -98,7 +136,8 @@ describe("next.config redirects()", () => {
     fetchRedirects.mockResolvedValue([
       { source: "/login", destination, permanent: true },
     ]);
-    expect(await redirects()).toEqual([]);
+
+    await expect(redirects()).resolves.toStrictEqual([]);
   });
 
   it.each([
@@ -119,36 +158,45 @@ describe("next.config redirects()", () => {
       { source, destination, permanent: true },
       { source: "/kept", destination: "/new", permanent: true },
     ]);
-    expect(await redirects()).toEqual([
+
+    await expect(redirects()).resolves.toStrictEqual([
       { source: "/kept.md", destination: "/new.md", permanent: true },
       { source: "/kept", destination: "/new", permanent: true },
     ]);
   });
 
   it("still sends the security headers alongside the redirects", async () => {
-    vi.resetModules();
-    const { default: nextConfig } = await import("../next.config");
-    const headers = await (
-      nextConfig.headers as () => Promise<{ headers: { key: string }[] }[]>
-    )();
-    expect(headers[0]?.headers.map((h) => h.key)).toContain(
-      "Content-Security-Policy"
+    const nextConfig = await freshConfig();
+    const headers = await nextConfig.headers?.();
+
+    expect(headers?.[0]?.headers.map((h) => h.key)).toContain(
+      "Content-Security-Policy",
     );
   });
 
-  it("returns [] and logs one error naming project, dataset and status when Sanity fails", async () => {
-    vi.resetModules();
-    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+  it("returns [] and asks Sanity only once when Sanity fails", async () => {
     fetchRedirects.mockRejectedValue(
-      Object.assign(new Error("Dataset not found"), { statusCode: 404 })
+      Object.assign(new Error("Dataset not found"), { statusCode: 404 }),
     );
-    const { default: nextConfig } = await import("../next.config");
-    const load = nextConfig.redirects as () => Promise<unknown[]>;
-    expect(await load()).toEqual([]);
-    expect(await load()).toEqual([]);
-    expect(fetchRedirects).toHaveBeenCalledTimes(1);
-    expect(error).toHaveBeenCalledTimes(1);
-    const line = String(error.mock.calls[0]?.[0]);
+    const load = await freshRedirectsLoader();
+
+    await expect(load()).resolves.toStrictEqual([]);
+    await expect(load()).resolves.toStrictEqual([]);
+    expect(fetchRedirects).toHaveBeenCalledOnce();
+  });
+
+  it("logs one error naming project, dataset and status when Sanity fails", async () => {
+    fetchRedirects.mockRejectedValue(
+      Object.assign(new Error("Dataset not found"), { statusCode: 404 }),
+    );
+    const load = await freshRedirectsLoader();
+
+    await load();
+
+    expect(errorLog).toHaveBeenCalledOnce();
+
+    const line = String(errorLog.mock.calls[0]?.[0]);
+
     expect(line).toContain("proj123");
     expect(line).toContain("production");
     expect(line).toContain("404");

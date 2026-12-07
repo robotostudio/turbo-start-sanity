@@ -33,18 +33,20 @@ export type Blog = Get<QueryBlogIndexPageResult, "blogs", number>;
 
 export type Maybe<T> = T | null | undefined;
 
-export type NavigationData = {
+export interface NavigationData {
   navbarData: QueryNavbarDataResult;
   settingsData: NavbarSettings | null;
-};
+}
+
+export type NavColumn = Get<QueryNavbarDataResult, "columns", number>;
 
 /** Menu link icons rendered on the server, keyed by `menuLinkIconKey`. */
 export type MenuLinkIcons = Record<string, ReactNode>;
 
-export type MenuLinkProps = {
+export interface MenuLinkProps {
   name: string;
   href?: string | null;
   description?: string;
   icon?: ReactNode;
   onClick?: () => void;
-};
+}

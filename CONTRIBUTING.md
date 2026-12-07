@@ -9,15 +9,14 @@ Follow [Getting started](README.md#getting-started) in the README first — you
 need your own Sanity project and API tokens before the apps will run. In short:
 
 ```sh
-corepack enable
-pnpm install
+bun install
 cp apps/web/.env.example apps/web/.env
 cp apps/studio/.env.example apps/studio/.env
 # fill in the values, then:
-pnpm dev
+bun run dev
 ```
 
-Node `>=24` and the pinned pnpm version from `packageManager` are required.
+Node `>=24` and Bun `1.4.3` or later (the version in `packageManager`) are required.
 
 ## How to submit a change
 
@@ -32,19 +31,19 @@ Node `>=24` and the pinned pnpm version from `packageManager` are required.
 Run the same checks CI runs:
 
 ```sh
-pnpm lint
-pnpm format:check   # or `pnpm format` to fix
-pnpm check-types
-pnpm test
+bun run lint
+bun run format:check   # or `bun run format` to fix
+bun run check-types
+bun run test
 ```
 
-If you touched a Sanity schema, also run `pnpm type` and commit the regenerated
+If you touched a Sanity schema, also run `bun run type` and commit the regenerated
 `packages/sanity/src/sanity.types.ts`.
 
 ## Conventions
 
-- Formatting and linting are Biome/Ultracite, not ESLint/Prettier. Do not add
-  either.
+- Formatting and linting are oxfmt and oxlint, from `@robotostudio/oxc-config`,
+  not ESLint, Prettier or Biome. Do not add any of those.
 - File names are kebab-case; `.tsx` for React components, `.ts` for everything
   else.
 - Use the `Logger` class from `@workspace/logger` instead of `console.*`.

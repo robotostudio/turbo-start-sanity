@@ -8,11 +8,13 @@ import type { PageBuilderBlock } from "@/types";
  */
 export function pageHeadingText(
   title: string | null | undefined,
-  pageBuilder: readonly PageBuilderBlock[]
+  pageBuilder: readonly PageBuilderBlock[],
 ): string | null {
-  const first = pageBuilder[0];
+  const [first] = pageBuilder;
+
   const leadsWithHeading =
     (first?._type === "hero" || first?._type === "heroSplit") &&
     Boolean(first.title);
+
   return title && !leadsWithHeading ? title : null;
 }

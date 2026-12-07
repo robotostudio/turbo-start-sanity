@@ -4,13 +4,12 @@ import type {
   QuerySettingsDataResult,
 } from "@workspace/sanity/types";
 import { stegaClean } from "next-sanity";
+import type { JSX } from "react";
 import type {
   Article,
-  ContactPoint,
-  ImageObject,
   Organization,
   Person,
-  WebPage,
+  Thing,
   WebSite,
   WithContext,
 } from "schema-dts";
@@ -21,18 +20,23 @@ import { getBaseUrl } from "@/utils";
 // Escape <, >, & to \uXXXX so a "</script>" in any CMS field can't break out of
 // the tag. JSON-LD is parsed as data (not executed), so escaping < is what
 // matters; the result stays valid JSON for crawlers.
-function serializeJsonLd<T>(data: T): string {
+function serializeJsonLd(data: WithContext<Thing>): string {
   return JSON.stringify(data)
     .replaceAll("<", String.raw`\u003c`)
     .replaceAll(">", String.raw`\u003e`)
     .replaceAll("&", String.raw`\u0026`);
 }
 
-export function JsonLdScript<T>({ data, id }: { data: T; id: string }) {
+export function JsonLdScript({
+  data,
+  id,
+}: {
+  data: WithContext<Thing>;
+  id: string;
+}): JSX.Element {
   return (
     <script
-      // Raw injection is required so the JSON-LD reaches crawlers unescaped;
-      // serializeJsonLd already escapes <, >, & to prevent script breakout.
+      // oxlint-disable-next-line react/no-danger -- JSON-LD must reach crawlers as raw script text; serializeJsonLd escapes <, > and & so no CMS field can close the tag
       dangerouslySetInnerHTML={{ __html: serializeJsonLd(data) }}
       id={id}
       type="application/ld+json"
@@ -41,32 +45,65 @@ export function JsonLdScript<T>({ data, id }: { data: T; id: string }) {
 }
 
 const IMAGE_SIZE_WIDTH = 1920;
+
 const IMAGE_SIZE_HEIGHT = 1080;
+
 const IMAGE_QUALITY = 80;
 
-function buildSafeImageUrl(image?: { id?: string | null }) {
-  if (!image?.id) {
-    return;
-  }
-  return urlFor({ ...image, _id: image.id })
-    .size(IMAGE_SIZE_WIDTH, IMAGE_SIZE_HEIGHT)
-    .dpr(2)
-    .auto("format")
-    .quality(IMAGE_QUALITY)
-    .url();
+function buildSafeImageUrl(image?: { id?: string | null }): string | undefined {
+  return image?.id
+    ? urlFor({ ...image, _id: image.id })
+        .size(IMAGE_SIZE_WIDTH, IMAGE_SIZE_HEIGHT)
+        .dpr(2)
+        .auto("format")
+        .quality(IMAGE_QUALITY)
+        .url()
+    : undefined;
 }
 
-type ArticleJsonLdProps = {
+interface ArticleJsonLdProps {
   article: QueryBlogSlugPageDataResult;
   settings?: QuerySettingsDataResult;
-};
+}
+
+function articleAuthor(
+  author: NonNullable<NonNullable<QueryBlogSlugPageDataResult>["authors"]>,
+  baseUrl: string,
+): Person {
+  return {
+    "@type": "Person",
+    name: author.name,
+    url: baseUrl,
+    image: author.image
+      ? {
+          "@type": "ImageObject",
+          url: buildSafeImageUrl(author.image),
+        }
+      : undefined,
+  };
+}
+
+function articlePublisher(settings?: QuerySettingsDataResult): Organization {
+  return {
+    "@type": "Organization",
+    name: settings?.siteTitle || "Turbo Start Sanity",
+    logo: settings?.logo
+      ? {
+          "@type": "ImageObject",
+          url: settings.logo,
+        }
+      : undefined,
+  };
+}
+
 export function ArticleJsonLd({
   article: rawArticle,
   settings,
-}: ArticleJsonLdProps) {
+}: ArticleJsonLdProps): JSX.Element | null {
   if (!rawArticle) {
     return null;
   }
+
   const article = stegaClean(rawArticle);
 
   const baseUrl = getBaseUrl();
@@ -80,41 +117,21 @@ export function ArticleJsonLd({
     description: article.description || undefined,
     image: imageUrl ? [imageUrl] : undefined,
     author: article.authors
-      ? [
-          {
-            "@type": "Person",
-            name: article.authors.name,
-            url: `${baseUrl}`,
-            image: article.authors.image
-              ? ({
-                  "@type": "ImageObject",
-                  url: buildSafeImageUrl(article.authors.image),
-                } as ImageObject)
-              : undefined,
-          } as Person,
-        ]
+      ? [articleAuthor(article.authors, baseUrl)]
       : undefined,
-    publisher: {
-      "@type": "Organization",
-      name: settings?.siteTitle || "Turbo Start Sanity",
-      logo: settings?.logo
-        ? ({
-            "@type": "ImageObject",
-            url: settings.logo,
-          } as ImageObject)
-        : undefined,
-    } as Organization,
+    publisher: articlePublisher(settings),
+    // Sanity sets `_createdAt` and `_updatedAt` on every document.
     datePublished: new Date(
-      article.publishedAt || article._createdAt || new Date().toISOString()
+      article.publishedAt || article._createdAt,
     ).toISOString(),
     dateModified: new Date(
-      article.updatedAt || article._updatedAt || new Date().toISOString()
+      article.updatedAt || article._updatedAt,
     ).toISOString(),
     url: articleUrl,
     mainEntityOfPage: {
       "@type": "WebPage",
       "@id": articleUrl,
-    } as WebPage,
+    },
   };
 
   return (
@@ -122,9 +139,9 @@ export function ArticleJsonLd({
   );
 }
 
-type OrganizationJsonLdProps = {
+interface OrganizationJsonLdProps {
   settings: QuerySettingsDataResult;
-};
+}
 
 function OrganizationJsonLd({ settings }: Readonly<OrganizationJsonLdProps>) {
   if (!settings) {
@@ -134,7 +151,7 @@ function OrganizationJsonLd({ settings }: Readonly<OrganizationJsonLdProps>) {
   const baseUrl = getBaseUrl();
 
   const socialLinks = settings.socialLinks
-    ? (Object.values(settings.socialLinks).filter(Boolean) as string[])
+    ? Object.values(settings.socialLinks).filter(Boolean)
     : undefined;
 
   const organizationJsonLd: WithContext<Organization> = {
@@ -144,27 +161,27 @@ function OrganizationJsonLd({ settings }: Readonly<OrganizationJsonLdProps>) {
     description: settings.siteDescription || undefined,
     url: baseUrl,
     logo: settings.logo
-      ? ({
+      ? {
           "@type": "ImageObject",
           url: settings.logo,
-        } as ImageObject)
+        }
       : undefined,
     contactPoint: settings.contactEmail
-      ? ({
+      ? {
           "@type": "ContactPoint",
           email: settings.contactEmail,
           contactType: "customer service",
-        } as ContactPoint)
+        }
       : undefined,
-    sameAs: socialLinks?.length ? socialLinks : undefined,
+    sameAs: socialLinks && socialLinks.length > 0 ? socialLinks : undefined,
   };
 
   return <JsonLdScript data={organizationJsonLd} id="organization-json-ld" />;
 }
 
-type WebSiteJsonLdProps = {
+interface WebSiteJsonLdProps {
   settings: QuerySettingsDataResult;
-};
+}
 
 function WebSiteJsonLd({ settings }: Readonly<WebSiteJsonLdProps>) {
   if (!settings) {
@@ -182,26 +199,27 @@ function WebSiteJsonLd({ settings }: Readonly<WebSiteJsonLdProps>) {
     publisher: {
       "@type": "Organization",
       name: settings.siteTitle,
-    } as Organization,
+    },
   };
 
   return <JsonLdScript data={websiteJsonLd} id="website-json-ld" />;
 }
 
-type CombinedJsonLdProps = {
+interface CombinedJsonLdProps {
   settings?: QuerySettingsDataResult;
   article?: QueryBlogSlugPageDataResult;
   includeWebsite?: boolean;
   includeOrganization?: boolean;
-};
+}
 
 export async function CombinedJsonLd({
   includeWebsite = false,
   includeOrganization = false,
-}: CombinedJsonLdProps) {
+}: CombinedJsonLdProps): Promise<JSX.Element> {
   const res = await getJsonLdSettings();
 
   const cleanSettings = stegaClean(res);
+
   return (
     <>
       {includeWebsite && cleanSettings && (

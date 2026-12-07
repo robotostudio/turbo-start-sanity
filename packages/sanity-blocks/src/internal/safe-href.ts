@@ -8,6 +8,7 @@ export function isSafeHref(href: string): boolean {
   if (href.startsWith("/") || href.startsWith("#") || href.startsWith("?")) {
     return true;
   }
+
   try {
     return ALLOWED_PROTOCOLS.has(new URL(href).protocol);
   } catch {
@@ -20,28 +21,30 @@ export function isSafeHref(href: string): boolean {
  * (the GROQ fallback for a link with no target) goes nowhere, so it counts as
  * no link too.
  */
-export function sanitizeHref(
-  href?: string | null | undefined
-): string | undefined {
+export function sanitizeHref(href?: string | null): string | undefined {
   const trimmed = href?.trim();
+
   // stegaClean: in a preview an external "#" arrives with stega appended.
   if (!trimmed || stegaClean(trimmed) === "#") {
     return undefined;
   }
+
   return isSafeHref(trimmed) ? trimmed : undefined;
 }
 
 /** The links that have a safe href, each with that href. */
 export function withSafeHrefs<T extends { href?: string | null }>(
-  links: T[] | null | undefined
+  links: T[] | null | undefined,
 ): (T & { href: string })[] {
   return (links ?? []).flatMap((link) => {
     const href = sanitizeHref(link.href);
+
     return href ? [{ ...link, href }] : [];
   });
 }
 
 const logger = new Logger("SafeHref");
+
 // ponytail: grows by one entry per distinct broken link for the life of the
 // process; bounded by the content, so no eviction.
 const loggedDrops = new Set<string>();
@@ -54,18 +57,20 @@ const loggedDrops = new Set<string>();
  */
 export function showBrokenLinkHint(
   href: string | null | undefined,
-  text: string | null | undefined
+  text: string | null | undefined,
 ): boolean {
   // Server only: a client render would repeat it in every visitor's console.
   // Once per link: the navbar renders on every request. The words say which
   // link it is, since the href is "#" for every GROQ fallback.
-  const label = stegaClean(text) ?? "";
+  const label = stegaClean(text) || "";
   const target = JSON.stringify(href?.slice(0, 200));
   const key = `${target}|${label}`;
+
   if (typeof window === "undefined" && !loggedDrops.has(key)) {
     loggedDrops.add(key);
     logger.warn(`Dropped "${label}": ${target}`);
   }
+
   return Boolean(text) && stegaClean(text) !== text;
 }
 
@@ -81,14 +86,16 @@ export function showBrokenLinkHint(
  */
 export function internalPathOnly(
   path: string | null | undefined,
-  base: string | URL
+  base: string | URL,
 ): string {
   if (!path) {
     return "/";
   }
+
   try {
     const baseUrl = new URL(base);
     const target = new URL(path, baseUrl);
+
     return target.origin === baseUrl.origin
       ? `${target.pathname}${target.search}${target.hash}`
       : "/";

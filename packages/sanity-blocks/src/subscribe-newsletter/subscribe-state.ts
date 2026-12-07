@@ -11,7 +11,7 @@ export type SubscribeState =
 
 export type SubscribeAction = (
   previous: SubscribeState,
-  formData: FormData
+  formData: FormData,
 ) => Promise<SubscribeState>;
 
 // What the block shows in place of a sign-up: the form, a note telling an

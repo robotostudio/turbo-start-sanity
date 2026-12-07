@@ -4,6 +4,7 @@ import { Logger } from "@workspace/logger";
 const logger = new Logger("InvalidateTags");
 
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL;
+
 const SECRET = process.env.SANITY_REVALIDATE_SECRET;
 
 export const handler = syncTagInvalidateEventHandler(
@@ -14,6 +15,7 @@ export const handler = syncTagInvalidateEventHandler(
     if (!SITE_URL) {
       throw new Error("NEXT_PUBLIC_SITE_URL is not configured");
     }
+
     if (!SECRET) {
       throw new Error("SANITY_REVALIDATE_SECRET is not configured");
     }
@@ -32,14 +34,15 @@ export const handler = syncTagInvalidateEventHandler(
 
     if (!res.ok) {
       throw new Error(
-        `Revalidate webhook failed: HTTP ${res.status} for ${syncTags.length} tags`
+        `Revalidate webhook failed: HTTP ${res.status} for ${syncTags.length} tags`,
       );
     }
+
     logger.info(`Revalidated ${syncTags.length} tags, HTTP ${res.status}`);
 
     const response = await done(syncTags);
     logger.info(
-      `Invalidation complete, Sanity responded with HTTP ${response.status}`
+      `Invalidation complete, Sanity responded with HTTP ${response.status}`,
     );
-  }
+  },
 );

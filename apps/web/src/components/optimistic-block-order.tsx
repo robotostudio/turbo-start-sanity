@@ -1,10 +1,11 @@
 "use client";
 
 import { useOptimistic } from "@sanity/visual-editing/react";
-import type { ReactNode } from "react";
+import type { JSX, ReactNode } from "react";
 
 import { BlockGrid } from "@/components/block-grid";
 import { reorderBlockKeys } from "@/lib/block-order";
+import type { RawPageBuilderDocument } from "@/lib/block-order";
 
 export interface OptimisticBlockOrderProps {
   readonly documentId: string;
@@ -31,17 +32,17 @@ export function OptimisticBlockOrder({
   initialKeys,
   blocks,
   dataSanity,
-}: OptimisticBlockOrderProps) {
-  // biome-ignore lint/suspicious/noExplicitAny: the mutation stream's action is untyped
-  const keys = useOptimistic<string[], any>(
+}: OptimisticBlockOrderProps): JSX.Element | null {
+  const keys = useOptimistic<string[], RawPageBuilderDocument | null>(
     initialKeys,
-    (currentKeys, action) => reorderBlockKeys(currentKeys, action, documentId)
+    (currentKeys, action) => reorderBlockKeys(currentKeys, action, documentId),
   );
 
-  if (!keys.length) {
+  if (keys.length === 0) {
     return null;
   }
 
   const byKey = new Map(initialKeys.map((key, index) => [key, blocks[index]]));
+
   return <BlockGrid blocks={byKey} dataSanity={dataSanity} keys={keys} />;
 }

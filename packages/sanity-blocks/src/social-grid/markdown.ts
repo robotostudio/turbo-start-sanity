@@ -2,22 +2,23 @@ import {
   eyebrowToMarkdown,
   headingToMarkdown,
   joinSections,
-  type MarkdownBlock,
-  type MarkdownOptions,
   mdLink,
 } from "../internal/markdown";
+import type { MarkdownBlock, MarkdownOptions } from "../internal/markdown";
 import { escapeMarkdown } from "../internal/portable-text-to-markdown";
 
 export function socialGridToMarkdown(
   block: MarkdownBlock,
-  options: MarkdownOptions
+  options: MarkdownOptions,
 ): string {
   const socials = (block.socials ?? [])
     .map((social) => {
-      const label = (social.label ?? social.platform ?? "").trim();
+      const label = (social.label || social.platform || "").trim();
+
       if (!label) {
         return "";
       }
+
       return `- ${mdLink(label, social.href, options)}`;
     })
     .filter(Boolean);

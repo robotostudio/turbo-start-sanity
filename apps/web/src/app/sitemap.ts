@@ -14,7 +14,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     query: querySitemapData,
     perspective: "published",
   });
-  const { slugPages, blogPages } = data ?? { slugPages: [], blogPages: [] };
+
+  const { slugPages, blogPages } = data;
+
   return [
     {
       url: baseUrl,
@@ -30,13 +32,13 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     },
     ...slugPages.map((page: Page) => ({
       url: `${baseUrl}${page.slug}`,
-      lastModified: new Date(page.lastModified ?? new Date()),
+      lastModified: new Date(page.lastModified),
       changeFrequency: "weekly" as const,
       priority: 0.8,
     })),
     ...blogPages.map((page: Page) => ({
       url: `${baseUrl}${page.slug}`,
-      lastModified: new Date(page.lastModified ?? new Date()),
+      lastModified: new Date(page.lastModified),
       changeFrequency: "weekly" as const,
       priority: 0.5,
     })),

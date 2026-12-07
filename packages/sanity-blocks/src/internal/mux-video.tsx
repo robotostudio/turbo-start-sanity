@@ -5,17 +5,15 @@ import { useMediaQuery } from "@workspace/ui/hooks/use-media-query";
 import { Play } from "lucide-react";
 import { stegaClean } from "next-sanity";
 import dynamic from "next/dynamic";
+import type { JSX } from "react";
 import { useState } from "react";
 
-import {
-  type MuxVideoData,
-  muxAspectRatio,
-  muxPlaybackId,
-  muxThumbnailUrl,
-} from "./mux";
+import { muxAspectRatio, muxPlaybackId, muxThumbnailUrl } from "./mux";
+import type { MuxVideoData } from "./mux";
+import { startOf } from "./mux-video-start";
 
 /** ~100 kB of chrome over hls.js: it arrives only when someone asks to watch. */
-const MuxPlayer = dynamic(() => import("@mux/mux-player-react"), {
+const MuxPlayer = dynamic(async () => import("@mux/mux-player-react"), {
   ssr: false,
 });
 
@@ -39,20 +37,59 @@ export interface MuxVideoProps {
   video?: MuxVideoData | null;
 }
 
-/**
- * How the clip starts. Reduced motion turns autoplay into the play button.
- * Until the preference is known (the server, the first render) an autoplay
- * clip shows only its poster: neither a player a reduced-motion visitor would
- * download for nothing, nor a play button everyone else would see flash.
- */
-export function startOf(
-  autoPlay: boolean,
-  prefersReducedMotion: boolean | undefined
-): "autoplay" | "press" | "waiting" {
-  if (!autoPlay || prefersReducedMotion) {
-    return "press";
-  }
-  return prefersReducedMotion === undefined ? "waiting" : "autoplay";
+/** The poster's play button: pressing it loads the player. */
+function PlayButton({
+  onPlay,
+  videoTitle,
+}: Readonly<{ onPlay: () => void; videoTitle?: string }>) {
+  return (
+    <button
+      aria-label={videoTitle ? `Play video: ${videoTitle}` : "Play video"}
+      className="group absolute inset-0 grid place-items-center"
+      onClick={onPlay}
+      type="button"
+    >
+      <span className="grid size-14 place-items-center rounded-full bg-background/80 text-foreground backdrop-blur transition group-hover:scale-105 group-hover:bg-background">
+        <Play className="size-6 translate-x-px fill-current" />
+      </span>
+    </button>
+  );
+}
+
+/** The player, once the clip plays: autoplay muted, or after a press. */
+function MuxClipPlayer({
+  autoPlay,
+  loop,
+  playbackId,
+  poster,
+  thumbTime,
+  videoTitle,
+}: Readonly<{
+  autoPlay: boolean;
+  loop: boolean;
+  playbackId: string;
+  poster?: string | null;
+  thumbTime?: number | null;
+  videoTitle?: string;
+}>) {
+  return (
+    <MuxPlayer
+      autoPlay={autoPlay ? "muted" : "any"}
+      className="absolute inset-0 size-full"
+      // Mux Data would beacon and set a year-long cookie ahead of any
+      // consent gate. Drop this and set `envKey` to opt back in.
+      disableTracking
+      loop={loop}
+      // Stega-encoded strings carry the Studio edit URL — project id,
+      // dataset, document id — off to Mux on every draft-mode view.
+      metadata={videoTitle ? { video_title: videoTitle } : undefined}
+      muted={autoPlay}
+      placeholder={poster ?? undefined}
+      playbackId={playbackId}
+      streamType="on-demand"
+      thumbnailTime={thumbTime ?? undefined}
+    />
+  );
 }
 
 /**
@@ -67,10 +104,11 @@ export function MuxVideo({
   options,
   title,
   video,
-}: Readonly<MuxVideoProps>) {
+}: Readonly<MuxVideoProps>): JSX.Element | null {
   const prefersReducedMotion = useMediaQuery(
-    "(prefers-reduced-motion: reduce)"
+    "(prefers-reduced-motion: reduce)",
   );
+
   const start = startOf(Boolean(options?.autoPlay), prefersReducedMotion);
   const autoPlay = start === "autoplay";
   // Derived, not seeded: Presentation keeps the instance mounted across edits,
@@ -79,6 +117,7 @@ export function MuxVideo({
   const playing = autoPlay || pressed;
 
   const playbackId = muxPlaybackId(video);
+
   if (!playbackId) {
     return null;
   }
@@ -95,7 +134,7 @@ export function MuxVideo({
       style={{ aspectRatio: muxAspectRatio(video) }}
     >
       {poster && (
-        // biome-ignore lint/performance/noImgElement: Mux serves this already sized and encoded from its own CDN; next/image would add a proxy hop for nothing.
+        // oxlint-disable-next-line nextjs/no-img-element -- Mux serves this already sized and encoded from its own CDN; next/image would add a proxy hop for nothing.
         <img
           alt=""
           className="absolute inset-0 size-full object-cover"
@@ -104,34 +143,18 @@ export function MuxVideo({
         />
       )}
       {playing ? (
-        <MuxPlayer
-          autoPlay={autoPlay ? "muted" : "any"}
-          className="absolute inset-0 size-full"
-          // Mux Data would beacon and set a year-long cookie ahead of any
-          // consent gate. Drop this and set `envKey` to opt back in.
-          disableTracking
+        <MuxClipPlayer
+          autoPlay={autoPlay}
           loop={Boolean(options?.loop)}
-          // Stega-encoded strings carry the Studio edit URL — project id,
-          // dataset, document id — off to Mux on every draft-mode view.
-          metadata={videoTitle ? { video_title: videoTitle } : undefined}
-          muted={autoPlay}
-          placeholder={poster}
           playbackId={playbackId}
-          streamType="on-demand"
-          thumbnailTime={video?.thumbTime ?? undefined}
+          poster={poster}
+          thumbTime={video?.thumbTime}
+          videoTitle={videoTitle}
         />
-      ) : start === "waiting" ? null : (
-        <button
-          aria-label={videoTitle ? `Play video: ${videoTitle}` : "Play video"}
-          className="group absolute inset-0 grid place-items-center"
-          onClick={() => setPressed(true)}
-          type="button"
-        >
-          <span className="grid size-14 place-items-center rounded-full bg-background/80 text-foreground backdrop-blur transition group-hover:scale-105 group-hover:bg-background">
-            <Play className="size-6 translate-x-px fill-current" />
-          </span>
-        </button>
-      )}
+      ) : null}
+      {!playing && start !== "waiting" ? (
+        <PlayButton onPlay={() => setPressed(true)} videoTitle={videoTitle} />
+      ) : null}
     </div>
   );
 }

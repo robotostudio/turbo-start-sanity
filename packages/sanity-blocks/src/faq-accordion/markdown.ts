@@ -2,10 +2,9 @@ import {
   eyebrowToMarkdown,
   headingToMarkdown,
   joinSections,
-  type MarkdownBlock,
-  type MarkdownOptions,
   mdLink,
 } from "../internal/markdown";
+import type { MarkdownBlock, MarkdownOptions } from "../internal/markdown";
 import {
   escapeMarkdown,
   portableTextToMarkdown,
@@ -13,23 +12,23 @@ import {
 
 export function faqAccordionToMarkdown(
   block: MarkdownBlock,
-  options: MarkdownOptions
+  options: MarkdownOptions,
 ): string {
   const faqs = (block.categories ?? [])
-    .flatMap((category) => category?.faqs ?? [])
-    .filter((faq) => faq?.title)
+    .flatMap((category) => category.faqs ?? [])
+    .filter((faq) => faq.title)
     .map((faq) =>
       joinSections([
         headingToMarkdown(faq.title, 3),
         portableTextToMarkdown(faq.richText, options),
-      ])
+      ]),
     );
 
-  const link = block.link;
+  const { link } = block;
   const linkLabel = (link?.description || link?.title || "").trim();
   const linkMarkdown = linkLabel ? mdLink(linkLabel, link?.href, options) : "";
 
-  const subtitle = (block.subtitle ?? "").trim();
+  const subtitle = (block.subtitle || "").trim();
 
   return joinSections([
     eyebrowToMarkdown(block.eyebrow),

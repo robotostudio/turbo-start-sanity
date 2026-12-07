@@ -1,13 +1,16 @@
 import { Images } from "lucide-react";
-import {
-  type ConditionalProperty,
-  defineArrayMember,
-  defineField,
-  type ImageRule,
-  type ImageValue,
-  type ObjectRule,
-  type Rule,
-  type ValidationBuilder,
+import { defineArrayMember, defineField } from "sanity";
+import type {
+  ArrayOfType,
+  ConditionalProperty,
+  FieldDefinition,
+  ImageRule,
+  ImageValue,
+  ObjectRule,
+  PreviewValue,
+  Reference,
+  Rule,
+  ValidationBuilder,
 } from "sanity";
 
 import { altTextRule } from "./alt-text";
@@ -30,13 +33,13 @@ export const iconField = defineField({
     "Choose a small picture symbol to represent this item, like a home icon or shopping cart",
 });
 
-type Props = {
+interface Props {
   description?: string;
   group?: string;
   name?: string;
   title?: string;
   validation?: ValidationBuilder<ImageRule, ImageValue>;
-};
+}
 
 export const imageWithAltField = ({
   description = "An image, make sure to add an alt text and use the hotspot tool to ensure if image is cropped it highlights the focus point",
@@ -44,7 +47,7 @@ export const imageWithAltField = ({
   name = "image",
   title = "Image",
   validation,
-}: Props = {}) =>
+}: Props = {}): FieldDefinition =>
   defineField({
     name,
     type: "image",
@@ -71,7 +74,7 @@ export const imageWithAltField = ({
  * A logo-with-optional-link array member, shared by the CTA "used by teams"
  * strip and the Logo Cloud block. Only the member `name` differs.
  */
-export const logoLinkItem = (name: string) =>
+export const logoLinkItem = (name: string): ArrayOfType =>
   defineArrayMember({
     name,
     type: "object",
@@ -98,7 +101,19 @@ export const logoLinkItem = (name: string) =>
         internalUrl: "url.internal.slug.current",
         urlType: "url.type",
       },
-      prepare: ({ media, alt, externalUrl, internalUrl, urlType }) => {
+      prepare: ({
+        media,
+        alt,
+        externalUrl,
+        internalUrl,
+        urlType,
+      }: {
+        media?: PreviewValue["media"];
+        alt?: string;
+        externalUrl?: string;
+        internalUrl?: string;
+        urlType?: string;
+      }) => {
         const url = urlType === "external" ? externalUrl : internalUrl;
 
         return {
@@ -109,6 +124,41 @@ export const logoLinkItem = (name: string) =>
       },
     },
   });
+
+/** A bare Mux clip. The plugin encodes it for every device on upload. */
+export const muxVideoField = ({
+  description = "Upload a file, paste a video URL, or pick one already in the project.",
+  group,
+  hidden,
+  name = "video",
+  title = "Video",
+  validation,
+}: {
+  description?: string;
+  group?: string;
+  /** For blocks that offer a choice of delivery — see the hero's `mediaType`. */
+  hidden?: ConditionalProperty;
+  name?: string;
+  title?: string;
+  validation?: ValidationBuilder<Rule>;
+} = {}): FieldDefinition =>
+  defineField({
+    name,
+    type: "mux.video",
+    title,
+    description,
+    group,
+    hidden,
+    validation,
+    options: { collapsible: false },
+  });
+
+/** What `muxVideoEmbedField` stores: the clip and how it plays. */
+interface MuxVideoEmbedValue {
+  asset?: { asset?: Reference };
+  autoPlay?: boolean;
+  loop?: boolean;
+}
 
 /**
  * A Mux video plus its playback choices: the shape `MuxVideo` renders, for a
@@ -126,8 +176,8 @@ export const muxVideoEmbedField = ({
   group?: string;
   name?: string;
   title?: string;
-  validation?: ValidationBuilder<ObjectRule, Record<string, unknown>>;
-} = {}) =>
+  validation?: ValidationBuilder<ObjectRule, MuxVideoEmbedValue>;
+} = {}): FieldDefinition =>
   defineField({
     name,
     type: "object",
@@ -158,32 +208,4 @@ export const muxVideoEmbedField = ({
         initialValue: false,
       }),
     ],
-  });
-
-/** A bare Mux clip. The plugin encodes it for every device on upload. */
-export const muxVideoField = ({
-  description = "Upload a file, paste a video URL, or pick one already in the project.",
-  group,
-  hidden,
-  name = "video",
-  title = "Video",
-  validation,
-}: {
-  description?: string;
-  group?: string;
-  /** For blocks that offer a choice of delivery — see the hero's `mediaType`. */
-  hidden?: ConditionalProperty;
-  name?: string;
-  title?: string;
-  validation?: ValidationBuilder<Rule>;
-} = {}) =>
-  defineField({
-    name,
-    type: "mux.video",
-    title,
-    description,
-    group,
-    hidden,
-    validation,
-    options: { collapsible: false },
   });

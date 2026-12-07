@@ -1,51 +1,60 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-type Redirect = {
+interface Redirect {
   _id: string;
   status: string;
   source: { current: string };
   destination: { current: string };
-};
+}
 
 // A tiny in-memory dataset behind the client calls the Function makes. The
 // fetch stub applies each filter clause only when the query has it, and hides
 // drafts and release versions unless the query asks for the raw perspective, so dropping a clause
 // or the perspective from the Function makes a test below fail.
-const store = vi.hoisted(() => ({
-  redirects: [] as Redirect[],
-  mutations: [] as unknown[],
+interface Store {
+  redirects: Redirect[];
+  mutations: Mutation[][];
+  failWrites: boolean;
+}
+
+const store = vi.hoisted((): Store => ({
+  redirects: [],
+  mutations: [],
   failWrites: false,
 }));
 
 function matches(
   query: string,
   params: Record<string, string>,
-  r: Redirect
+  r: Redirect,
 ): boolean {
   if (!query.includes('_type == "redirect"')) {
     throw new Error(`Query without a _type filter: ${query}`);
   }
+
   const clauses: [RegExp, (value: string) => boolean][] = [
-    [/status == "active"/, () => r.status === "active"],
-    [/status != "active"/, () => r.status !== "active"],
+    [/status == "active"/u, () => r.status === "active"],
+    [/status != "active"/u, () => r.status !== "active"],
     [
-      /!\(_id in path\("versions\.\*\*"\)\)/,
+      /!\(_id in path\("versions\.\*\*"\)\)/u,
       () => !r._id.startsWith("versions."),
     ],
-    [/source\.current == \$(\w+)/, (p) => r.source.current === params[p]],
+    [/source\.current == \$(\w+)/u, (p) => r.source.current === params[p]],
     [
-      /lower\(source\.current\) == lower\(\$(\w+)\)/,
+      /lower\(source\.current\) == lower\(\$(\w+)\)/u,
       (p) => r.source.current.toLowerCase() === params[p]?.toLowerCase(),
     ],
-    [/source\.current != \$(\w+)/, (p) => r.source.current !== params[p]],
+    [/source\.current != \$(\w+)/u, (p) => r.source.current !== params[p]],
     [
-      /destination\.current == \$(\w+)/,
+      /destination\.current == \$(\w+)/u,
       (p) => r.destination.current === params[p],
     ],
   ];
+
   return clauses.every(([pattern, test]) => {
     const match = query.match(pattern);
-    return !match || test(match[1] ?? "");
+
+    return !match || test(match[1] || "");
   });
 }
 
@@ -64,7 +73,9 @@ function applyAll(mutations: Mutation[]) {
       });
       continue;
     }
+
     const doc = store.redirects.find((r) => r._id === m.patch.id);
+
     for (const [key, value] of Object.entries(m.patch.set)) {
       if (doc && key === "destination.current") {
         doc.destination = { current: value };
@@ -75,33 +86,40 @@ function applyAll(mutations: Mutation[]) {
   }
 }
 
+// oxlint-disable-next-line roboto/no-module-mocking, vitest/prefer-import-in-mock -- the handler builds its client with createClient directly; a fetch/mutate stub fails the typed SanityClient
 vi.mock("@sanity/client", () => ({
   createClient: () => ({
-    fetch: (
+    fetch: async (
       query: string,
       params: Record<string, string>,
-      options: { perspective?: string } = {}
+      options: { perspective?: string } = {},
     ) => {
       const visible = store.redirects.filter(
         (r) =>
           options.perspective === "raw" ||
-          !(r._id.startsWith("drafts.") || r._id.startsWith("versions."))
+          !(r._id.startsWith("drafts.") || r._id.startsWith("versions.")),
       );
+
       const found = visible.filter((r) => matches(query, params, r));
+
       if (query.endsWith("]._id")) {
         return Promise.resolve(found.map((r) => r._id));
       }
+
       if (query.endsWith("][0]")) {
         return Promise.resolve(found[0] ?? null);
       }
+
       throw new Error(`Unexpected query: ${query}`);
     },
-    mutate: (mutations: unknown) => {
+    mutate: async (mutations: Mutation[]) => {
       if (store.failWrites) {
         return Promise.reject(new Error("write rejected"));
       }
+
       store.mutations.push(mutations);
-      applyAll(mutations as Mutation[]);
+      applyAll(mutations);
+
       return Promise.resolve({});
     },
   }),
@@ -109,8 +127,9 @@ vi.mock("@sanity/client", () => ({
 
 const { handler } = await import("./index");
 
-function rename(beforeSlug: string, slug: string) {
-  // The handler only reads clientOptions and event.data.
+async function rename(beforeSlug: string, slug: string) {
+  // SAFETY: the handler reads only context.clientOptions and event.data.
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the handler reads only context.clientOptions and event.data
   return handler({
     context: { clientOptions: {} },
     event: { data: { beforeSlug, slug } },
@@ -126,7 +145,12 @@ function redirect(id: string, from: string, to: string): Redirect {
   };
 }
 
-const created = (from: string, to: string) => ({
+// `create` holds an asymmetric matcher, which vitest types as any.
+interface CreateMatcher {
+  create: unknown;
+}
+
+const created = (from: string, to: string): CreateMatcher => ({
   create: expect.objectContaining({
     _type: "redirect",
     status: "active",
@@ -160,7 +184,7 @@ describe("auto-redirect", () => {
   it("creates a redirect from the old slug to the new one", async () => {
     await rename("/a", "/b");
 
-    expect(store.mutations).toEqual([[created("/a", "/b")]]);
+    expect(store.mutations).toStrictEqual([[created("/a", "/b")]]);
   });
 
   it("points an existing redirect at the new slug so it resolves in one hop", async () => {
@@ -168,7 +192,7 @@ describe("auto-redirect", () => {
 
     await rename("/b", "/c");
 
-    expect(store.mutations).toEqual([
+    expect(store.mutations).toStrictEqual([
       [repointed("r-a", "/c"), created("/b", "/c")],
     ]);
   });
@@ -187,7 +211,7 @@ describe("auto-redirect", () => {
 
     await rename("/b", "/c");
 
-    expect(store.mutations).toEqual([
+    expect(store.mutations).toStrictEqual([
       [
         repointed("r-a", "/c"),
         repointed("drafts.r-a", "/c"),
@@ -202,7 +226,7 @@ describe("auto-redirect", () => {
 
     await rename("/b", "/c");
 
-    expect(store.mutations).toEqual([[created("/b", "/c")]]);
+    expect(store.mutations).toStrictEqual([[created("/b", "/c")]]);
   });
 
   it("turns an inactive redirect from the old slug back on, pointed at the new one", async () => {
@@ -211,7 +235,7 @@ describe("auto-redirect", () => {
     await rename("/b", "/c");
 
     // A second redirect from /b would fail the Studio's "source taken" check.
-    expect(store.mutations).toEqual([[reused("r-b", "/c")]]);
+    expect(store.mutations).toStrictEqual([[reused("r-b", "/c")]]);
   });
 
   it("turns its draft back on too, so publishing the draft keeps it on", async () => {
@@ -223,7 +247,7 @@ describe("auto-redirect", () => {
 
     await rename("/b", "/c");
 
-    expect(store.mutations).toEqual([
+    expect(store.mutations).toStrictEqual([
       [reused("r-b", "/c"), reused("drafts.r-b", "/c")],
     ]);
   });
@@ -235,7 +259,7 @@ describe("auto-redirect", () => {
 
     await rename("/old-page", "/c");
 
-    expect(store.mutations).toEqual([[reused("r-b", "/c")]]);
+    expect(store.mutations).toStrictEqual([[reused("r-b", "/c")]]);
   });
 
   it("does not reuse an inactive redirect that only exists as a draft", async () => {
@@ -245,7 +269,7 @@ describe("auto-redirect", () => {
 
     await rename("/b", "/c");
 
-    expect(store.mutations).toEqual([[created("/b", "/c")]]);
+    expect(store.mutations).toStrictEqual([[created("/b", "/c")]]);
   });
 
   it("keeps one redirect per source through a -> b -> a -> b", async () => {
@@ -258,7 +282,8 @@ describe("auto-redirect", () => {
       r.destination.current,
       r.status,
     ]);
-    expect(live).toEqual([
+
+    expect(live).toStrictEqual([
       ["/a", "/b", "active"],
       ["/b", "/a", "inactive"],
     ]);
@@ -269,7 +294,7 @@ describe("auto-redirect", () => {
 
     await rename("/b", "/c");
 
-    expect(store.mutations).toEqual([]);
+    expect(store.mutations).toStrictEqual([]);
   });
 
   it("writes nothing when an active redirect from the old slug differs only in case", async () => {
@@ -277,7 +302,7 @@ describe("auto-redirect", () => {
 
     await rename("/old-page", "/c");
 
-    expect(store.mutations).toEqual([]);
+    expect(store.mutations).toStrictEqual([]);
   });
 
   it("still deactivates a redirect away from the live slug when one from the old slug exists", async () => {
@@ -288,7 +313,7 @@ describe("auto-redirect", () => {
 
     await rename("/b", "/c");
 
-    expect(store.mutations).toEqual([[deactivated("r-c")]]);
+    expect(store.mutations).toStrictEqual([[deactivated("r-c")]]);
   });
 
   it("on a rename back, deactivates the redirect away from the live slug", async () => {
@@ -297,7 +322,7 @@ describe("auto-redirect", () => {
     await rename("/b", "/a");
 
     // /a -> /b is deactivated, not repointed to /a -> /a.
-    expect(store.mutations).toEqual([
+    expect(store.mutations).toStrictEqual([
       [deactivated("r-a"), created("/b", "/a")],
     ]);
   });
@@ -312,7 +337,7 @@ describe("auto-redirect", () => {
 
     await rename("/b", "/c");
 
-    expect(store.mutations).toEqual([
+    expect(store.mutations).toStrictEqual([
       [deactivated("r-c"), deactivated("drafts.r-c"), created("/b", "/c")],
     ]);
   });
@@ -321,7 +346,7 @@ describe("auto-redirect", () => {
     ["/a", "//evil.com"],
     ["//evil.com", "/a"],
     ["/a", "https://evil.com"],
-    ["/a", "/\\evil.com"],
+    ["/a", String.raw`/\evil.com`],
     ["a", "/b"],
     // next.config.ts redirects() reads a source as a path-to-regexp pattern,
     // so any of these would catch every one-segment page.
@@ -352,8 +377,8 @@ describe("auto-redirect", () => {
     async (beforeSlug, slug) => {
       await rename(beforeSlug, slug);
 
-      expect(store.mutations).toEqual([]);
-    }
+      expect(store.mutations).toStrictEqual([]);
+    },
   );
 
   it.each([
@@ -368,7 +393,7 @@ describe("auto-redirect", () => {
   ])("accepts a slug the Studio's validator accepts: %s", async (slug) => {
     await rename("/old", slug);
 
-    expect(store.mutations).toEqual([[created("/old", slug)]]);
+    expect(store.mutations).toStrictEqual([[created("/old", slug)]]);
   });
 
   it("rejects a long non-path slug quickly, without catastrophic backtracking", async () => {
@@ -376,7 +401,7 @@ describe("auto-redirect", () => {
 
     await rename("/a", `/${"a".repeat(40)}!`);
 
-    expect(store.mutations).toEqual([]);
+    expect(store.mutations).toStrictEqual([]);
     expect(performance.now() - started).toBeLessThan(100);
   });
 

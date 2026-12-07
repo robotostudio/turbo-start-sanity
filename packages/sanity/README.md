@@ -7,13 +7,10 @@ Shared Sanity CMS utilities for the monorepo: client configuration, GROQ queries
 ```typescript
 // Client and image URL builder
 import { client, urlFor } from "@workspace/sanity/client";
-
-// GROQ queries
-import { queryHomePageData, queryBlogPaths } from "@workspace/sanity/query";
-
 // Live preview and data fetching
 import { sanityFetch, SanityLive } from "@workspace/sanity/live";
-
+// GROQ queries
+import { queryHomePageData, queryBlogPaths } from "@workspace/sanity/query";
 // Generated TypeScript types
 import type { QueryHomePageDataResult } from "@workspace/sanity/types";
 ```

@@ -1,6 +1,8 @@
 // @vitest-environment jsdom
 import { act, Suspense } from "react";
-import { createRoot, type Root } from "react-dom/client";
+import { createRoot } from "react-dom/client";
+import type { Root } from "react-dom/client";
+import { vi, test, afterEach, expect, beforeEach } from "vitest";
 
 import type { HeroVideoData } from "./hero-video";
 
@@ -12,8 +14,9 @@ const VIDEO: HeroVideoData = {
   },
 };
 
-let container: HTMLDivElement;
-let root: Root;
+/** The roots a test mounted, unmounted after it. */
+const mounted: Root[] = [];
+
 const play = vi.fn<() => Promise<void>>();
 
 beforeEach(() => {
@@ -27,76 +30,91 @@ beforeEach(() => {
     setItem: (key: string, value: string) => stored.set(key, value),
   });
   Reflect.set(globalThis, "IS_REACT_ACT_ENVIRONMENT", true);
-  Object.defineProperty(window, "innerWidth", {
+  Object.defineProperty(globalThis, "innerWidth", {
     configurable: true,
     value: 1400,
   });
   // No reduced-motion preference, so the clip plays until pressed.
-  window.matchMedia = vi.fn((query: string) => ({
-    addEventListener: vi.fn(),
+  vi.stubGlobal("matchMedia", (query: string) => ({
+    addEventListener: vi.fn<() => void>(),
     matches: false,
     media: query,
-    removeEventListener: vi.fn(),
-  })) as unknown as typeof window.matchMedia;
+    removeEventListener: vi.fn<() => void>(),
+  }));
   play.mockReset().mockResolvedValue(undefined);
   vi.spyOn(HTMLMediaElement.prototype, "play").mockImplementation(play);
   vi.spyOn(HTMLMediaElement.prototype, "pause").mockImplementation(() => {
     // jsdom does not implement media playback
   });
-  container = document.createElement("div");
-  document.body.append(container);
-  root = createRoot(container);
 });
 
-afterEach(async () => {
-  await act(() => root.unmount());
-  container.remove();
+afterEach(() => {
+  act(() => {
+    for (const root of mounted.splice(0)) {
+      root.unmount();
+    }
+  });
+  document.body.replaceChildren();
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
 });
 
 async function renderHero() {
   const { HeroVideo, HeroVideoToggle } = await import("./hero-video");
+  const container = document.createElement("div");
+
+  document.body.append(container);
+  const root = createRoot(container);
+
+  mounted.push(root);
   await act(async () => {
     root.render(
       <Suspense fallback={null}>
         <HeroVideo video={VIDEO} />
         <HeroVideoToggle video={VIDEO} />
-      </Suspense>
+      </Suspense>,
     );
+    // Async act: it also flushes the lazy player and the play() promise.
+    await Promise.resolve();
   });
   const toggle = container.querySelector("button");
+
   if (!toggle) {
     throw new Error("no toggle rendered");
   }
+
   return toggle;
 }
 
-const press = (button: HTMLButtonElement) =>
+const press = async (button: HTMLButtonElement) =>
   act(async () => {
     button.click();
+    // Async act: it also flushes the play() promise the press starts.
+    await Promise.resolve();
   });
 
 // The rung is read once per mount: a resize followed by a press must not swap
 // the source, which would remount the element and refetch from frame 0.
 test("pausing after a resize keeps the element and its source", async () => {
   const toggle = await renderHero();
-  const element = container.querySelector("video");
+  const element = document.querySelector("video");
+
   expect(element?.querySelector("source")?.getAttribute("src")).toBe(
-    "https://cdn/d.webm"
+    "https://cdn/d.webm",
   );
 
-  Object.defineProperty(window, "innerWidth", {
+  Object.defineProperty(globalThis, "innerWidth", {
     configurable: true,
     value: 800,
   });
   await press(toggle);
   await press(toggle);
 
-  const after = container.querySelector("video");
+  const after = document.querySelector("video");
+
   expect(after).toBe(element);
   expect(after?.querySelector("source")?.getAttribute("src")).toBe(
-    "https://cdn/d.webm"
+    "https://cdn/d.webm",
   );
 });
 

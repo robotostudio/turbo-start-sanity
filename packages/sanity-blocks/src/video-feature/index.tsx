@@ -1,9 +1,12 @@
 import { BlockHeader } from "@workspace/sanity-blocks/internal/block-header";
 import type { RichTextValue } from "@workspace/sanity-blocks/internal/rich-text";
 import { RichText } from "@workspace/sanity-blocks/internal/rich-text";
+import type { JSX } from "react";
 
-import { MuxVideo, type MuxVideoOptions } from "../internal/mux-video";
-import { type MuxVideoData, muxPlaybackId } from "../internal/mux";
+import { muxPlaybackId } from "../internal/mux";
+import type { MuxVideoData } from "../internal/mux";
+import { MuxVideo } from "../internal/mux-video";
+import type { MuxVideoOptions } from "../internal/mux-video";
 
 export interface VideoFeatureVideo extends MuxVideoOptions {
   asset?: MuxVideoData | null;
@@ -25,7 +28,7 @@ export function VideoFeature({
   richText,
   title,
   video,
-}: Readonly<VideoFeatureProps>) {
+}: Readonly<VideoFeatureProps>): JSX.Element {
   // No upload, a failed encode and a deleted asset all land here. The copy
   // renders anyway: dropping the section would delete published text, hide the
   // block from Presentation, and disagree with its own Markdown.
@@ -36,7 +39,7 @@ export function VideoFeature({
       <div className="container grid gap-10">
         <BlockHeader eyebrow={eyebrow} title={title}>
           <RichText
-            className="body-text max-w-2xl text-muted-foreground"
+            className="max-w-2xl body-text text-muted-foreground"
             richText={richText}
           />
         </BlockHeader>

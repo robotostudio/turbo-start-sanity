@@ -25,7 +25,7 @@ test.describe("Smoke: static routes", { tag: "@smoke" }, () => {
 
   test("an unknown URL 404s", async ({ request }) => {
     const response = await request.get(
-      `/this-page-does-not-exist-${crypto.randomUUID()}`
+      `/this-page-does-not-exist-${crypto.randomUUID()}`,
     );
 
     expect(response.status()).toBe(404);
@@ -39,7 +39,10 @@ test.describe("Smoke: Markdown twins", { tag: "@smoke" }, () => {
 
       expect(response.status()).toBe(200);
       expect(response.headers()["content-type"]).toContain("text/markdown");
-      expect((await response.text()).trim()).not.toBe("");
+
+      const body = await response.text();
+
+      expect(body.trim()).not.toBe("");
     });
   }
 
@@ -53,7 +56,9 @@ test.describe("Smoke: Markdown twins", { tag: "@smoke" }, () => {
     expect(response.status()).toBe(200);
     expect(response.headers()["content-type"]).toContain("text/markdown");
     expect(response.headers().vary?.toLowerCase()).toContain("accept");
+
     const body = await response.text();
+
     expect(body.trim()).not.toBe("");
     expect(body).not.toContain("<html");
   });
@@ -84,14 +89,17 @@ test.describe("Smoke: dynamic slug pages", { tag: "@smoke" }, () => {
       }
 
       const title = await page.title();
-      if (/404|not found/i.test(title)) {
+
+      if (/404|not found/iu.test(title)) {
         failures.push({ slug, reason: "page shows 404" });
         continue;
       }
 
       const hasContent = await page.evaluate(
-        () => document.body.innerText.trim().length > 0
+        // oxlint-disable-next-line unicorn/prefer-dom-node-text-content -- innerText counts rendered text only; textContent also counts the inline <script> bodies Next.js puts in <body>, so this check would always pass.
+        () => document.body.innerText.trim().length > 0,
       );
+
       if (!hasContent) {
         failures.push({ slug, reason: "page has no visible content" });
       }

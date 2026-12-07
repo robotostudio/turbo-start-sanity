@@ -2,9 +2,8 @@ import {
   eyebrowToMarkdown,
   headingToMarkdown,
   joinSections,
-  type MarkdownBlock,
-  type MarkdownOptions,
 } from "../internal/markdown";
+import type { MarkdownBlock, MarkdownOptions } from "../internal/markdown";
 import {
   escapeMarkdown,
   portableTextToMarkdown,
@@ -12,13 +11,16 @@ import {
 
 export function subscribeNewsletterToMarkdown(
   block: MarkdownBlock,
-  options: MarkdownOptions
+  options: MarkdownOptions,
 ): string {
   const { testimonial } = block;
+
   const attribution = [testimonial?.authorName, testimonial?.authorRole]
-    .map((value) => value?.trim())
-    .filter((value): value is string => Boolean(value))
-    .map((value) => escapeMarkdown(value))
+    .flatMap((value) => {
+      const text = value?.trim();
+
+      return text ? [escapeMarkdown(text)] : [];
+    })
     .join(", ");
 
   return joinSections([

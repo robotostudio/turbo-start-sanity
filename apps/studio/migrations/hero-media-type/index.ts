@@ -1,9 +1,5 @@
-import {
-  at,
-  defineMigration,
-  type MigrationContext,
-  setIfMissing,
-} from "sanity/migrate";
+import { at, defineMigration, setIfMissing } from "sanity/migrate";
+import type { MigrationContext } from "sanity/migrate";
 
 const VARIANTS = ["light", "dark"] as const;
 
@@ -35,11 +31,15 @@ function isPlayable(asset: MuxAsset) {
 }
 
 async function playableAssetIds(refs: string[], context: MigrationContext) {
-  if (refs.length === 0) return new Set<string>();
+  if (refs.length === 0) {
+    return new Set<string>();
+  }
+
   const assets = await context.client.fetch<MuxAsset[]>(
     `*[_id in $ids]{ _id, playbackId, status, "policy": data.playback_ids[id == ^.playbackId][0].policy }`,
-    { ids: refs }
+    { ids: refs },
   );
+
   return new Set(assets.filter(isPlayable).map((asset) => asset._id));
 }
 
@@ -52,7 +52,10 @@ export default defineMigration({
   documentTypes: ["page", "homePage", "blogIndex"],
   migrate: {
     async document(doc, context) {
+      // SAFETY: this migration runs only on the document types listed above, whose `pageBuilder` is an array of blocks.
+      // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- this migration runs only on the document types listed above, whose `pageBuilder` is an array of blocks
       const blocks = (doc as { pageBuilder?: Block[] }).pageBuilder ?? [];
+
       const missing = blocks
         .filter((block) => block._type === "hero")
         .flatMap((block) =>
@@ -60,20 +63,22 @@ export default defineMigration({
             block,
             variant,
             value: block.video?.[variant],
-          }))
+          })),
         )
-        .filter(({ value }) => value && !value.mediaType);
+        .filter(({ value }) => !!value && !value.mediaType);
 
       const refs = missing
         .map(({ value }) => value?.mux?.asset?._ref)
         .filter((ref): ref is string => Boolean(ref));
+
       const playable = await playableAssetIds(refs, context);
 
       return missing.map(({ block, variant, value }) => {
         const ref = value?.mux?.asset?._ref;
+
         return at(
           ["pageBuilder", { _key: block._key }, "video", variant, "mediaType"],
-          setIfMissing(ref && playable.has(ref) ? "mux" : "sanity")
+          setIfMissing(ref && playable.has(ref) ? "mux" : "sanity"),
         );
       });
     },

@@ -1,24 +1,31 @@
 import { Logger } from "@workspace/logger";
 import { cn } from "@workspace/tailwind-config/utils";
-import Link from "next/link";
-import {
-  PortableText,
-  type PortableTextBlock,
-  type PortableTextReactComponents,
+import { PortableText } from "next-sanity";
+import type {
+  PortableTextBlock,
+  PortableTextBlockComponent,
+  PortableTextReactComponents,
+  PortableTextTypeComponentProps,
 } from "next-sanity";
+import type { JSX } from "react";
 
 import { CodeBlock } from "./code-block";
-import {
-  getHeadingSlugs,
-  type HeadingSlugs,
-  headingSlug,
-} from "./heading-slug";
-import { NewTabNote } from "./new-tab-note";
-import { sanitizeHref, showBrokenLinkHint } from "./safe-href";
+import type { CodeBlockValue } from "./code-block";
+import { getHeadingSlugs, headingSlug } from "./heading-slug";
+import type { HeadingSlugs } from "./heading-slug";
+import { RichTextLink } from "./rich-text-link";
 import { SanityImage } from "./sanity-image";
+import type { SanityImageData } from "./sanity-image";
 import { TableBlock } from "./table-block";
+import type { TableBlockValue } from "./table-block";
 
 const logger = new Logger("RichText");
+
+/** The rich text's image member as `richTextFragment` projects it. */
+interface RichTextImage extends SanityImageData {
+  _type: "image";
+  caption?: string | null;
+}
 
 /**
  * Heading renderers that stamp each heading with its slug from `slugs`, the
@@ -26,8 +33,13 @@ const logger = new Logger("RichText");
  * id matches its TOC link.
  */
 function headingBlocks(
-  slugs: HeadingSlugs
+  slugs: HeadingSlugs,
 ): Partial<PortableTextReactComponents>["block"] {
+  return { ...largeHeadingBlocks(slugs), ...smallHeadingBlocks(slugs) };
+}
+
+/** The H1–H3 renderers of `headingBlocks`. */
+function largeHeadingBlocks(slugs: HeadingSlugs) {
   return {
     // The Studio only offers H2–H6, but the schema doesn't police what's
     // already stored — seeded, imported or migrated blocks can still carry
@@ -37,9 +49,10 @@ function headingBlocks(
     // existing anchors keep resolving.
     h1: ({ children, value }) => {
       const slug = headingSlug(slugs, value);
+
       return (
         <h2
-          className="mt-12 mb-8 scroll-m-20 font-medium text-4xl leading-[48px] tracking-[-0.24px] first:mt-0"
+          className="mt-12 mb-8 scroll-m-20 text-4xl leading-[48px] font-medium tracking-[-0.24px] first:mt-0"
           id={slug}
         >
           {children}
@@ -48,9 +61,10 @@ function headingBlocks(
     },
     h2: ({ children, value }) => {
       const slug = headingSlug(slugs, value);
+
       return (
         <h2
-          className="mt-12 mb-8 scroll-m-20 font-medium text-4xl leading-[48px] tracking-[-0.24px] first:mt-0"
+          className="mt-12 mb-8 scroll-m-20 text-4xl leading-[48px] font-medium tracking-[-0.24px] first:mt-0"
           id={slug}
         >
           {children}
@@ -59,20 +73,28 @@ function headingBlocks(
     },
     h3: ({ children, value }) => {
       const slug = headingSlug(slugs, value);
+
       return (
         <h3
-          className="scroll-m-20 font-medium text-3xl leading-10 tracking-[-0.24px]"
+          className="scroll-m-20 text-3xl leading-10 font-medium tracking-[-0.24px]"
           id={slug}
         >
           {children}
         </h3>
       );
     },
+  } satisfies Record<string, PortableTextBlockComponent>;
+}
+
+/** The H4–H6 renderers of `headingBlocks`. */
+function smallHeadingBlocks(slugs: HeadingSlugs) {
+  return {
     h4: ({ children, value }) => {
       const slug = headingSlug(slugs, value);
+
       return (
         <h4
-          className="scroll-m-20 font-medium text-2xl leading-8 tracking-[-0.24px]"
+          className="scroll-m-20 text-2xl leading-8 font-medium tracking-[-0.24px]"
           id={slug}
         >
           {children}
@@ -81,21 +103,23 @@ function headingBlocks(
     },
     h5: ({ children, value }) => {
       const slug = headingSlug(slugs, value);
+
       return (
-        <h5 className="scroll-m-20 font-medium text-xl leading-7" id={slug}>
+        <h5 className="scroll-m-20 text-xl leading-7 font-medium" id={slug}>
           {children}
         </h5>
       );
     },
     h6: ({ children, value }) => {
       const slug = headingSlug(slugs, value);
+
       return (
-        <h6 className="scroll-m-20 font-medium text-lg leading-7" id={slug}>
+        <h6 className="scroll-m-20 text-lg leading-7 font-medium" id={slug}>
           {children}
         </h6>
       );
     },
-  };
+  } satisfies Record<string, PortableTextBlockComponent>;
 }
 
 const components: Partial<PortableTextReactComponents> = {
@@ -108,40 +132,16 @@ const components: Partial<PortableTextReactComponents> = {
         {children}
       </code>
     ),
-    customLink: ({ children, text, value }) => {
-      const safeHref = sanitizeHref(value?.href);
-      if (!safeHref) {
-        if (!showBrokenLinkHint(value?.href, text)) {
-          return children;
-        }
-        return (
-          <span className="underline decoration-dotted underline-offset-2">
-            Link Broken
-          </span>
-        );
-      }
-      return (
-        // The anchor text is the accessible name. An `aria-label` here would
-        // replace it with a raw URL, which is what a screen reader would then
-        // read out in place of the words the author wrote.
-        <Link
-          className="underline decoration-dotted underline-offset-2"
-          href={safeHref}
-          prefetch={false}
-          rel={value.openInNewTab ? "noopener noreferrer" : undefined}
-          target={value.openInNewTab ? "_blank" : "_self"}
-        >
-          {children}
-          {value.openInNewTab ? <NewTabNote /> : null}
-        </Link>
-      );
-    },
+    customLink: RichTextLink,
   },
   types: {
-    code: ({ value }) => {
-      if (!value?.code) {
+    code: ({
+      value,
+    }: PortableTextTypeComponentProps<CodeBlockValue & { _type: "code" }>) => {
+      if (!value.code) {
         return null;
       }
+
       return (
         <CodeBlock
           code={value.code}
@@ -150,10 +150,11 @@ const components: Partial<PortableTextReactComponents> = {
         />
       );
     },
-    image: ({ value }) => {
-      if (!value?.id) {
+    image: ({ value }: PortableTextTypeComponentProps<RichTextImage>) => {
+      if (!value.id) {
         return null;
       }
+
       return (
         <figure className="my-4">
           <SanityImage
@@ -163,7 +164,7 @@ const components: Partial<PortableTextReactComponents> = {
             sizes="(min-width: 1024px) 900px, calc(100vw - 40px)"
             width={1600}
           />
-          {value?.caption && (
+          {value.caption && (
             <figcaption className="mt-2 text-center text-sm text-zinc-500 dark:text-zinc-400">
               {value.caption}
             </figcaption>
@@ -171,11 +172,15 @@ const components: Partial<PortableTextReactComponents> = {
         </figure>
       );
     },
-    table: ({ value }) => (
+    table: ({
+      value,
+    }: PortableTextTypeComponentProps<
+      TableBlockValue & { _type: "table" }
+    >) => (
       <TableBlock
         cellComponents={components}
-        headerRows={value?.headerRows}
-        rows={value?.rows}
+        headerRows={value.headerRows}
+        rows={value.rows}
       />
     ),
   },
@@ -192,13 +197,13 @@ type LooseRichTextBlock = Omit<PortableTextBlock, "children" | "markDefs"> & {
 
 export type RichTextValue = LooseRichTextBlock[] | null | undefined;
 
-export function RichText<T extends RichTextValue>({
+export function RichText({
   richText,
   className,
 }: Readonly<{
-  richText?: T | null;
+  richText?: RichTextValue;
   className?: string;
-}>) {
+}>): JSX.Element | null {
   if (!richText) {
     return null;
   }
@@ -211,8 +216,8 @@ export function RichText<T extends RichTextValue>({
         // code run (marks inherit it) so the clipped `body` does not hide it.
         // `break-words` is not enough: it leaves min-content width alone, so
         // inside a grid item with `min-width: auto` the track still grows.
-        "prose prose-zinc dark:prose-invert max-w-none prose-headings:scroll-m-24 prose-a:decoration-dotted prose-strong:font-normal prose-strong:text-foreground prose-h2:first:mt-0 dark:prose-headings:text-zinc-100 wrap-anywhere",
-        className
+        "prose max-w-none wrap-anywhere prose-zinc dark:prose-invert prose-headings:scroll-m-24 dark:prose-headings:text-zinc-100 prose-h2:first:mt-0 prose-a:decoration-dotted prose-strong:font-normal prose-strong:text-foreground",
+        className,
       )}
     >
       <PortableText

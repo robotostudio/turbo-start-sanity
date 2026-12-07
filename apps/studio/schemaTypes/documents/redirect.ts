@@ -9,14 +9,15 @@ import {
 } from "sanity";
 
 import { API_VERSION } from "@/utils/constant";
+
 import {
   ACTIVE_REDIRECTS_QUERY,
   findRedirectLoop,
-  type RedirectPair,
   SOURCE_TAKEN_QUERY,
   validateRedirectDestination,
   validateRedirectSource,
 } from "./redirect-rules";
+import type { RedirectPair } from "./redirect-rules";
 
 interface RedirectDocument {
   _id?: string;
@@ -25,7 +26,8 @@ interface RedirectDocument {
 }
 
 function idsOf(document: RedirectDocument | undefined) {
-  const published = getPublishedId(document?._id ?? "");
+  const published = getPublishedId(document?._id || "");
+
   return { draft: getDraftId(published), published };
 }
 
@@ -60,25 +62,35 @@ export const redirect = defineType({
         rule.required(),
         rule.custom<SlugValue>(async (value, { document, getClient }) => {
           const source = value?.current;
+
           if (!source) {
             return "Can't be blank";
           }
+
           const pathError = validateRedirectSource(source);
+
           if (pathError !== true) {
             return pathError;
           }
-          const redirect = document as RedirectDocument | undefined;
-          if (source === redirect?.destination?.current) {
+
+          // SAFETY: this validator runs on redirect documents, whose fields are RedirectDocument's.
+          const current = document as RedirectDocument | undefined;
+
+          if (source === current?.destination?.current) {
             return "Source and destination cannot be the same URL";
           }
+
           const client = getClient({ apiVersion: API_VERSION });
+
           const taken = await client.fetch<number>(SOURCE_TAKEN_QUERY, {
-            ...idsOf(redirect),
+            ...idsOf(current),
             source,
           });
+
           if (taken > 0) {
             return "Another redirect already starts from this URL. Edit that redirect instead.";
           }
+
           return true;
         }),
       ],
@@ -94,30 +106,40 @@ export const redirect = defineType({
         rule.required(),
         rule.custom<SlugValue>(async (value, { getClient, document }) => {
           const destination = value?.current;
+
           if (!destination) {
             return "Can't be blank";
           }
-          const redirect = document as RedirectDocument | undefined;
-          const source = redirect?.source?.current;
+
+          // SAFETY: this validator runs on redirect documents, whose fields are RedirectDocument's.
+          const current = document as RedirectDocument | undefined;
+          const source = current?.source?.current;
           const destinationError = validateRedirectDestination(destination);
+
           if (destinationError !== true) {
             return destinationError;
           }
+
           if (!source || destination === source) {
             return true;
           }
+
           const client = getClient({ apiVersion: API_VERSION });
+
           const existing = await client.fetch<RedirectPair[]>(
             ACTIVE_REDIRECTS_QUERY,
             {
-              ...idsOf(redirect),
-              release: getVersionFromId(redirect?._id ?? "") ?? "",
-            }
+              ...idsOf(current),
+              release: getVersionFromId(current._id || "") || "",
+            },
           );
+
           const loop = findRedirectLoop({ source, destination }, existing);
+
           if (loop) {
             return `This would send visitors round in a loop: ${loop.join(" to ")}. Pick a destination that doesn't lead back to the source.`;
           }
+
           return true;
         }),
       ],
@@ -144,8 +166,18 @@ export const redirect = defineType({
       permanent: "permanent",
       status: "status",
     },
-    prepare: ({ title, subtitle, permanent, status }) => ({
-      title: `${title ?? "Untitled"} to ${subtitle ?? "Untitled"}`,
+    prepare: ({
+      title,
+      subtitle,
+      permanent,
+      status,
+    }: {
+      title?: string;
+      subtitle?: string;
+      permanent?: string;
+      status?: string;
+    }) => ({
+      title: `${title || "Untitled"} to ${subtitle || "Untitled"}`,
       subtitle: `${permanent === "true" ? "Permanent" : "Temporary"}, ${status}`,
       media: TrendingUpDown,
     }),

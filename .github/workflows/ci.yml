@@ -25,23 +25,26 @@ jobs:
           persist-credentials: false
           fetch-depth: 1
 
-      - name: Setup pnpm
-        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          # The version in package.json's `packageManager`.
+          bun-version-file: package.json
 
+      # Next.js, Vitest and the Sanity CLI still run on Node.
       - name: Setup Node.js
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version-file: .nvmrc
-          cache: "pnpm"
 
       - name: Install dependencies
-        run: pnpm install --frozen-lockfile --ignore-scripts
+        run: bun install --frozen-lockfile --ignore-scripts
 
       - name: Cache Turbo
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: .turbo
-          key: turbo-${{ runner.os }}-${{ hashFiles('**/turbo.json', 'pnpm-lock.yaml') }}
+          key: turbo-${{ runner.os }}-${{ hashFiles('**/turbo.json', 'bun.lock') }}
           restore-keys: |
             turbo-${{ runner.os }}-
 
@@ -59,19 +62,19 @@ jobs:
           fi
 
       - name: Lint
-        run: pnpm run lint
+        run: bun run lint
 
       - name: Format Check
-        run: pnpm run format:check
+        run: bun run format:check
 
       - name: Type Check
-        run: pnpm run check-types
+        run: bun run check-types
 
       - name: Unit Tests
-        run: pnpm turbo run test --filter='!@workspace/sanity-blocks'
+        run: bun run turbo run test --filter='!@workspace/sanity-blocks'
 
       - name: Unit Tests with coverage (sanity-blocks)
-        run: pnpm turbo run test:coverage --filter=@workspace/sanity-blocks
+        run: bun run turbo run test:coverage --filter=@workspace/sanity-blocks
 
       - name: Build Studio
         # apps/web is built by Vercel on every PR; apps/studio is not, so a
@@ -79,4 +82,4 @@ jobs:
         # The example values are placeholders, enough for a build.
         run: |
           cp apps/studio/.env.example apps/studio/.env
-          pnpm turbo run build --filter=studio
+          bun run build:studio

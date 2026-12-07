@@ -1,8 +1,9 @@
 import {
   absolutizeUrl,
-  type PortableTextSpan,
   portableTextToMarkdown,
 } from "@workspace/sanity-blocks/internal/portable-text-to-markdown";
+import type { PortableTextSpan } from "@workspace/sanity-blocks/internal/portable-text-to-markdown";
+import { expect, test } from "vitest";
 
 test("returns empty string for missing or empty input", () => {
   expect(portableTextToMarkdown(undefined)).toBe("");
@@ -55,20 +56,25 @@ test("applies decorators and custom links", () => {
   expect(md).toBe("**Bold **`and code` and [a link](/features)");
 });
 
-test("absolutizeUrl rewrites only root-relative internal paths", () => {
-  const base = "https://example.com";
-  // root-relative → absolute
-  expect(absolutizeUrl("/about", base)).toBe("https://example.com/about");
+test("absolutizeUrl rewrites a root-relative path against the base", () => {
+  expect(absolutizeUrl("/about", "https://example.com")).toBe(
+    "https://example.com/about",
+  );
   // trailing slash on base is normalized
   expect(absolutizeUrl("/about", "https://example.com/")).toBe(
-    "https://example.com/about"
+    "https://example.com/about",
   );
+});
+
+test("absolutizeUrl leaves every other href, and a path with no base, as is", () => {
+  const base = "https://example.com";
+
   // already absolute / protocol-relative / scheme / anchor are untouched
   expect(absolutizeUrl("https://other.com/x", base)).toBe(
-    "https://other.com/x"
+    "https://other.com/x",
   );
   expect(absolutizeUrl("//cdn.example.com/x", base)).toBe(
-    "//cdn.example.com/x"
+    "//cdn.example.com/x",
   );
   expect(absolutizeUrl("mailto:a@b.com", base)).toBe("mailto:a@b.com");
   expect(absolutizeUrl("#section", base)).toBe("#section");
@@ -86,7 +92,7 @@ test("custom links become absolute when baseUrl is provided", () => {
         children: [{ _type: "span", text: "a link", marks: ["l"] }],
       },
     ],
-    { baseUrl: "https://example.com" }
+    { baseUrl: "https://example.com" },
   );
 
   expect(md).toBe("[a link](https://example.com/features)");
@@ -107,6 +113,7 @@ const linkToMarkdown = (href: string, text = "click me") =>
   ]);
 
 test("custom links with an unsafe scheme drop to an empty target", () => {
+  // oxlint-disable-next-line eslint/no-script-url -- test input: the serializer must drop a javascript: URL
   const md = linkToMarkdown("javascript:alert(1)");
 
   // The `javascript:` scheme is stripped by formatUrl, so no executable target
@@ -133,7 +140,7 @@ test.each([
     const md = linkToMarkdown(href);
 
     expect(md).toBe("[click me]()");
-  }
+  },
 );
 
 test.each([
@@ -184,15 +191,17 @@ test("renders images via the resolver and falls back to text without one", () =>
         caption: "Figure 1",
       },
     ],
-    { resolveImageUrl: () => "https://cdn.example.com/img.webp" }
+    { resolveImageUrl: () => "https://cdn.example.com/img.webp" },
   );
+
   expect(withUrl).toBe(
-    "![A diagram](https://cdn.example.com/img.webp)\n\n_Figure 1_"
+    "![A diagram](https://cdn.example.com/img.webp)\n\n_Figure 1_",
   );
 
   const withoutUrl = portableTextToMarkdown([
     { _type: "image", id: "image-abc", alt: "A diagram" },
   ]);
+
   expect(withoutUrl).toBe("A diagram");
 });
 
@@ -206,10 +215,11 @@ test("escapes image alt and caption so brackets cannot break the syntax", () => 
         caption: "Sales_by_region *draft*",
       },
     ],
-    { resolveImageUrl: () => "https://cdn.example.com/img.webp" }
+    { resolveImageUrl: () => "https://cdn.example.com/img.webp" },
   );
+
   expect(md).toBe(
-    "![Chart \\[Q1\\]](https://cdn.example.com/img.webp)\n\n_Sales\\_by\\_region \\*draft\\*_"
+    "![Chart \\[Q1\\]](https://cdn.example.com/img.webp)\n\n_Sales\\_by\\_region \\*draft\\*_",
   );
 });
 
@@ -221,7 +231,7 @@ test("keeps code-span text raw and fences embedded backticks", () => {
         style: "normal",
         children: [{ _type: "span", text: "a_b", marks: ["code"] }],
       },
-    ])
+    ]),
   ).toBe("`a_b`");
 
   expect(
@@ -231,7 +241,7 @@ test("keeps code-span text raw and fences embedded backticks", () => {
         style: "normal",
         children: [{ _type: "span", text: "a`b", marks: ["code"] }],
       },
-    ])
+    ]),
   ).toBe("``a`b``");
 });
 
@@ -294,9 +304,9 @@ test("passes span text through without escaping Markdown metacharacters", () => 
 
 test("block-leading: escapes bullet, plus, and star markers at paragraph start", () => {
   for (const [text, expected] of [
-    ["- x", "\\- x"],
-    ["+ item", "\\+ item"],
-    ["* star", "\\* star"],
+    ["- x", String.raw`\- x`],
+    ["+ item", String.raw`\+ item`],
+    ["* star", String.raw`\* star`],
   ] as const) {
     expect(
       portableTextToMarkdown([
@@ -305,16 +315,16 @@ test("block-leading: escapes bullet, plus, and star markers at paragraph start",
           style: "normal",
           children: [{ _type: "span", text }],
         },
-      ])
+      ]),
     ).toBe(expected);
   }
 });
 
 test("block-leading: escapes ordered-list markers (period and paren) at paragraph start", () => {
   for (const [text, expected] of [
-    ["1. x", "1\\. x"],
-    ["2) y", "2\\) y"],
-    ["10. z", "10\\. z"],
+    ["1. x", String.raw`1\. x`],
+    ["2) y", String.raw`2\) y`],
+    ["10. z", String.raw`10\. z`],
   ] as const) {
     expect(
       portableTextToMarkdown([
@@ -323,7 +333,7 @@ test("block-leading: escapes ordered-list markers (period and paren) at paragrap
           style: "normal",
           children: [{ _type: "span", text }],
         },
-      ])
+      ]),
     ).toBe(expected);
   }
 });
@@ -336,15 +346,15 @@ test("block-leading: escapes blockquote marker at paragraph start", () => {
         style: "normal",
         children: [{ _type: "span", text: "> quoted" }],
       },
-    ])
-  ).toBe("\\> quoted");
+    ]),
+  ).toBe(String.raw`\> quoted`);
 });
 
 test("block-leading: escapes ATX heading markers at paragraph start", () => {
   for (const [text, expected] of [
-    ["# H1", "\\# H1"],
-    ["## H2", "\\## H2"],
-    ["###### H6", "\\###### H6"],
+    ["# H1", String.raw`\# H1`],
+    ["## H2", String.raw`\## H2`],
+    ["###### H6", String.raw`\###### H6`],
   ] as const) {
     expect(
       portableTextToMarkdown([
@@ -353,7 +363,7 @@ test("block-leading: escapes ATX heading markers at paragraph start", () => {
           style: "normal",
           children: [{ _type: "span", text }],
         },
-      ])
+      ]),
     ).toBe(expected);
   }
 });
@@ -367,8 +377,8 @@ test("block-leading: escapes thematic break sequences in normal paragraphs", () 
           style: "normal",
           children: [{ _type: "span", text }],
         },
-      ])
-    ).toMatch(/^\\/);
+      ]),
+    ).toMatch(/^\\/u);
   }
 });
 
@@ -387,6 +397,7 @@ test("block-leading: real bullet and number listItems still render as list marke
       children: [{ _type: "span", text: "Step" }],
     },
   ]);
+
   expect(md).toContain("- Bullet");
   expect(md).toContain("1. Step");
 });
@@ -401,7 +412,7 @@ test("block-leading: inline underscores in normal paragraphs are not over-escape
         style: "normal",
         children: [{ _type: "span", text: "user_name_field" }],
       },
-    ])
+    ]),
   ).toBe("user_name_field");
 });
 
@@ -480,7 +491,8 @@ test("never emits raw JSX-style tags", () => {
       children: [{ _type: "span", text: "Section" }],
     },
   ]);
-  expect(md).not.toMatch(/<[A-Za-z]/);
+
+  expect(md).not.toMatch(/<[A-Za-z]/u);
 });
 
 // The `<...>` form ends at the first `>`, so a target holding one could close
@@ -489,7 +501,7 @@ test("a target with < or > cannot break out of the angle-bracket form", () => {
   const md = linkToMarkdown("https://x.com/a> [x](javascript:alert(1)) <");
 
   expect(md).toBe(
-    "[click me](<https://x.com/a%3E [x](javascript:alert(1)) %3C>)"
+    "[click me](<https://x.com/a%3E [x](javascript:alert(1)) %3C>)",
   );
 });
 
@@ -498,9 +510,9 @@ test("a target with < or > cannot break out of the angle-bracket form", () => {
 test.each([
   [
     "https://x.com/ [x](javascript:alert(1)) \\",
-    "[click me](<https://x.com/ [x](javascript:alert(1)) \\\\>)",
+    String.raw`[click me](<https://x.com/ [x](javascript:alert(1)) \\>)`,
   ],
-  ["https://x.com/a\\", "[click me](https://x.com/a\\\\)"],
+  ["https://x.com/a\\", String.raw`[click me](https://x.com/a\\)`],
 ])("a backslash in %s cannot escape the end of the target", (href, out) => {
   const md = linkToMarkdown(href);
 
@@ -512,20 +524,22 @@ test.each([
 test("a backslash at the end of a link label cannot escape the label", () => {
   const md = linkToMarkdown(
     "https://x.com/ [x](javascript:alert(1))",
-    "click me\\"
+    "click me\\",
   );
 
-  expect(md).toBe("[click me\\\\](<https://x.com/ [x](javascript:alert(1))>)");
+  expect(md).toBe(
+    String.raw`[click me\\](<https://x.com/ [x](javascript:alert(1))>)`,
+  );
 });
 
 test("brackets in a link label are escaped", () => {
   const md = linkToMarkdown("/about", "a] [b");
 
-  expect(md).toBe("[a\\] \\[b](/about)");
+  expect(md).toBe(String.raw`[a\] \[b](/about)`);
 });
 
 // CommonMark counts DEL as a control character, and a bare target ends there.
-test("DEL is stripped from a link target like the other control chars", () => {
+test("dEL is stripped from a link target like the other control chars", () => {
   const md = linkToMarkdown("https://x.com/\u007F[x][ref]");
 
   expect(md).toBe("[click me](https://x.com/[x][ref])");
@@ -545,7 +559,7 @@ test("a carriage return in span text cannot start a reference definition", () =>
   ]);
 
   expect(md).not.toContain("\r");
-  expect(md).not.toMatch(/^\[ref\]:/m);
+  expect(md).not.toMatch(/^\[ref\]:/mu);
 });
 
 // A paragraph of `children` whose `l` mark links to BREAKOUT_HREF and whose
@@ -568,6 +582,7 @@ const span = (text: string, marks: string[] = []) => ({
   text,
   marks,
 });
+
 const LINK = `[click](<${BREAKOUT_HREF}>)`;
 
 // The library escapes a `\` only when it sees punctuation next in the span
@@ -609,16 +624,20 @@ test.each([
   [
     "at the end of bold text",
     [span("bold \\", ["strong"]), span(" after")],
-    "**bold \\‌** after",
+    String.raw`**bold \‌** after`,
   ],
   [
     "at the end of italic text",
     [span("bold \\", ["em"]), span(" after")],
-    "_bold \\‌_ after",
+    String.raw`_bold \‌_ after`,
   ],
   // Markdown links can't nest: in `[[x](/a)](<b>)` only the inner one forms,
   // and the outer target's own text parses. A span keeps its first link.
   ["(none) in a span with two link marks", [span("click", ["l", "l2"])], LINK],
 ])("a backslash %s cannot break a link", (_, children, out) => {
   expect(breakoutParagraph(children)).toBe(out);
+});
+
+test("an empty span with two link marks keeps only the first link", () => {
+  expect(breakoutParagraph([span("", ["l", "l2"])])).not.toContain("/other");
 });

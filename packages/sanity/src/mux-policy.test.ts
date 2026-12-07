@@ -30,23 +30,27 @@ const dataset = [
 
 async function policyOf(ref: string) {
   const query = `*[_id == $id][0].video { ${muxVideoFields} }.policy`;
+
   const result = await evaluate(parse(query), {
     dataset,
     params: { id: `page-${ref}` },
   });
-  return result.get();
+
+  const policy: unknown = await result.get();
+
+  return policy;
 }
 
 describe("muxVideoFields policy", () => {
   it("reads the policy of the stored playback ID when it is not first", async () => {
-    expect(await policyOf("signed-first")).toBe("public");
+    await expect(policyOf("signed-first")).resolves.toBe("public");
   });
 
   it("does not take the first policy when the stored ID is signed", async () => {
-    expect(await policyOf("public-first")).toBe("signed");
+    await expect(policyOf("public-first")).resolves.toBe("signed");
   });
 
   it("is null when the stored ID is no longer listed", async () => {
-    expect(await policyOf("stale")).toBeNull();
+    await expect(policyOf("stale")).resolves.toBeNull();
   });
 });

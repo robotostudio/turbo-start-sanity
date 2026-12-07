@@ -50,10 +50,8 @@ This is a rough idea of how to structure folders and files, ensuring you always 
 
     │   ├── studio/
     │   │   ├── README.md
-    │   │   ├── eslint.config.mjs
     │   │   ├── location.ts
     │   │   ├── package.json
-    │   │   ├── prettier.config.mjs
     │   │   ├── sanity-typegen.json
     │   │   ├── sanity.cli.ts
     │   │   ├── sanity.config.ts

@@ -1,6 +1,6 @@
 import { afterEach, expect, test, vi } from "vitest";
 
-import { scrollBehavior } from "./table-of-content";
+import { scrollBehavior } from "./use-active-heading";
 
 function stubReducedMotion(reduce: boolean) {
   vi.stubGlobal("matchMedia", (query: string) => ({
@@ -12,12 +12,14 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-test("TOC clicks jump instead of gliding under reduced motion", () => {
+test("a click in the TOC jumps instead of gliding under reduced motion", () => {
   stubReducedMotion(true);
+
   expect(scrollBehavior()).toBe("instant");
 });
 
-test("TOC clicks glide when motion is allowed", () => {
+test("a click in the TOC glides when motion is allowed", () => {
   stubReducedMotion(false);
+
   expect(scrollBehavior()).toBe("smooth");
 });

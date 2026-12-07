@@ -1,8 +1,9 @@
 import { TableBlock } from "@workspace/sanity-blocks/internal/table-block";
 import { RichTextBlock } from "@workspace/sanity-blocks/rich-text-block/index";
 import { renderToStaticMarkup } from "react-dom/server";
+import { expect, test } from "vitest";
 
-test("RichTextBlock renders headings and body text", () => {
+test("the RichTextBlock renders headings and body text", () => {
   const html = renderToStaticMarkup(
     <RichTextBlock
       title="Editorial body"
@@ -13,15 +14,16 @@ test("RichTextBlock renders headings and body text", () => {
           children: [{ _type: "span", text: "Structured text content." }],
         },
       ]}
-    />
+    />,
   );
 
-  expect(html).toMatch(/Editorial body/);
-  expect(html).toMatch(/Structured text content/);
+  expect(html).toMatch(/Editorial body/u);
+  expect(html).toMatch(/Structured text content/u);
 });
 
-test("RichTextBlock lets long links, inline code and text wrap", () => {
+test("richTextBlock lets long links, inline code and text wrap", () => {
   const url = `https://example.com/${"a".repeat(100)}`;
+
   const html = renderToStaticMarkup(
     <RichTextBlock
       richText={[
@@ -40,17 +42,17 @@ test("RichTextBlock lets long links, inline code and text wrap", () => {
           ],
         },
       ]}
-    />
+    />,
   );
 
   // `anywhere`, not `break-word`: only `anywhere` lowers min-content width,
   // so a long word inside a grid item with `min-width: auto` still breaks.
-  expect(html).toMatch(/class="prose [^"]*\bwrap-anywhere\b/);
-  expect(html).not.toMatch(/break-words/);
-  expect(html).not.toMatch(/<code [^>]*whitespace-nowrap/);
+  expect(html).toMatch(/class="prose [^"]*\bwrap-anywhere\b/u);
+  expect(html).not.toMatch(/break-words/u);
+  expect(html).not.toMatch(/<code [^>]*whitespace-nowrap/u);
 });
 
-test("TableBlock keeps words whole in cells so a wide table scrolls", () => {
+test("tableBlock keeps words whole in cells so a wide table scrolls", () => {
   const html = renderToStaticMarkup(
     <TableBlock
       cellComponents={{}}
@@ -78,8 +80,8 @@ test("TableBlock keeps words whole in cells so a wide table scrolls", () => {
           ],
         },
       ]}
-    />
+    />,
   );
 
-  expect(html).toMatch(/<table [^>]*class="[^"]*\bwrap-normal\b/);
+  expect(html).toMatch(/<table [^>]*class="[^"]*\bwrap-normal\b/u);
 });

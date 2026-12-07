@@ -1,3 +1,4 @@
+import { expect, test } from "vitest";
 /**
  * These helpers decide whether a video renders at all, and every value they
  * return lands in a URL or a CSS declaration, so the edge cases matter more
@@ -47,7 +48,7 @@ test("muxPlaybackId handles a dangling asset reference", () => {
       aspectRatio: null,
       thumbTime: null,
       title: null,
-    })
+    }),
   ).toBeNull();
 });
 
@@ -73,16 +74,16 @@ test("muxAspectRatio falls back to 16/9 when the ratio is missing", () => {
 
 test("muxThumbnailUrl pins the frame when thumbTime is zero", () => {
   expect(muxThumbnailUrl("abc123", 0)).toBe(
-    "https://image.mux.com/abc123/thumbnail.webp?time=0"
+    "https://image.mux.com/abc123/thumbnail.webp?time=0",
   );
 });
 
 test("muxThumbnailUrl omits the time when no frame was picked", () => {
   expect(muxThumbnailUrl("abc123")).toBe(
-    "https://image.mux.com/abc123/thumbnail.webp"
+    "https://image.mux.com/abc123/thumbnail.webp",
   );
   expect(muxThumbnailUrl("abc123", null)).toBe(
-    "https://image.mux.com/abc123/thumbnail.webp"
+    "https://image.mux.com/abc123/thumbnail.webp",
   );
 });
 
@@ -93,14 +94,14 @@ test("muxThumbnailUrl returns undefined without a playback id", () => {
 
 test("muxVideoToMarkdown renders the generated still", () => {
   expect(muxVideoToMarkdown({ ...ready, thumbTime: 12 }, "A demo")).toBe(
-    "![A demo](https://image.mux.com/abc123/thumbnail.webp?time=12&width=1200)"
+    "![A demo](https://image.mux.com/abc123/thumbnail.webp?time=12&width=1200)",
   );
 });
 
 test("muxVideoToMarkdown returns empty string without a usable id", () => {
   expect(muxVideoToMarkdown({ ...ready, policy: "signed" }, "A demo")).toBe("");
   expect(muxVideoToMarkdown({ ...ready, status: "errored" }, "A demo")).toBe(
-    ""
+    "",
   );
   expect(muxVideoToMarkdown(null)).toBe("");
 });

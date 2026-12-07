@@ -1,19 +1,49 @@
 import { NextRequest } from "next/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-const env: { SANITY_CONTEXT_ENDPOINT?: string; SANITY_CONTEXT_TOKEN?: string } =
-  {};
-const streamText = vi.fn();
-const listTools = vi.fn(async () => ({}));
-const closeClient = vi.fn(async () => {});
-const createMCPClient = vi.fn(async (_config: unknown) => ({
-  tools: listTools,
-  close: closeClient,
-}));
+/** The env keys the route reads; each test sets or clears them. */
+interface ContextEnv {
+  SANITY_CONTEXT_ENDPOINT?: string;
+  SANITY_CONTEXT_TOKEN?: string;
+}
 
+const env: ContextEnv = {};
+
+/** The parts of a `streamText` result the route reads. */
+interface StreamResult {
+  textStream: AsyncIterable<string>;
+  finishReason: Promise<string>;
+}
+
+const streamText = vi.fn<(options: { prompt: string }) => StreamResult>();
+
+const listTools = vi.fn<() => Promise<object>>().mockResolvedValue({});
+
+const closeClient = vi.fn<() => Promise<void>>().mockResolvedValue();
+
+/** The callbacks the route hands the knowledge base client. */
+interface ClientConfig {
+  transport: { onSessionExpired: (id: string) => void };
+  onUncaughtError: (error: Error) => void;
+}
+
+const createMCPClient = vi
+  .fn<
+    (config: ClientConfig) => Promise<{
+      tools: typeof listTools;
+      close: typeof closeClient;
+    }>
+  >()
+  .mockResolvedValue({ tools: listTools, close: closeClient });
+
+// oxlint-disable-next-line roboto/no-module-mocking, vitest/prefer-import-in-mock -- the route reads @workspace/env/server directly; a two-key env fails the typed form
 vi.mock("@workspace/env/server", () => ({ env }));
+
 // The model and the knowledge base are network boundaries.
+// oxlint-disable-next-line roboto/no-module-mocking, vitest/prefer-import-in-mock -- the route imports createMCPClient directly; a tools/close stub fails the typed MCPClient
 vi.mock("@ai-sdk/mcp", () => ({ createMCPClient }));
+
+// oxlint-disable-next-line roboto/no-module-mocking, vitest/prefer-import-in-mock -- the route imports streamText directly; a stub of the generic streamText fails the typed form
 vi.mock("ai", () => ({ isStepCount: () => () => false, streamText }));
 
 // The knowledge base client lives for the module, so a test that counts
@@ -23,31 +53,40 @@ async function freshRoute() {
   createMCPClient.mockClear();
   listTools.mockClear();
   closeClient.mockClear();
-  return (await import("./route")).POST;
+
+  const route = await import("./route");
+
+  return route.POST;
 }
 
-let POST = await freshRoute();
+const route = { POST: await freshRoute() };
 
 // The rate limiter is per IP and lives for the module, so each test asks
 // from its own address.
-let nextIp = 0;
+const ipCounter = { last: 0 };
+
 function freshIp() {
-  nextIp += 1;
-  return `203.0.113.${nextIp}`;
+  ipCounter.last += 1;
+
+  return `203.0.113.${ipCounter.last}`;
 }
 
-function ask(body: unknown, forwardedFor: string) {
-  return POST(
+/** A raw request body, or a JSON one the test serializes. */
+type AskBody = string | { question?: string | number };
+
+async function ask(body: AskBody, forwardedFor: string) {
+  return route.POST(
     new NextRequest("http://localhost:3000/api/ask", {
       method: "POST",
       headers: { "x-forwarded-for": forwardedFor },
       body: typeof body === "string" ? body : JSON.stringify(body),
-    })
+    }),
   );
 }
 
 function answerWith(text: string) {
   streamText.mockReturnValue({
+    // oxlint-disable-next-line typescript/require-await -- an async generator is how the stub yields an AsyncIterable, as the AI SDK's textStream is
     textStream: (async function* () {
       yield text;
     })(),
@@ -55,7 +94,7 @@ function answerWith(text: string) {
   });
 }
 
-describe("POST /api/ask", () => {
+describe("the /api/ask POST handler", () => {
   beforeEach(() => {
     env.SANITY_CONTEXT_ENDPOINT = "https://context.example.com/mcp";
     env.SANITY_CONTEXT_TOKEN = "token";
@@ -69,20 +108,23 @@ describe("POST /api/ask", () => {
   it("returns 503 until the context endpoint and token are both set", async () => {
     env.SANITY_CONTEXT_TOKEN = undefined;
     const res = await ask({ question: "Hi?" }, freshIp());
+
     expect(res.status).toBe(503);
   });
 
   it("streams the answer to a trimmed question", async () => {
     answerWith("It uses Sanity.");
     const res = await ask({ question: "  What CMS?  " }, freshIp());
+
     expect(res.status).toBe(200);
-    expect(await res.text()).toBe("It uses Sanity.");
+    await expect(res.text()).resolves.toBe("It uses Sanity.");
     expect(streamText.mock.calls[0]?.[0].prompt).toBe("What CMS?");
   });
 
   it("accepts a question of exactly 500 characters", async () => {
     answerWith("ok");
     const res = await ask({ question: "a".repeat(500) }, freshIp());
+
     expect(res.status).toBe(200);
   });
 
@@ -94,6 +136,7 @@ describe("POST /api/ask", () => {
     ["a question over 500 characters", { question: "a".repeat(501) }],
   ])("rejects %s with 400 without calling the model", async (_case, body) => {
     const res = await ask(body, freshIp());
+
     expect(res.status).toBe(400);
     expect(streamText).not.toHaveBeenCalled();
   });
@@ -101,103 +144,148 @@ describe("POST /api/ask", () => {
   it("allows 5 requests a minute per IP, then answers 429", async () => {
     const ip = freshIp();
     const statuses: number[] = [];
+
     for (let i = 0; i < 6; i++) {
-      statuses.push((await ask({}, ip)).status);
+      // oxlint-disable-next-line eslint/no-await-in-loop -- the limiter counts requests in arrival order, so each must land before the next
+      const res = await ask({}, ip);
+      statuses.push(res.status);
     }
-    expect(statuses).toEqual([400, 400, 400, 400, 400, 429]);
+
+    expect(statuses).toStrictEqual([400, 400, 400, 400, 400, 429]);
+
     // Another visitor is unaffected.
-    expect((await ask({}, freshIp())).status).toBe(400);
+    const other = await ask({}, freshIp());
+
+    expect(other.status).toBe(400);
   });
 
   it("limits by the last x-forwarded-for entry, which the client cannot spoof", async () => {
     const ip = freshIp();
+
     for (let i = 0; i < 5; i++) {
+      // oxlint-disable-next-line eslint/no-await-in-loop -- the limiter counts requests in arrival order, so each must land before the next
       await ask({}, `198.51.100.${i}, ${ip}`);
     }
-    expect((await ask({}, `198.51.100.99, ${ip}`)).status).toBe(429);
+
+    const res = await ask({}, `198.51.100.99, ${ip}`);
+
+    expect(res.status).toBe(429);
   });
 
   it("lets an IP ask again once its minute has passed", async () => {
     vi.useFakeTimers({ toFake: ["Date"] });
     const ip = freshIp();
+
     for (let i = 0; i < 5; i++) {
+      // oxlint-disable-next-line eslint/no-await-in-loop -- the limiter counts requests in arrival order, so each must land before the next
       await ask({}, ip);
     }
+
     vi.advanceTimersByTime(59_999);
-    expect((await ask({}, ip)).status).toBe(429);
+
+    const limited = await ask({}, ip);
+
+    expect(limited.status).toBe(429);
+
     vi.advanceTimersByTime(1);
-    expect((await ask({}, ip)).status).toBe(400);
+
+    const allowed = await ask({}, ip);
+
+    expect(allowed.status).toBe(400);
   });
 
   it("opens the knowledge base once and reuses it for the next question", async () => {
-    POST = await freshRoute();
+    route.POST = await freshRoute();
     answerWith("first");
-    await (await ask({ question: "One?" }, freshIp())).text();
-    answerWith("second");
-    await (await ask({ question: "Two?" }, freshIp())).text();
+    const answer1 = await ask({ question: "One?" }, freshIp());
 
-    expect(createMCPClient).toHaveBeenCalledTimes(1);
-    expect(listTools).toHaveBeenCalledTimes(1);
+    await answer1.text();
+    answerWith("second");
+    const answer2 = await ask({ question: "Two?" }, freshIp());
+
+    await answer2.text();
+
+    expect(createMCPClient).toHaveBeenCalledOnce();
+    expect(listTools).toHaveBeenCalledOnce();
     expect(closeClient).not.toHaveBeenCalled();
   });
 
   it("opens a fresh client after the knowledge base fails to open", async () => {
-    POST = await freshRoute();
+    route.POST = await freshRoute();
     listTools.mockRejectedValueOnce(new Error("unreachable"));
     const failed = await ask({ question: "One?" }, freshIp());
-    expect(await failed.text()).toBe(
-      "Sorry, something went wrong. Please try again."
+
+    await expect(failed.text()).resolves.toBe(
+      "Sorry, something went wrong. Please try again.",
     );
-    expect(closeClient).toHaveBeenCalledTimes(1);
+    expect(closeClient).toHaveBeenCalledOnce();
 
     answerWith("Back up.");
     const res = await ask({ question: "Two?" }, freshIp());
-    expect(await res.text()).toBe("Back up.");
+
+    await expect(res.text()).resolves.toBe("Back up.");
     expect(createMCPClient).toHaveBeenCalledTimes(2);
   });
 
-  interface ClientConfig {
-    transport: { onSessionExpired: (id: string) => void };
-    onUncaughtError: (error: unknown) => void;
+  function clientConfig(call: number) {
+    const config = createMCPClient.mock.calls[call]?.[0];
+
+    if (!config) {
+      throw new Error(`No knowledge base client opened on call ${call}`);
+    }
+
+    return config;
   }
-  const clientConfig = (call: number) =>
-    createMCPClient.mock.calls[call]?.[0] as ClientConfig;
 
   it("drops the client when its session expires, and closes it later", async () => {
     vi.useFakeTimers({ toFake: ["setTimeout"] });
-    POST = await freshRoute();
+    route.POST = await freshRoute();
     answerWith("first");
-    await (await ask({ question: "One?" }, freshIp())).text();
+    const answer3 = await ask({ question: "One?" }, freshIp());
+
+    await answer3.text();
     clientConfig(0).transport.onSessionExpired("session");
 
     answerWith("second");
-    await (await ask({ question: "Two?" }, freshIp())).text();
+    const answer4 = await ask({ question: "Two?" }, freshIp());
+
+    await answer4.text();
+
     expect(createMCPClient).toHaveBeenCalledTimes(2);
 
     // Questions still answering and the library's tool-call retry hold it.
     expect(closeClient).not.toHaveBeenCalled();
+
     vi.advanceTimersByTime(300_000);
-    await vi.waitFor(() => expect(closeClient).toHaveBeenCalledTimes(1));
+    await vi.waitFor(() => expect(closeClient).toHaveBeenCalledOnce());
   });
 
   it("drops the client on a transport error, but a late error from an old client keeps the new one", async () => {
     vi.useFakeTimers({ toFake: ["setTimeout"] });
-    POST = await freshRoute();
+    route.POST = await freshRoute();
     answerWith("first");
-    await (await ask({ question: "One?" }, freshIp())).text();
+    const answer5 = await ask({ question: "One?" }, freshIp());
+
+    await answer5.text();
     clientConfig(0).onUncaughtError(new Error("HTTP 503"));
 
     answerWith("second");
-    await (await ask({ question: "Two?" }, freshIp())).text();
+    const answer6 = await ask({ question: "Two?" }, freshIp());
+
+    await answer6.text();
+
     expect(createMCPClient).toHaveBeenCalledTimes(2);
 
     // The first client fails again after the second one opened.
     clientConfig(0).onUncaughtError(new Error("HTTP 503"));
     answerWith("third");
-    await (await ask({ question: "Three?" }, freshIp())).text();
+    const answer7 = await ask({ question: "Three?" }, freshIp());
+
+    await answer7.text();
+
     expect(createMCPClient).toHaveBeenCalledTimes(2);
 
     vi.advanceTimersByTime(300_000);
-    await vi.waitFor(() => expect(closeClient).toHaveBeenCalledTimes(1));
+    await vi.waitFor(() => expect(closeClient).toHaveBeenCalledOnce());
   });
 });

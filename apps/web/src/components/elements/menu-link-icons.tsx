@@ -8,13 +8,16 @@ import type { MenuLinkIcons, NavigationData } from "@/types";
  * receives finished svgs instead of loading the icon set itself.
  */
 export function menuLinkIcons(
-  navbarData: NavigationData["navbarData"]
+  navbarData: NavigationData["navbarData"],
 ): MenuLinkIcons {
   const icons: MenuLinkIcons = {};
+
   for (const column of navbarData?.columns ?? []) {
     if (column.type !== "column") {
       continue;
     }
+
+    // oxlint-disable-next-line typescript/no-unnecessary-condition -- a draft column with no links yet projects `links` as null; the type is non-null only from `Rule.required()`
     for (const link of column.links ?? []) {
       if (link.icon) {
         icons[menuLinkIconKey(column._key, link._key)] = (
@@ -26,5 +29,6 @@ export function menuLinkIcons(
       }
     }
   }
+
   return icons;
 }

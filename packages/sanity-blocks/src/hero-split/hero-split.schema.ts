@@ -4,6 +4,7 @@ import {
 } from "@workspace/sanity-blocks/internal/schema-fields";
 import { Columns2 } from "lucide-react";
 import { defineField, defineType } from "sanity";
+import type { PreviewValue } from "sanity";
 
 export const heroSplitSchema = defineType({
   name: "heroSplit",
@@ -37,7 +38,13 @@ export const heroSplitSchema = defineType({
       title: "title",
       media: "image",
     },
-    prepare: ({ title, media }) => ({
+    prepare: ({
+      title,
+      media,
+    }: {
+      title?: string;
+      media?: PreviewValue["media"];
+    }) => ({
       title: title || "Hero Split",
       subtitle: "Hero Split Block",
       media,

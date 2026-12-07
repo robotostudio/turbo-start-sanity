@@ -1,0 +1,7 @@
+[install]
+# Isolated, like pnpm's layout: a package can import only what its own
+# package.json lists, and an undeclared import fails, as it did under pnpm.
+linker = "isolated"
+# Install only versions published at least a day ago, in seconds (bun 1.4.3
+# reads no units).
+minimumReleaseAge = 86400

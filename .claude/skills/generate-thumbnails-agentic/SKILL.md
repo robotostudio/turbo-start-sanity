@@ -20,7 +20,7 @@ The source of truth is **one `thumbnail.png` per block, co-located with it**:
 
 ```txt
 packages/sanity-blocks/src/<kebab-block>/thumbnail.png   ← write this
-                    ↓  pnpm --filter studio sync-thumbnails  (also runs on postinstall)
+                    ↓  bun run --filter studio sync-thumbnails  (also runs on postinstall)
 apps/studio/static/thumbnails/preview-<kebab-block>.png  ← generated, do not edit
 ```
 
@@ -62,7 +62,7 @@ the schema name and appends `.png`:
    `command -v ffmpeg`.
 
 3. **The dev server is running** on :3000. Check with
-   `curl -sI localhost:3000`. If it isn't, ask before starting `pnpm dev:web` —
+   `curl -sI localhost:3000`. If it isn't, ask before starting `bun run dev:web` —
    don't auto-launch.
 
 4. **Sanity credentials**, to look at dataset images:
@@ -424,7 +424,7 @@ Two shapes need checking afterwards:
   with some surrounding space.
 
 sharp equivalent, if ffmpeg isn't around. **`require('sharp')` fails from the
-repo root** — it exists only transitively under `node_modules/.pnpm/`, so this
+repo root** — it exists only transitively under `node_modules/.bun/`, so this
 needs an install first, and unlike the ffmpeg version it is not wired into a
 loop:
 
@@ -451,7 +451,7 @@ done
 Then sync and check the Studio menu:
 
 ```bash
-pnpm --filter studio sync-thumbnails
+bun run --filter studio sync-thumbnails
 ```
 
 There is **no schema step**. `insertMenu.views` is already wired in

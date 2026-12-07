@@ -9,8 +9,8 @@ import dynamic from "next/dynamic";
  * Loaded this way, it reaches the browser only when the page builder
  * renders it, in a draft-mode session.
  */
-export const OptimisticBlockOrder = dynamic(() =>
-  import("@/components/optimistic-block-order").then(
-    (module) => module.OptimisticBlockOrder
-  )
-);
+export const OptimisticBlockOrder = dynamic(async () => {
+  const loaded = await import("@/components/optimistic-block-order");
+
+  return loaded.OptimisticBlockOrder;
+});

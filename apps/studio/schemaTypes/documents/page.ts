@@ -1,5 +1,6 @@
 import { File } from "lucide-react";
 import { defineField, defineType } from "sanity";
+import type { PreviewValue } from "sanity";
 
 import {
   documentSlugField,
@@ -40,12 +41,12 @@ export const page = defineType({
         rule
           .min(140)
           .warning(
-            "The meta description should be at least 140 characters for optimal SEO visibility in search results"
+            "The meta description should be at least 140 characters for optimal SEO visibility in search results",
           ),
         rule
           .max(160)
           .warning(
-            "The meta description should not exceed 160 characters as it will be truncated in search results"
+            "The meta description should not exceed 160 characters as it will be truncated in search results",
           ),
       ],
     }),
@@ -70,14 +71,28 @@ export const page = defineType({
       isPrivate: "seoNoIndex",
       hasPageBuilder: "pageBuilder",
     },
-    prepare: ({ title, slug, media, isPrivate, hasPageBuilder }) => {
-      const statusEmoji = isPrivate ? "🔒" : "🌎";
-      const builderEmoji = hasPageBuilder?.length
-        ? `🧱 ${hasPageBuilder.length}`
-        : "🏗️";
+    prepare: ({
+      title,
+      slug,
+      media,
+      isPrivate,
+      hasPageBuilder,
+    }: {
+      title?: string;
+      slug?: string;
+      media?: PreviewValue["media"];
+      isPrivate?: boolean;
+      hasPageBuilder?: unknown[];
+    }) => {
+      const statusEmoji = isPrivate === true ? "🔒" : "🌎";
+
+      const builderEmoji =
+        hasPageBuilder && hasPageBuilder.length > 0
+          ? `🧱 ${hasPageBuilder.length}`
+          : "🏗️";
 
       return {
-        title: `${title || "Untitled Page"}`,
+        title: title || "Untitled Page",
         subtitle: `${statusEmoji} ${builderEmoji} | 🔗 ${slug || "no-slug"}`,
         media,
       };

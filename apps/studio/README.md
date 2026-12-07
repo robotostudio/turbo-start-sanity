@@ -1,7 +1,7 @@
 # Studio
 
 The Sanity Studio v6 workspace for Turbo Start Sanity. Run it from the
-repository root with `pnpm dev:studio` (or `pnpm dev` for both apps); it serves
+repository root with `bun run dev:studio` (or `bun run dev` for both apps); it serves
 on `http://localhost:3333`.
 
 Setup, environment variables, and the seed-data import are documented in the
@@ -38,16 +38,16 @@ dataset, so a public dataset exposes that secret to anyone who can query it.
 ## Scripts
 
 ```sh
-pnpm dev                # sanity dev
-pnpm build              # sanity build
-pnpm run deploy         # sanity deploy — note `run`; `pnpm deploy` is a pnpm builtin
-pnpm extract            # sanity schema extract --force -> schema.json
-pnpm type               # typegen generate + biome format -> sanity.types.ts
-pnpm sync-thumbnails    # copy block thumbnails into static/thumbnails
+bun run dev             # sanity dev
+bun run build           # sanity build
+bun run deploy          # sanity deploy
+bun run extract         # sanity schema extract --force -> schema.json
+bun run type            # typegen generate + oxfmt -> sanity.types.ts
+bun run sync-thumbnails # copy block thumbnails into static/thumbnails
 ```
 
-After a schema change run `pnpm extract` **then** `pnpm type`, in that order.
-Typegen reads the committed `schema.json`, not the schema source, so `pnpm type`
+After a schema change run `bun run extract` **then** `bun run type`, in that order.
+Typegen reads the committed `schema.json`, not the schema source, so `bun run type`
 alone regenerates against a stale schema and still reports success — the new
 field or block simply never appears in `sanity.types.ts`.
 

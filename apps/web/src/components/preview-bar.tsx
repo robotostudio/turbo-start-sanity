@@ -2,14 +2,14 @@
 
 import { Logger } from "@workspace/logger";
 import { useRouter } from "next/navigation";
-import type { FC } from "react";
+import type { JSX } from "react";
 import { useTransition } from "react";
 
 import { disableDraftMode } from "@/app/actions";
 
 const logger = new Logger("PreviewBar");
 
-export const PreviewBar: FC = () => {
+export function PreviewBar(): JSX.Element {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
 
@@ -47,4 +47,4 @@ export const PreviewBar: FC = () => {
       </div>
     </div>
   );
-};
+}

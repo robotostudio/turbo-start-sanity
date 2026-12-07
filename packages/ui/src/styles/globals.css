@@ -248,11 +248,11 @@
 }
 
 @utility body-text {
-  @apply text-pretty font-normal text-base leading-6 sm:text-lg sm:leading-7;
+  @apply text-base leading-6 font-normal text-pretty sm:text-lg sm:leading-7;
 }
 
 @utility block-title {
-  @apply text-balance font-normal text-4xl text-foreground leading-tight tracking-[-0.24px] md:text-5xl;
+  @apply text-4xl leading-tight font-normal tracking-[-0.24px] text-balance text-foreground md:text-5xl;
 }
 
 /* Top padding scale for top-anchored page-builder sections, in one place. */
@@ -468,11 +468,7 @@
   animation-fill-mode: backwards;
   animation-timeline: scroll(root block);
   animation-range: calc(
-      100% -
-      var(--footer-height, 800px) +
-      320px +
-      var(--frame-index) *
-      44px
+      100% - var(--footer-height, 800px) + 320px + var(--frame-index) * 44px
     )
     calc(100% - var(--footer-height, 800px) + 490px + var(--frame-index) * 44px);
 }

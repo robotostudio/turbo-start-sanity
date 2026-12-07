@@ -1,3 +1,5 @@
+import { expect, test } from "vitest";
+
 import { socialGridToMarkdown } from "./markdown";
 
 test("socialGridToMarkdown returns empty string for a fully empty block", () => {
@@ -11,8 +13,9 @@ test("socialGridToMarkdown renders the eyebrow, title and subtitle", () => {
       title: "Join our community",
       subtitle: "Stay updated with the latest.",
     },
-    {}
+    {},
   );
+
   expect(result).toContain("**Socials**");
   expect(result).toContain("## Join our community");
   expect(result).toContain("Stay updated with the latest.");
@@ -31,8 +34,9 @@ test("socialGridToMarkdown renders socials as a linked list", () => {
         { _key: "s2", platform: "github", label: "GitHub", href: "#" },
       ],
     },
-    {}
+    {},
   );
+
   expect(result).toContain("- [Reddit](https://reddit.com/r/example)");
   // A "#" href degrades to plain text, not a link.
   expect(result).toContain("- GitHub");
@@ -42,8 +46,9 @@ test("socialGridToMarkdown renders socials as a linked list", () => {
 test("socialGridToMarkdown falls back to the platform when no label is set", () => {
   const result = socialGridToMarkdown(
     { socials: [{ _key: "s1", platform: "youtube", href: "https://yt.com" }] },
-    {}
+    {},
   );
+
   expect(result).toContain("- [youtube](https://yt.com)");
 });
 
@@ -62,7 +67,8 @@ test("socialGridToMarkdown emits no HTML or JSX tags", () => {
         },
       ],
     },
-    {}
+    {},
   );
-  expect(result).not.toMatch(/<[A-Za-z]/);
+
+  expect(result).not.toMatch(/<[A-Za-z]/u);
 });

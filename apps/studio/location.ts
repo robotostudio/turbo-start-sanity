@@ -11,6 +11,7 @@ function ownLocation(doc: SlugDoc | null) {
   if (!doc?.slug) {
     return [];
   }
+
   return [{ title: doc.title || "Untitled", href: doc.slug }];
 }
 
@@ -28,7 +29,7 @@ export const locations = {
     select: {
       title: "title",
     },
-    resolve: (doc) => ({
+    resolve: (doc: SlugDoc | null) => ({
       locations: [{ title: doc?.title || "Blog", href: "/blog" }],
     }),
   }),
@@ -36,7 +37,7 @@ export const locations = {
     select: {
       title: "title",
     },
-    resolve: (doc) => ({
+    resolve: (doc: SlugDoc | null) => ({
       locations: [{ title: doc?.title || "Home", href: "/" }],
     }),
   }),

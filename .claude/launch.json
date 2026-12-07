@@ -3,8 +3,8 @@
   "configurations": [
     {
       "name": "web",
-      "runtimeExecutable": "pnpm",
-      "runtimeArgs": ["dev:web"],
+      "runtimeExecutable": "bun",
+      "runtimeArgs": ["run", "dev:web"],
       "port": 3000
     }
   ]

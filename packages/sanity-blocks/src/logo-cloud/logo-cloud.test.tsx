@@ -1,11 +1,11 @@
 import { readFileSync } from "node:fs";
-import {
-  LogoCloud,
-  logoCloudRepeats,
-} from "@workspace/sanity-blocks/logo-cloud/index";
-import { renderToStaticMarkup } from "react-dom/server";
 
-test("LogoCloud renders the logos", () => {
+import { LogoCloud } from "@workspace/sanity-blocks/logo-cloud/index";
+import { logoCloudRepeats } from "@workspace/sanity-blocks/logo-cloud/logo-cloud-repeats";
+import { renderToStaticMarkup } from "react-dom/server";
+import { expect, test } from "vitest";
+
+test("the LogoCloud renders the logos", () => {
   const html = renderToStaticMarkup(
     <LogoCloud
       logos={[
@@ -16,15 +16,15 @@ test("LogoCloud renders the logos", () => {
           openInNewTab: true,
         },
       ]}
-    />
+    />,
   );
 
-  expect(html).toMatch(/alt="Acme"/);
-  expect(html).toMatch(/href="https:\/\/example\.com"/);
+  expect(html).toMatch(/alt="Acme"/u);
+  expect(html).toMatch(/href="https:\/\/example\.com"/u);
   expect(html).toContain('target="_blank"');
 });
 
-test("LogoCloud renders logos without a link", () => {
+test("the LogoCloud renders logos without a link", () => {
   const html = renderToStaticMarkup(
     <LogoCloud
       logos={[
@@ -33,14 +33,14 @@ test("LogoCloud renders logos without a link", () => {
           image: { id: "image-def456-200x80-png", alt: "Beta" },
         },
       ]}
-    />
+    />,
   );
 
-  expect(html).toMatch(/alt="Beta"/);
+  expect(html).toMatch(/alt="Beta"/u);
   expect(html).not.toContain("<a ");
 });
 
-test("LogoCloud renders nothing when there are no logos", () => {
+test("the LogoCloud renders nothing when there are no logos", () => {
   const html = renderToStaticMarkup(<LogoCloud />);
 
   expect(html).toBe("");
@@ -59,24 +59,25 @@ const DEMO_LOGO_IDS = [
   "image-i-141x25-svg",
 ];
 
-test("LogoCloud is a server component and renders two viewport-wide cycles", () => {
-  const source = readFileSync(new URL("./index.tsx", import.meta.url), "utf8");
+test("logoCloud is a server component and renders two viewport-wide cycles", () => {
+  const source = readFileSync(new URL("index.tsx", import.meta.url), "utf8");
+
   const html = renderToStaticMarkup(
     <LogoCloud
       logos={DEMO_LOGO_IDS.map((id, index) => ({
         _key: `logo-${index}`,
         image: { id, alt: `Logo ${index}` },
       }))}
-    />
+    />,
   );
 
-  expect(source).not.toMatch(/^["']use client["']/);
+  expect(source).not.toMatch(/^["']use client["']/u);
   // Each cycle repeats the 9 logos 3 times (about 1,320px each, so 3 span
   // 3,840px), and the loop needs two cycles: 54 images.
-  expect(html.match(/<img /g)).toHaveLength(54);
+  expect(html.match(/<img /gu)).toHaveLength(54);
 });
 
-test("LogoCloud repeats a wide list until a cycle spans 5120px", () => {
+test("logoCloud repeats a wide list until a cycle spans 5120px", () => {
   // Four 400x40 logos: 240px wide at the 24px floor height, plus the 48px gap,
   // so 1,152px a list. Five lists span 5,120px, as many as main rendered, so a
   // 5120px-wide screen sees no gap.
@@ -86,11 +87,11 @@ test("LogoCloud repeats a wide list until a cycle spans 5120px", () => {
         _key: `logo-${index}`,
         image: { id: `image-w${index}-400x40-svg`, alt: `Logo ${index}` },
       }))}
-    />
+    />,
   );
 
   // Two cycles of five lists of four logos: 40 images, as on main.
-  expect(html.match(/<img /g)).toHaveLength(40);
+  expect(html.match(/<img /gu)).toHaveLength(40);
 });
 
 test("logoCloudRepeats measures a raster logo by its cropped width", () => {

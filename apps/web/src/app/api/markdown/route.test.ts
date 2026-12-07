@@ -3,8 +3,10 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 // The Markdown route answers redirects with the same rules Next applies to
 // the HTML page: path-to-regexp sources, case-insensitive, trailing slash
 // dropped, and only to this site.
-const sanityFetch = vi.fn();
+// The route awaits it, so a plain result stands in for the resolved one.
+const sanityFetch = vi.fn<(options: { query: string }) => { data: unknown }>();
 
+// oxlint-disable-next-line roboto/no-module-mocking, vitest/prefer-import-in-mock -- the Sanity client reads @workspace/env/client directly; a four-key env fails the typed form
 vi.mock("@workspace/env/client", () => ({
   env: {
     NEXT_PUBLIC_SANITY_PROJECT_ID: "proj123",
@@ -13,10 +15,14 @@ vi.mock("@workspace/env/client", () => ({
     NEXT_PUBLIC_SANITY_STUDIO_URL: "http://localhost:3333",
   },
 }));
+
+// oxlint-disable-next-line roboto/no-module-mocking, vitest/prefer-import-in-mock -- the route's imports read @workspace/env/server directly; an empty env fails the typed form
 vi.mock("@workspace/env/server", () => ({ env: {} }));
+
+// oxlint-disable-next-line roboto/no-module-mocking, vitest/prefer-import-in-mock -- the route imports sanityFetch directly; a stub of the generic sanityFetch fails the typed form
 vi.mock("@workspace/sanity/live", () => ({
   sanityFetch,
-  getDynamicFetchOptions: async () => ({ perspective: "published" }),
+  getDynamicFetchOptions: () => ({ perspective: "published" }),
 }));
 
 const { GET } = await import("./route");
@@ -41,22 +47,20 @@ const REDIRECTS = [
   { source: "/promo/:id", destination: "/new?ref=:id#top", permanent: true },
 ];
 
-function get(path: string) {
+async function get(path: string) {
   return GET(
     new Request(
-      `http://localhost:3000/api/markdown?path=${encodeURIComponent(path)}`
-    )
+      `http://localhost:3000/api/markdown?path=${encodeURIComponent(path)}`,
+    ),
   );
 }
 
-describe("GET /api/markdown redirects", () => {
+describe("redirects in the /api/markdown GET handler", () => {
   beforeEach(() => {
     sanityFetch.mockReset();
-    sanityFetch.mockImplementation(({ query }: { query: string }) =>
-      Promise.resolve({
-        data: query.includes('_type == "redirect"') ? REDIRECTS : null,
-      })
-    );
+    sanityFetch.mockImplementation(({ query }) => ({
+      data: query.includes('_type == "redirect"') ? REDIRECTS : null,
+    }));
   });
 
   it.each([
@@ -72,6 +76,7 @@ describe("GET /api/markdown redirects", () => {
     ["/tagged", 308, "http://localhost:3000/new.md?tag=%23sale"],
   ])("redirects %s", async (path, status, location) => {
     const res = await get(path);
+
     expect(res.status).toBe(status);
     expect(res.headers.get("location")).toBe(location);
   });
@@ -81,12 +86,14 @@ describe("GET /api/markdown redirects", () => {
   it("never runs a backtracking source against the path", async () => {
     const started = Date.now();
     const res = await get(`/${"a".repeat(28)}c`);
+
     expect(res.status).toBe(404);
     expect(Date.now() - started).toBeLessThan(1000);
   });
 
   it("does not redirect off-site", async () => {
     const res = await get("/away");
+
     expect(res.status).toBe(404);
   });
 });

@@ -1,12 +1,13 @@
 {
   "name": "@workspace/tailwind-config",
   "version": "1.0.0",
-  "type": "module",
   "private": true,
+  "type": "module",
+  "exports": {
+    "./utils": "./src/utils.ts",
+    "./postcss": "./postcss.config.mjs"
+  },
   "scripts": {
-    "lint": "biome lint .",
-    "format": "biome format --write .",
-    "format:check": "biome format .",
     "check-types": "tsc --noEmit"
   },
   "dependencies": {
@@ -17,9 +18,5 @@
   "devDependencies": {
     "@workspace/typescript-config": "workspace:*",
     "typescript": "catalog:"
-  },
-  "exports": {
-    "./utils": "./src/utils.ts",
-    "./postcss": "./postcss.config.mjs"
   }
 }

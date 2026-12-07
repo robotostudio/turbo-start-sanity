@@ -1,17 +1,16 @@
 import type { QueryBlogIndexPageResult } from "@workspace/sanity/types";
-import type { ReactNode } from "react";
+import type { ReactNode, JSX } from "react";
 
-import { BlogHeader, FeaturedBlogCard } from "@/components/blog-card";
+import { BlogHeader } from "@/components/blog-card";
 import { BlogCategoryFilter } from "@/components/blog-category-filter";
-import { BlogList } from "@/components/blog-list";
-import { BlogPagination } from "@/components/blog-pagination";
+import { FeaturedBlogList, PagedBlogList } from "@/components/blog-list";
 import { BlogSearchLayout } from "@/components/blog-search-layout";
 import { Breadcrumbs } from "@/components/breadcrumbs";
 import { MAIN_CONTENT_ID } from "@/components/skip-link";
 import type { Blog } from "@/types";
 import type { PaginationMetadata } from "@/utils";
 
-type BlogPageContentProps = {
+interface BlogPageContentProps {
   indexPageData: NonNullable<QueryBlogIndexPageResult>;
   blogs: Blog[];
   // Already excluded from `blogs` by the query, so the two never overlap.
@@ -21,7 +20,7 @@ type BlogPageContentProps = {
   searchQuery: string;
   searchResults: Blog[];
   children?: ReactNode;
-};
+}
 
 export function BlogPageContent({
   indexPageData,
@@ -32,11 +31,10 @@ export function BlogPageContent({
   searchQuery,
   searchResults,
   children,
-}: BlogPageContentProps) {
+}: BlogPageContentProps): JSX.Element {
   const { title, description } = indexPageData;
 
-  const showFeatured =
-    paginationMetadata.currentPage === 1 && activeCategory === "";
+  const showFeatured = paginationMetadata.currentPage === 1 && !activeCategory;
 
   return (
     <main className="scroll-mt-16 bg-background" id={MAIN_CONTENT_ID}>
@@ -52,32 +50,20 @@ export function BlogPageContent({
             />
           }
           featured={
-            featuredBlogs.length > 0
-              ? featuredBlogs.map((blog, index) => (
-                  <FeaturedBlogCard
-                    blog={blog}
-                    key={blog._id}
-                    priority={index === 0}
-                  />
-                ))
-              : null
+            featuredBlogs.length > 0 ? (
+              <FeaturedBlogList blogs={featuredBlogs} />
+            ) : null
           }
           activeCategory={activeCategory}
           searchQuery={searchQuery}
           showFeatured={showFeatured}
           searchResults={searchResults}
           list={
-            <>
-              <BlogList blogs={blogs} />
-              {paginationMetadata.totalPages > 1 && (
-                <BlogPagination
-                  category={activeCategory}
-                  className="mt-12"
-                  currentPage={paginationMetadata.currentPage}
-                  totalPages={paginationMetadata.totalPages}
-                />
-              )}
-            </>
+            <PagedBlogList
+              activeCategory={activeCategory}
+              blogs={blogs}
+              paginationMetadata={paginationMetadata}
+            />
           }
         />
       </div>

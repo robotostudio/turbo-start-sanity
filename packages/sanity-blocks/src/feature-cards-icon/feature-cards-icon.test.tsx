@@ -1,7 +1,9 @@
 import { FeatureCardsWithIcon } from "@workspace/sanity-blocks/feature-cards-icon/index";
+import { capture } from "@workspace/sanity-blocks/internal/testing/capture";
 import { renderToStaticMarkup } from "react-dom/server";
+import { expect, test } from "vitest";
 
-test("FeatureCardsWithIcon renders the card list", () => {
+test("the FeatureCardsWithIcon renders the card list", () => {
   const html = renderToStaticMarkup(
     <FeatureCardsWithIcon
       title="Highlights"
@@ -19,23 +21,25 @@ test("FeatureCardsWithIcon renders the card list", () => {
           ],
         },
       ]}
-    />
+    />,
   );
 
-  expect(html).toMatch(/Highlights/);
-  expect(html).toMatch(/Reusable/);
-  expect(html).toMatch(/One shared implementation/);
+  expect(html).toMatch(/Highlights/u);
+  expect(html).toMatch(/Reusable/u);
+  expect(html).toMatch(/One shared implementation/u);
+
   // `break-words` beside the rich-text root's `wrap-anywhere` would fight it
   // for `overflow-wrap`, and could bring back the 375px overflow.
-  const prose = html.match(/<div class="(prose [^"]*)"/)?.[1] ?? "";
+  const prose = capture(/<div class="(prose [^"]*)"/u, html);
+
   expect(prose).toContain("wrap-anywhere");
   expect(prose).not.toContain("break-words");
 });
 
-test("FeatureCardsWithIcon renders with no cards", () => {
+test("the FeatureCardsWithIcon renders with no cards", () => {
   const html = renderToStaticMarkup(
-    <FeatureCardsWithIcon title="No cards yet" />
+    <FeatureCardsWithIcon title="No cards yet" />,
   );
 
-  expect(html).toMatch(/No cards yet/);
+  expect(html).toMatch(/No cards yet/u);
 });

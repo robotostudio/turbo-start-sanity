@@ -10,12 +10,14 @@ export type NavbarSettings = Pick<GlobalSettings, "siteTitle"> & {
 /** Cuts Settings down to what the navbar reads. The navbar is a client
  * component, so every field passed to it is serialized into the page. */
 export function navbarSettings(
-  settings: QueryGlobalSeoSettingsResult
+  settings: QueryGlobalSeoSettingsResult,
 ): NavbarSettings | null {
   if (!settings) {
     return null;
   }
+
   const { siteTitle, logos } = settings;
+
   return {
     siteTitle,
     logos: { logo: logos?.logo ?? null, logoDark: logos?.logoDark ?? null },

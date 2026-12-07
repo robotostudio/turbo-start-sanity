@@ -33,9 +33,9 @@ const settings: QueryGlobalSeoSettingsResult = {
   },
 };
 
-describe("navbarSettings", () => {
+describe(navbarSettings, () => {
   it("keeps only the title and the two navbar logos", () => {
-    expect(navbarSettings(settings)).toEqual({
+    expect(navbarSettings(settings)).toStrictEqual({
       siteTitle: "Turbo Start",
       logos: { logo: image("logo"), logoDark: image("logo-dark") },
     });

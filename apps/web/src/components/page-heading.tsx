@@ -1,3 +1,5 @@
+import type { JSX } from "react";
+
 import { pageHeadingText } from "@/lib/page-heading";
 import type { PageBuilderBlock } from "@/types";
 
@@ -13,7 +15,8 @@ export function PageHeading({
 }: Readonly<{
   title?: string | null;
   pageBuilder: readonly PageBuilderBlock[];
-}>) {
+}>): JSX.Element | null {
   const text = pageHeadingText(title, pageBuilder);
+
   return text ? <h1 className="sr-only">{text}</h1> : null;
 }

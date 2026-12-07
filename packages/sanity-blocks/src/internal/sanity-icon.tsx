@@ -3,12 +3,12 @@
 // turns that import into a build error. A client caller takes a
 // `<SanityIcon />` rendered by its server parent as a prop instead (see the
 // mobile menu's `menuLinkIcons`).
+// oxlint-disable-next-line import/no-unassigned-import -- imported for its side effect: a client import of this file fails the build.
 import "server-only";
-
 import { cn } from "@workspace/tailwind-config/utils";
 import * as lucide from "lucide-react";
 import { stegaClean } from "next-sanity";
-import type { ComponentProps, ComponentType } from "react";
+import type { ComponentProps, ComponentType, JSX } from "react";
 
 type IconProps = Omit<ComponentProps<"svg">, "src"> & {
   icon?: string | null;
@@ -22,8 +22,10 @@ type LucideComponent = ComponentType<
 const ICON_SIZE = 24;
 
 // The shape of every name the Studio picker stores.
-const KEBAB_CASE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+const KEBAB_CASE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/u;
 
+// SAFETY: every capitalised lucide export is a component or undefined; resolveIcon checks `displayName` before it renders one.
+// oxlint-disable-next-line roboto/no-chained-type-assertions, typescript/no-unsafe-type-assertion -- a module namespace has no index signature, so reading it by a computed name needs this cast.
 const LUCIDE_EXPORTS = lucide as unknown as Record<
   string,
   LucideComponent | undefined
@@ -48,7 +50,8 @@ function resolveIcon(name: string): LucideComponent {
   const component = KEBAB_CASE.test(name)
     ? LUCIDE_EXPORTS[toExportName(name)]
     : undefined;
-  return typeof component?.displayName === "string"
+
+  return (component?.displayName || "").length > 0 && component
     ? component
     : lucide.TriangleAlert;
 }
@@ -58,10 +61,11 @@ export function SanityIcon({
   className,
   alt,
   ...props
-}: Readonly<IconProps>) {
+}: Readonly<IconProps>): JSX.Element | null {
   // Draft previews encode the edit link into strings as invisible characters,
   // which would otherwise turn every icon name into an unknown one.
   const name = stegaClean(icon);
+
   if (!name) {
     return null;
   }
@@ -69,6 +73,7 @@ export function SanityIcon({
   const Icon = resolveIcon(name);
 
   return (
+    // oxlint-disable-next-line react/static-components -- resolveIcon returns a module-level lucide export, never a component made here.
     <Icon
       {...props}
       aria-hidden={alt ? undefined : true}

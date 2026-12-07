@@ -1,10 +1,17 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-vi.mock("next/cache", () => ({ cacheLife: () => {}, cacheTag: () => {} }));
+// oxlint-disable-next-line roboto/no-module-mocking -- github-stars.ts imports next/cache directly; no seam to inject
+vi.mock(import("next/cache"), () => ({
+  cacheLife:
+    vi.fn<
+      (profile: string | { revalidate?: number; expire?: number }) => void
+    >(),
+  cacheTag: vi.fn<(...tags: string[]) => void>(),
+}));
 
 const { getGithubStars } = await import("./github-stars");
 
-const fetchMock = vi.fn();
+const fetchMock = vi.fn<typeof fetch>();
 
 describe("getGithubStars", () => {
   beforeEach(() => {
@@ -25,9 +32,9 @@ describe("getGithubStars", () => {
     ["https://github.com/acme/tree-site/tree/main/apps", "acme/tree-site"],
     ["https://github.com/acme/dot.site_1", "acme/dot.site_1"],
   ])("asks the GitHub API about %s as %s", async (url, repo) => {
-    expect(await getGithubStars(url)).toBe(42);
+    await expect(getGithubStars(url)).resolves.toBe(42);
     expect(fetchMock.mock.calls[0]?.[0]).toBe(
-      `https://api.github.com/repos/${repo}`
+      `https://api.github.com/repos/${repo}`,
     );
   });
 
@@ -45,7 +52,7 @@ describe("getGithubStars", () => {
     ["https://github.com/acme/site%2F..%2F..%2Fusers"],
     ["https://github.com/ac%20me/site"],
   ])("returns null for %j without calling GitHub", async (url) => {
-    expect(await getGithubStars(url)).toBeNull();
+    await expect(getGithubStars(url)).resolves.toBeNull();
     expect(fetchMock).not.toHaveBeenCalled();
   });
 });

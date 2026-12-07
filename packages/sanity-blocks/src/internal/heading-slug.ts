@@ -5,22 +5,24 @@ const HEADING_STYLES = new Set(["h1", "h2", "h3", "h4", "h5", "h6"]);
 // Used when a heading holds no letter or digit at all, an emoji say.
 const FALLBACK_SLUG = "heading";
 
+/** A heading's child: a span carries `text`; anything else adds nothing. */
+export interface HeadingChild {
+  _type: string;
+  text?: string | null;
+}
+
 export interface HeadingBlock {
   _type: string;
   _key?: string | null;
   style?: string | null;
-  children?: readonly unknown[] | null;
+  children?: readonly HeadingChild[] | null;
 }
 
 /** Each heading's slug in a document, by block `_key`. */
 export type HeadingSlugs = ReadonlyMap<string, string>;
 
-function textOf(child: unknown): string {
-  if (typeof child !== "object" || child === null || !("text" in child)) {
-    return "";
-  }
-  const { text } = child as { text?: unknown };
-  return typeof text === "string" ? text : "";
+function textOf(child: HeadingChild): string {
+  return child.text || "";
 }
 
 /**
@@ -33,11 +35,12 @@ function textOf(child: unknown): string {
  * points at nothing.
  */
 export function headingChildrenToSlug(
-  children: readonly unknown[] | null | undefined
+  children: readonly HeadingChild[] | null | undefined,
 ): string {
   if (!children) {
     return "";
   }
+
   return headingTextToSlug(children.map(textOf).join(""));
 }
 
@@ -71,23 +74,27 @@ export function headingTextToSlug(text: string): string {
  * a link to a repeated heading lands on that heading and not on the first.
  */
 export function getHeadingSlugs(
-  blocks: readonly HeadingBlock[] | null | undefined
+  blocks: readonly HeadingBlock[] | null | undefined,
 ): HeadingSlugs {
   const headings = (blocks ?? []).flatMap((block) => {
     if (
       block._type !== "block" ||
-      !HEADING_STYLES.has(block.style ?? "") ||
+      !HEADING_STYLES.has(block.style || "") ||
       !block._key
     ) {
       return [];
     }
+
     const base = headingChildrenToSlug(block.children);
+
     return [{ key: block._key, base: base || FALLBACK_SLUG, named: !!base }];
   });
+
   const ordered = [
     ...headings.filter((heading) => heading.named),
     ...headings.filter((heading) => !heading.named),
   ];
+
   const reserved = new Set(ordered.map((heading) => heading.base));
   const used = new Set<string>();
   const nextSuffix = new Map<string, number>();
@@ -95,15 +102,19 @@ export function getHeadingSlugs(
 
   for (const { key, base } of ordered) {
     let slug = base;
+
     if (used.has(base)) {
       let suffix = nextSuffix.get(base) ?? 1;
       slug = `${base}-${suffix}`;
+
       while (used.has(slug) || reserved.has(slug)) {
         suffix += 1;
         slug = `${base}-${suffix}`;
       }
+
       nextSuffix.set(base, suffix + 1);
     }
+
     used.add(slug);
     slugs.set(key, slug);
   }

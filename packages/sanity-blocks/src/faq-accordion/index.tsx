@@ -1,10 +1,9 @@
 import type { RichTextValue } from "@workspace/sanity-blocks/internal/rich-text";
 import { RichText } from "@workspace/sanity-blocks/internal/rich-text";
+import type { JSX } from "react";
 
-import {
-  type ClientFaqCategory,
-  FaqAccordionClient,
-} from "./faq-accordion-client";
+import { FaqAccordionClient } from "./faq-accordion-client";
+import type { ClientFaqCategory } from "./faq-accordion-client";
 
 export interface FaqItem {
   _key?: string | null;
@@ -40,18 +39,21 @@ export interface FaqAccordionProps {
 // component receives finished markup instead of Portable Text and the
 // renderer behind it. Tabs, the open item and the ask row stay on the client.
 function withRenderedAnswers(
-  categories: FaqCategory[] | null | undefined
+  categories: FaqCategory[] | null | undefined,
 ): ClientFaqCategory[] {
-  return (categories ?? []).map((category) => ({
-    _key: category?._key,
-    title: category?.title,
-    faqs: (category?.faqs ?? []).map((faq) => ({
-      _id: faq?._id,
-      _key: faq?._key,
-      title: faq?.title,
-      answer: faq?.richText?.length ? (
-        <RichText className="body-text" richText={faq.richText} />
-      ) : null,
+  return (categories || []).map((category) => ({
+    _key: category._key,
+    title: category.title,
+    // A FAQ is a reference: one that does not resolve (deleted, or not yet
+    // published) projects to null, whatever the generated type says.
+    faqs: (category.faqs || []).filter(Boolean).map((faq) => ({
+      _id: faq._id,
+      _key: faq._key,
+      title: faq.title,
+      answer:
+        (faq.richText?.length ?? 0) > 0 ? (
+          <RichText className="body-text" richText={faq.richText} />
+        ) : null,
     })),
   }));
 }
@@ -59,7 +61,7 @@ function withRenderedAnswers(
 export function FaqAccordion({
   categories,
   ...props
-}: Readonly<FaqAccordionProps>) {
+}: Readonly<FaqAccordionProps>): JSX.Element {
   return (
     <FaqAccordionClient
       {...props}

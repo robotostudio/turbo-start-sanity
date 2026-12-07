@@ -1,6 +1,6 @@
 "use client";
 
-import type { ReactNode } from "react";
+import type { JSX, ReactNode } from "react";
 import { Fragment, useRef, useState } from "react";
 
 import { MotionToggle } from "../internal/motion-toggle";
@@ -13,6 +13,7 @@ const CYCLE_CLASS = "flex shrink-0 items-center gap-12 pr-12";
 // screen (a frozen `w-max` track would hide the overflow but keep its links
 // tabbable), and the copies, which exist only for the loop, drop out.
 const FIRST_CYCLE_CLASS = `${CYCLE_CLASS} motion-reduce:w-full motion-reduce:shrink motion-reduce:flex-wrap motion-reduce:justify-center motion-reduce:gap-y-6 motion-reduce:px-6`;
+
 const COPY_CLASS = `${CYCLE_CLASS} motion-reduce:hidden`;
 
 function repeat(times: number, content: ReactNode) {
@@ -37,7 +38,11 @@ export function MarqueeTrack({
   cycle,
   durationSeconds,
   repeats,
-}: Readonly<{ cycle: ReactNode; durationSeconds: number; repeats: number }>) {
+}: Readonly<{
+  cycle: ReactNode;
+  durationSeconds: number;
+  repeats: number;
+}>): JSX.Element {
   const trackRef = useRef<HTMLDivElement>(null);
   const [paused, setPaused] = useState(false);
 
@@ -48,6 +53,7 @@ export function MarqueeTrack({
   };
 
   return (
+    // oxlint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- hover only slows the marquee; keyboard focus pauses it through `focus-within`, and the toggle stops it.
     <section
       aria-label="Logo cloud"
       className="grid grid-cols-[minmax(0,1fr)_auto] items-center bg-accent-green py-6"
@@ -73,7 +79,7 @@ export function MarqueeTrack({
         </div>
       </div>
       <MotionToggle
-        className="mr-4 ml-2 focus-visible:ring-accent-green-foreground focus-visible:ring-offset-accent-green md:mr-6 motion-reduce:hidden"
+        className="mr-4 ml-2 focus-visible:ring-accent-green-foreground focus-visible:ring-offset-accent-green motion-reduce:hidden md:mr-6"
         label="Pause scrolling logos"
         onToggle={() => setPaused(!paused)}
         paused={paused}

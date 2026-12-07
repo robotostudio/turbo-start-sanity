@@ -1,58 +1,88 @@
 import { describe, expect, it, vi } from "vitest";
 
+// oxlint-disable-next-line roboto/no-module-mocking, vitest/prefer-import-in-mock -- getBaseUrl reads @workspace/env/client directly; a one-key env fails the typed form
 vi.mock("@workspace/env/client", () => ({
   env: { NEXT_PUBLIC_VERCEL_ENV: "development" },
 }));
 
+// oxlint-disable-next-line roboto/no-module-mocking, vitest/prefer-import-in-mock -- the route imports its queries directly; a plain string fails the typed defineQuery literal
 vi.mock("@workspace/sanity/query", () => ({
   queryGlobalSeoSettings: "settings",
-  querySitemapData: "index",
+  querySitemapData: "sitemap",
 }));
 
-vi.mock("@workspace/sanity/live", () => ({
-  sanityFetch: async ({ query }: { query: string }) => ({
-    data:
-      query === "index"
-        ? {
-            slugPages: [{ slug: "/about" }],
-            blogPages: [
-              { slug: "/blog/ok", title: "Fine post" },
-              {
-                slug: "/blog/a) [x](javascript:alert(1)",
-                title: "Evil] [x](javascript:alert(2)",
-              },
-            ],
-          }
-        : {
-            siteTitle: "Site [x](javascript:alert(3))",
-            siteDescription: "Hi [click](javascript:alert(4))\n# Not a heading",
-          },
-  }),
-}));
+/** What groq-js gives `querySitemapData`: a post imported with no title, and
+ * editor text that tries to break out of its Markdown link. */
+const SITEMAP = {
+  slugPages: [{ slug: "/about" }],
+  blogPages: [
+    {
+      slug: "/blog/imported-post",
+      lastModified: "2026-01-02T00:00:00Z",
+      title: null,
+    },
+    {
+      slug: "/blog/titled",
+      lastModified: "2026-01-02T00:00:00Z",
+      title: "Titled",
+    },
+    {
+      slug: "/blog/a) [x](javascript:alert(1)",
+      lastModified: "2026-01-02T00:00:00Z",
+      title: "Evil] [x](javascript:alert(2)",
+    },
+  ],
+};
+
+const SETTINGS = {
+  siteTitle: "Site [x](javascript:alert(3))",
+  siteDescription: "Hi [click](javascript:alert(4))\n# Not a heading",
+};
+
+// The route awaits it, so a plain result stands in for the resolved one.
+const sanityFetch = vi.fn<(options: { query: string }) => { data: unknown }>(
+  ({ query }) => ({ data: query === "sitemap" ? SITEMAP : SETTINGS }),
+);
+
+// oxlint-disable-next-line roboto/no-module-mocking, vitest/prefer-import-in-mock -- the route imports sanityFetch directly; a stub of the generic sanityFetch fails the typed form
+vi.mock("@workspace/sanity/live", () => ({ sanityFetch }));
 
 const { GET } = await import("./route");
 
-describe("llms.txt", () => {
-  it("keeps every link inside its own target and label", async () => {
-    const body = await (await GET()).text();
+async function llmsTxt() {
+  const response = await GET();
 
-    expect(body).toMatch(/- \[About\]\(\S+\/about\.md\)/);
-    expect(body).toMatch(/- \[Fine post\]\(\S+\/blog\/ok\.md\)/);
+  return response.text();
+}
+
+describe("the /llms.txt GET handler", () => {
+  it("titles a post with no title from its slug", async () => {
+    const body = await llmsTxt();
+
+    expect(body).toContain(
+      "- [Blog / Imported Post](http://localhost:3000/blog/imported-post.md)",
+    );
+    expect(body).toContain("- [Titled](http://localhost:3000/blog/titled.md)");
+    expect(body).not.toContain("[null]");
+  });
+
+  it("keeps every link inside its own target and label", async () => {
+    const body = await llmsTxt();
+
+    expect(body).toContain("- [About](http://localhost:3000/about.md)");
     // The title's `]` is escaped, so it cannot end the label, and the slug's
     // `)` sits inside the `<...>` target, so it cannot end the target.
-    const base = body.match(/\[About\]\((\S+)\/about\.md\)/)?.[1];
     expect(body).toContain(
-      String.raw`- [Evil\] \[x\](javascript:alert(2)](<` +
-        `${base}/blog/a) [x](javascript:alert(1).md>)`
+      `${String.raw`- [Evil\] \[x\](javascript:alert(2)](<`}http://localhost:3000/blog/a) [x](javascript:alert(1).md>)`,
     );
   });
 
   it("escapes the site title and description", async () => {
-    const body = await (await GET()).text();
+    const body = await llmsTxt();
 
     expect(body).toContain(String.raw`# Site \[x\](javascript:alert(3))`);
     expect(body).toContain(
-      String.raw`> Hi \[click\](javascript:alert(4)) \# Not a heading`
+      String.raw`> Hi \[click\](javascript:alert(4)) \# Not a heading`,
     );
   });
 });

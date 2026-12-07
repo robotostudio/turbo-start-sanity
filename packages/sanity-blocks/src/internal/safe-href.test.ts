@@ -7,7 +7,7 @@ import {
   showBrokenLinkHint,
 } from "./safe-href";
 
-describe("isSafeHref", () => {
+describe(isSafeHref, () => {
   it.each([
     "https://example.com",
     "http://example.com/path?q=1#frag",
@@ -21,7 +21,9 @@ describe("isSafeHref", () => {
   });
 
   it.each([
+    // oxlint-disable-next-line eslint/no-script-url -- test input: the guard must reject a javascript: URL
     "javascript:alert(1)",
+    // oxlint-disable-next-line eslint/no-script-url -- test input: the guard must reject a mixed-case javascript: URL
     "JavaScript:alert(1)",
     "  javascript:alert(1)",
     "data:text/html;base64,PHNjcmlwdD5hbGVydCgxKTwvc2NyaXB0Pg==",
@@ -33,9 +35,9 @@ describe("isSafeHref", () => {
   });
 });
 
-describe("sanitizeHref", () => {
+describe(sanitizeHref, () => {
   it("returns undefined for empty, null and undefined", () => {
-    expect(sanitizeHref(undefined)).toBeUndefined();
+    expect(sanitizeHref()).toBeUndefined();
     expect(sanitizeHref(null)).toBeUndefined();
     expect(sanitizeHref("")).toBeUndefined();
     expect(sanitizeHref("   ")).toBeUndefined();
@@ -46,6 +48,7 @@ describe("sanitizeHref", () => {
   });
 
   it("drops a javascript: url so the caller renders unlinked content", () => {
+    // oxlint-disable-next-line eslint/no-script-url -- test input: the sanitizer must drop a javascript: URL
     expect(sanitizeHref("javascript:fetch('//evil')")).toBeUndefined();
   });
 
@@ -64,7 +67,7 @@ describe("sanitizeHref", () => {
 
 const BASE = "http://localhost:3000/api/disable-draft";
 
-describe("internalPathOnly", () => {
+describe(internalPathOnly, () => {
   it.each([
     "/blog/hello",
     "/",
@@ -82,7 +85,7 @@ describe("internalPathOnly", () => {
   it.each([
     "https://evil.com",
     "//evil.com",
-    "/\\evil.com",
+    String.raw`/\evil.com`,
     "/\t/evil.com",
     "/\n/evil.com",
     "/\r/evil.com",
@@ -108,16 +111,20 @@ describe("sanitizeHref, relative forms the Studio accepts", () => {
   });
 });
 
-describe("showBrokenLinkHint", () => {
+describe(showBrokenLinkHint, () => {
   it("logs each dropped link once, with its words", () => {
-    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {
+      // Silenced: the test reads the calls, not the console.
+    });
+
     showBrokenLinkHint("#", "Pricing once");
     showBrokenLinkHint("#", "Pricing once");
 
-    expect(warn).toHaveBeenCalledTimes(1);
+    expect(warn).toHaveBeenCalledOnce();
     expect(warn).toHaveBeenCalledWith(
-      expect.stringContaining('Dropped "Pricing once": "#"')
+      expect.stringContaining('Dropped "Pricing once": "#"'),
     );
+
     warn.mockRestore();
   });
 });

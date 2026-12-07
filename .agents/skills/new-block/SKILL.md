@@ -201,14 +201,14 @@ and add it to `pageBuilderFragment` alongside the existing projections.
 ### 4. Regenerate Sanity types
 
 ```bash
-pnpm --filter studio extract
-pnpm type
+bun run --filter studio extract
+bun run type
 ```
 
-Both commands are required, in that order. `pnpm type` runs
+Both commands are required, in that order. `bun run type` runs
 `sanity typegen generate`, which reads the **committed**
 `apps/studio/schema.json` — it does not look at the schema source. Only
-`sanity schema extract` refreshes that file. Run `pnpm type` alone and the
+`sanity schema extract` refreshes that file. Run `bun run type` alone and the
 generated types silently keep the old schema, leaving
 `PagebuilderType<"<camel>">` unresolvable in step 5 (never paper over that with
 a cast — it means extract didn't run).
@@ -240,17 +240,17 @@ content negotiation (`/page.md`, `Accept: text/markdown`).
 The page builder insert menu looks for
 `apps/studio/static/thumbnails/preview-<kebab>.png`, synced at install time
 from `packages/sanity-blocks/src/<kebab>/thumbnail.png` by
-`pnpm --filter studio sync-thumbnails`. The `generate-thumbnails-agentic` skill
+`bun run --filter studio sync-thumbnails`. The `generate-thumbnails-agentic` skill
 does this, or note in the PR that the thumbnail is pending — the block works
 without it; the menu tile just has no preview image.
 
 ### 8. Verify
 
 ```bash
-pnpm --filter @workspace/sanity-blocks test   # component + markdown tests
-pnpm check-types
-pnpm format                                   # Biome, auto-fix
-pnpm lint
+bun run --filter @workspace/sanity-blocks test   # component + markdown tests
+bun run check-types
+bun run format                                  # oxfmt, auto-fix
+bun run lint
 ```
 
 `check-types` does **not** catch a missing registration. Both switches —
@@ -273,7 +273,7 @@ One hit per file. Fewer means a registration is missing.
 - [ ] Schema icon stubbed in `internal/testing/lucide-react.mock.tsx`
 - [ ] Exported + appended to `blockSchemas` in `sanity-blocks.ts`
 - [ ] Projection added to `pageBuilderFragment` in `packages/sanity/src/query.ts`
-- [ ] `pnpm --filter studio extract` **then** `pnpm type` — types include the block
+- [ ] `bun run --filter studio extract` **then** `bun run type` — types include the block
 - [ ] `case` added in `renderBlockComponent` (`apps/web/src/components/pagebuilder.tsx`)
 - [ ] `case` added in `blockToMarkdown` (`internal/page-builder-to-markdown.ts`)
 - [ ] Any new field the serializer reads added to `MarkdownBlock`

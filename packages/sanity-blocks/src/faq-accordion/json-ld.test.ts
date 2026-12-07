@@ -1,33 +1,28 @@
-import { faqAccordionToJsonLd } from "./json-ld";
+import { expect, test } from "vitest";
 
-type JsonLdQuestion = {
-  "@type": string;
-  name: unknown;
-  acceptedAnswer: unknown;
-};
-type JsonLdAnswer = { "@type": string; text: unknown };
+import { faqAccordionToJsonLd } from "./json-ld";
 
 const block = (
   _type: string,
-  children: Array<{ _type: string; text?: string }>
+  children: { _type: string; text?: string }[],
 ) => ({ _type, children });
 
 const span = (text: string) => ({ _type: "span", text });
 
-type FaqLike = {
+interface FaqLike {
   title?: string | null;
   richText?: ReturnType<typeof block>[] | null;
-};
+}
 
 const category = (faqs: FaqLike[]) => [
   { _key: "cat-1", title: "General", faqs },
 ];
 
-function questions(
-  result: ReturnType<typeof faqAccordionToJsonLd>
-): JsonLdQuestion[] {
-  return result?.mainEntity as unknown as JsonLdQuestion[];
-}
+const question = (name: string, text: string) => ({
+  "@type": "Question",
+  name,
+  acceptedAnswer: { "@type": "Answer", text },
+});
 
 test("returns null for empty or missing faqs", () => {
   expect(faqAccordionToJsonLd({ categories: [] })).toBeNull();
@@ -43,7 +38,7 @@ test("returns null when no faq has both title and richText", () => {
         { title: "Q?", richText: null },
         { richText: [block("block", [span("no title")])] },
       ]),
-    })
+    }),
   ).toBeNull();
 });
 
@@ -57,15 +52,11 @@ test("builds FAQPage with mainEntity for a valid faq", () => {
     ]),
   });
 
-  expect(result).not.toBeNull();
-  expect(result?.["@type"]).toBe("FAQPage");
-  const entities = questions(result);
-  expect(entities).toHaveLength(1);
-  expect(entities[0]?.["@type"]).toBe("Question");
-  expect(entities[0]?.name).toBe("What is JSON-LD?");
-  const answer = entities[0]?.acceptedAnswer as JsonLdAnswer;
-  expect(answer["@type"]).toBe("Answer");
-  expect(answer.text).toBe("A serialization format.");
+  expect(result).toStrictEqual({
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    mainEntity: [question("What is JSON-LD?", "A serialization format.")],
+  });
 });
 
 test("filters out faqs missing title or richText, keeps valid ones", () => {
@@ -80,10 +71,7 @@ test("filters out faqs missing title or richText, keeps valid ones", () => {
     ]),
   });
 
-  expect(result).not.toBeNull();
-  const entities = questions(result);
-  expect(entities).toHaveLength(1);
-  expect(entities[0]?.name).toBe("Valid?");
+  expect(result?.mainEntity).toStrictEqual([question("Valid?", "Yes.")]);
 });
 
 test("aggregates valid faqs across multiple categories", () => {
@@ -94,10 +82,10 @@ test("aggregates valid faqs across multiple categories", () => {
     ],
   });
 
-  const entities = questions(result);
-  expect(entities).toHaveLength(2);
-  expect(entities.at(0)?.name).toBe("Q1");
-  expect(entities.at(1)?.name).toBe("Q2");
+  expect(result?.mainEntity).toStrictEqual([
+    question("Q1", "A1"),
+    question("Q2", "A2"),
+  ]);
 });
 
 test("joins multiple spans across multiple blocks", () => {
@@ -113,9 +101,9 @@ test("joins multiple spans across multiple blocks", () => {
     ]),
   });
 
-  const entities = questions(result);
-  const answer = entities[0]?.acceptedAnswer as JsonLdAnswer;
-  expect(answer.text).toBe("First. Second. Third.");
+  expect(result?.mainEntity).toStrictEqual([
+    question("Multi-block?", "First. Second. Third."),
+  ]);
 });
 
 test("ignores non-block rich text nodes", () => {
@@ -131,7 +119,7 @@ test("ignores non-block rich text nodes", () => {
     ]),
   });
 
-  const entities = questions(result);
-  const answer = entities[0]?.acceptedAnswer as JsonLdAnswer;
-  expect(answer.text).toBe("Only text.");
+  expect(result?.mainEntity).toStrictEqual([
+    question("Image block?", "Only text."),
+  ]);
 });

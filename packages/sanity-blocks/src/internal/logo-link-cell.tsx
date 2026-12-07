@@ -1,6 +1,6 @@
 import { cn } from "@workspace/tailwind-config/utils";
 import Link from "next/link";
-import type { CSSProperties } from "react";
+import type { CSSProperties, JSX } from "react";
 
 import { NewTabNote } from "./new-tab-note";
 import { sanitizeHref } from "./safe-href";
@@ -35,7 +35,7 @@ export function LogoLinkCell({
   height,
   width,
   imageStyle,
-}: Readonly<LogoLinkCellProps>) {
+}: Readonly<LogoLinkCellProps>): JSX.Element | null {
   // Gate on the same validity SanityImage uses, so a malformed id renders
   // nothing rather than an empty (unnamed) link wrapping a null image.
   if (!(resolveAssetId(image) && image)) {
@@ -57,6 +57,7 @@ export function LogoLinkCell({
   // the anchor's accessible name, so linking an alt-less image yields an unnamed
   // link. Alt-less logos still render, just unlinked.
   const safeHref = sanitizeHref(href);
+
   if (safeHref && image.alt?.trim()) {
     return (
       // Inset ring: the Logo Cloud clips its marquee with `overflow-hidden`, so
@@ -64,11 +65,11 @@ export function LogoLinkCell({
       <Link
         className={cn("focus-ring-inset", cellClassName)}
         href={safeHref}
-        rel={openInNewTab ? "noopener noreferrer" : undefined}
-        target={openInNewTab ? "_blank" : undefined}
+        rel={openInNewTab === true ? "noopener noreferrer" : undefined}
+        target={openInNewTab === true ? "_blank" : undefined}
       >
         {media}
-        {openInNewTab ? <NewTabNote /> : null}
+        {openInNewTab === true ? <NewTabNote /> : null}
       </Link>
     );
   }

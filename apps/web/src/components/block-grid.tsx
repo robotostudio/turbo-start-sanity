@@ -1,4 +1,5 @@
-import { Fragment, type ReactNode } from "react";
+import { Fragment } from "react";
+import type { JSX, ReactNode } from "react";
 
 interface BlockGridProps {
   readonly keys: readonly string[];
@@ -7,7 +8,11 @@ interface BlockGridProps {
 }
 
 /** The page builder's grid of already rendered blocks, in `keys` order. */
-export function BlockGrid({ keys, blocks, dataSanity }: BlockGridProps) {
+export function BlockGrid({
+  keys,
+  blocks,
+  dataSanity,
+}: BlockGridProps): JSX.Element {
   return (
     <div className="grid min-w-0 grid-cols-1" data-sanity={dataSanity}>
       {keys.map((key) => (

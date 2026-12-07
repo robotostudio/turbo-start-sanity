@@ -11,8 +11,10 @@ async function loadEnv(vars: Record<string, string | undefined>) {
   for (const [name, value] of Object.entries(vars)) {
     vi.stubEnv(name, value);
   }
+
   vi.resetModules();
   const { env } = await import("./client.js");
+
   return env;
 }
 
@@ -37,6 +39,7 @@ describe("client env", () => {
 
   it("defaults the Vercel vars to localhost when only the Sanity vars are set", async () => {
     const env = await loadEnv(VALID);
+
     expect(env.NEXT_PUBLIC_SANITY_PROJECT_ID).toBe("abc123");
     expect(env.NEXT_PUBLIC_VERCEL_ENV).toBe("development");
     expect(env.NEXT_PUBLIC_VERCEL_URL).toBe("http://localhost:3000");
@@ -44,18 +47,19 @@ describe("client env", () => {
 
   it.each(Object.keys(VALID))("fails fast when %s is missing", async (name) => {
     await expect(loadEnv({ ...VALID, [name]: undefined })).rejects.toThrow(
-      /Invalid environment variables/
+      /Invalid environment variables/u,
     );
   });
 
   it("treats a blank API version as unset, so the client falls back to its default", async () => {
     const env = await loadEnv({ ...VALID, NEXT_PUBLIC_SANITY_API_VERSION: "" });
+
     expect(env.NEXT_PUBLIC_SANITY_API_VERSION).toBeUndefined();
   });
 
   it("rejects a site URL that is not a URL", async () => {
     await expect(
-      loadEnv({ ...VALID, NEXT_PUBLIC_SITE_URL: "example.com" })
-    ).rejects.toThrow(/Invalid environment variables/);
+      loadEnv({ ...VALID, NEXT_PUBLIC_SITE_URL: "example.com" }),
+    ).rejects.toThrow(/Invalid environment variables/u);
   });
 });

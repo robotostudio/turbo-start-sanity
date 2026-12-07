@@ -1,20 +1,21 @@
-import {
-  PortableText,
-  type PortableTextBlock,
-  type PortableTextReactComponents,
+import { PortableText } from "next-sanity";
+import type {
+  PortableTextBlock,
+  PortableTextReactComponents,
 } from "next-sanity";
+import type { JSX } from "react";
 
 interface TableCellValue {
   _key: string;
   value?: PortableTextBlock[] | null;
 }
 
-interface TableRowValue {
+export interface TableRowValue {
   _key: string;
   cells?: TableCellValue[] | null;
 }
 
-interface TableBlockValue {
+export interface TableBlockValue {
   headerRows?: number | null;
   rows?: TableRowValue[] | null;
 }
@@ -29,6 +30,7 @@ function TableCell({
   cellComponents: Partial<PortableTextReactComponents>;
 }>) {
   const CellTag = isHeader ? "th" : "td";
+
   return (
     <CellTag
       className="border border-border px-3 py-2 text-left align-top"
@@ -72,7 +74,7 @@ export function TableBlock({
   TableBlockValue & {
     cellComponents: Partial<PortableTextReactComponents>;
   }
->) {
+>): JSX.Element | null {
   if (!Array.isArray(rows) || rows.length === 0) {
     return null;
   }

@@ -2,6 +2,20 @@
 import { LogoCloud } from "@workspace/sanity-blocks/logo-cloud/index";
 import { act } from "react";
 import { createRoot } from "react-dom/client";
+import { expect, test } from "vitest";
+
+/** A list a visitor can reach: neither inert nor hidden from assistive tech. */
+function isExposed(list: Element) {
+  return (
+    !list.hasAttribute("inert") && list.getAttribute("aria-hidden") !== "true"
+  );
+}
+
+function hrefsIn(root: ParentNode | undefined) {
+  return [...(root?.querySelectorAll("a") || [])].map((link) =>
+    link.getAttribute("href"),
+  );
+}
 
 const LINKED_LOGOS = ["a", "b", "c"].map((name) => ({
   _key: `logo-${name}`,
@@ -9,22 +23,26 @@ const LINKED_LOGOS = ["a", "b", "c"].map((name) => ({
   image: { id: `image-${name}-200x80-png`, alt: name },
 }));
 
-async function renderLogoCloud() {
+function renderLogoCloud() {
   Reflect.set(globalThis, "IS_REACT_ACT_ENVIRONMENT", true);
   const container = document.createElement("div");
   document.body.append(container);
   const root = createRoot(container);
-  await act(async () => {
+  act(() => {
     root.render(<LogoCloud logos={LINKED_LOGOS} />);
   });
   const toggle = container.querySelector("button");
-  const track = container.querySelector("section > div > div");
+  const track = container.querySelector<HTMLElement>("section > div > div");
+
   if (!(toggle && track)) {
     throw new Error("no marquee rendered");
   }
+
   return {
-    cleanup: async () => {
-      await act(() => root.unmount());
+    cleanup: () => {
+      act(() => {
+        root.unmount();
+      });
       container.remove();
     },
     container,
@@ -33,42 +51,54 @@ async function renderLogoCloud() {
   };
 }
 
-test("LogoCloud exposes its links once: one list, every loop copy inert and hidden", async () => {
-  const { cleanup, container, track } = await renderLogoCloud();
+test("logoCloud exposes its links once: one list, every loop copy inert and hidden", () => {
+  const { cleanup, container, track } = renderLogoCloud();
 
-  const exposed = [...track.children].filter(
-    (list) =>
-      !list.hasAttribute("inert") && list.getAttribute("aria-hidden") !== "true"
-  );
+  const exposed = [...track.children].filter(isExposed);
+  const [first] = exposed;
+
   expect(exposed).toHaveLength(1);
-  const hrefs = (root: ParentNode) =>
-    [...root.querySelectorAll("a")].map((link) => link.getAttribute("href"));
-  expect(hrefs(exposed[0] as Element)).toEqual(
-    LINKED_LOGOS.map((logo) => logo.href)
-  );
+  expect(hrefsIn(first)).toStrictEqual(LINKED_LOGOS.map((logo) => logo.href));
+
   // Any other copy of a link sits inside an inert, hidden list.
   const reachable = [...container.querySelectorAll("a")].filter(
-    (link) => !link.closest("[inert]")
+    (link) => !link.closest("[inert]"),
   );
+
   expect(reachable).toHaveLength(LINKED_LOGOS.length);
 
-  await cleanup();
+  cleanup();
 });
 
-test("LogoCloud's toggle pauses the track and reports it with aria-pressed", async () => {
-  const { cleanup, toggle, track } = await renderLogoCloud();
+test("logoCloud's toggle pauses the track and reports it with aria-pressed", () => {
+  const { cleanup, toggle, track } = renderLogoCloud();
 
   expect(toggle.getAttribute("aria-label")).toBe("Pause scrolling logos");
   expect(toggle.getAttribute("aria-pressed")).toBe("false");
-  expect(track.hasAttribute("data-paused")).toBe(false);
+  expect(Object.hasOwn(track.dataset, "paused")).toBe(false);
 
-  await act(async () => toggle.click());
+  act(() => {
+    toggle.click();
+  });
+
   expect(toggle.getAttribute("aria-pressed")).toBe("true");
-  expect(track.hasAttribute("data-paused")).toBe(true);
+  expect(Object.hasOwn(track.dataset, "paused")).toBe(true);
 
-  await act(async () => toggle.click());
+  cleanup();
+});
+
+test("logoCloud's toggle plays the track again on a second press", () => {
+  const { cleanup, toggle, track } = renderLogoCloud();
+
+  act(() => {
+    toggle.click();
+  });
+  act(() => {
+    toggle.click();
+  });
+
   expect(toggle.getAttribute("aria-pressed")).toBe("false");
-  expect(track.hasAttribute("data-paused")).toBe(false);
+  expect(Object.hasOwn(track.dataset, "paused")).toBe(false);
 
-  await cleanup();
+  cleanup();
 });

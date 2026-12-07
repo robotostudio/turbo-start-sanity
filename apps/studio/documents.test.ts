@@ -2,7 +2,8 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 // The real module boots Sanity's browser stores on import; `defineDocuments`
 // itself only hands its resolvers back.
-vi.mock("sanity/presentation", () => ({
+// oxlint-disable-next-line roboto/no-module-mocking -- documents.ts imports `defineDocuments` from sanity/presentation directly; no seam to inject
+vi.mock(import("sanity/presentation"), () => ({
   defineDocuments: <T>(resolvers: T) => resolvers,
 }));
 
@@ -11,7 +12,7 @@ vi.mock("sanity/presentation", () => ({
 async function loadResolver(studioPath: string) {
   vi.resetModules();
   const location = { pathname: studioPath };
-  vi.stubGlobal("window", { location });
+  vi.stubGlobal("location", location);
   const { mainDocuments } = await import("./documents");
 
   return {
@@ -21,9 +22,11 @@ async function loadResolver(studioPath: string) {
     },
     resolve(route: string, path: string, params: Record<string, string> = {}) {
       const resolver = mainDocuments.find((r) => r.route === route);
+
       if (!resolver?.resolve) {
         throw new Error(`no resolver for ${route}`);
       }
+
       return resolver.resolve({
         origin: "http://localhost:3000",
         params,
@@ -45,12 +48,12 @@ describe("mainDocuments", () => {
 
     expect(r.resolve("/*pathSegments", "/draft-page")).toBeUndefined();
     expect(r.resolve("/*pathSegments", "/draft-page")).toBeUndefined();
-    expect(r.resolve("/*pathSegments", "/about")).toEqual({
+    expect(r.resolve("/*pathSegments", "/about")).toStrictEqual({
       filter: PAGE_BY_SLUG,
       params: { slug: "/about" },
     });
     // Once the preview has moved, coming back resolves like any other path.
-    expect(r.resolve("/*pathSegments", "/draft-page")).toEqual({
+    expect(r.resolve("/*pathSegments", "/draft-page")).toStrictEqual({
       filter: PAGE_BY_SLUG,
       params: { slug: "/draft-page" },
     });
@@ -61,7 +64,8 @@ describe("mainDocuments", () => {
     r.resolve("/*pathSegments", "/draft-page");
 
     r.selectDocument("/presentation/page/other-id");
-    expect(r.resolve("/*pathSegments", "/draft-page")).toEqual({
+
+    expect(r.resolve("/*pathSegments", "/draft-page")).toStrictEqual({
       filter: PAGE_BY_SLUG,
       params: { slug: "/draft-page" },
     });
@@ -71,11 +75,12 @@ describe("mainDocuments", () => {
     "resolves at once when opened without a document id (%s)",
     async (studioPath) => {
       const r = await loadResolver(studioPath);
-      expect(r.resolve("/", "/")).toEqual({
+
+      expect(r.resolve("/", "/")).toStrictEqual({
         filter: `_type == "homePage" && _id == "homePage"`,
         params: undefined,
       });
-    }
+    },
   );
 
   it.each([
@@ -84,6 +89,7 @@ describe("mainDocuments", () => {
     ["/blog/:slug", "/blog/hello", { slug: "hello" }, "/blog/hello"],
   ])("route %s at %s looks up slug %s", async (route, path, params, slug) => {
     const r = await loadResolver("/presentation");
-    expect(r.resolve(route, path, params)?.params).toEqual({ slug });
+
+    expect(r.resolve(route, path, params)?.params).toStrictEqual({ slug });
   });
 });

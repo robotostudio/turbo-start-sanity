@@ -9,7 +9,19 @@ const asset = {
   altText: "Alt from the Media Library",
 };
 
-function post(image: Record<string, unknown>) {
+interface ImageFields {
+  alt?: string;
+  caption?: string;
+  decorative?: boolean;
+}
+
+interface ImageAsset {
+  _id: string;
+  _type: string;
+  altText?: string;
+}
+
+function post(image: ImageFields) {
   return {
     _id: "post",
     _type: "blog",
@@ -25,38 +37,45 @@ function post(image: Record<string, unknown>) {
   };
 }
 
-async function richTextImageAlt(
-  image: Record<string, unknown>,
-  imageAsset: Record<string, unknown> = asset
-) {
+async function blogPost(image: ImageFields, imageAsset: ImageAsset = asset) {
   const tree = parse(queryBlogSlugPageData, { params: { slug: "post" } });
+
   const result = await evaluate(tree, {
     dataset: [imageAsset, post(image)],
     params: { slug: "post" },
   });
-  const data = (await result.get()) as { richText: { alt: unknown }[] };
-  return data.richText[0]?.alt;
+
+  const data: unknown = await result.get();
+
+  return data;
 }
+
+const withAlt = (alt: string | null) => ({ richText: [{ alt }] });
 
 describe("rich-text image alt in queryBlogSlugPageData", () => {
   it("uses the editor's alt", async () => {
-    expect(await richTextImageAlt({ alt: "Editor alt" })).toBe("Editor alt");
+    await expect(blogPost({ alt: "Editor alt" })).resolves.toMatchObject(
+      withAlt("Editor alt"),
+    );
   });
 
   it("falls back to the asset's alt text when the field is empty", async () => {
-    expect(await richTextImageAlt({})).toBe("Alt from the Media Library");
+    await expect(blogPost({})).resolves.toMatchObject(
+      withAlt("Alt from the Media Library"),
+    );
   });
 
   it("is empty when decorative, even with alt text set", async () => {
-    expect(await richTextImageAlt({ alt: "Ignored", decorative: true })).toBe(
-      ""
-    );
+    await expect(
+      blogPost({ alt: "Ignored", decorative: true }),
+    ).resolves.toMatchObject(withAlt(""));
   });
 
   it("never falls back to the caption", async () => {
     const { altText: _, ...assetWithoutAltText } = asset;
-    expect(
-      await richTextImageAlt({ caption: "A caption" }, assetWithoutAltText)
-    ).toBeNull();
+
+    await expect(
+      blogPost({ caption: "A caption" }, assetWithoutAltText),
+    ).resolves.toMatchObject(withAlt(null));
   });
 });

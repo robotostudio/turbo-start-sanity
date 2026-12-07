@@ -1,7 +1,6 @@
-import "@workspace/env/client";
-import "@workspace/env/server";
-
 import { env } from "@workspace/env/client";
+// oxlint-disable-next-line import/no-unassigned-import -- imported for its side effect: it validates the server env, so `next dev` and `next build` fail fast (CLAUDE.md)
+import "@workspace/env/server";
 import { Logger } from "@workspace/logger";
 import { client } from "@workspace/sanity/client";
 import { queryRedirects } from "@workspace/sanity/query";
@@ -16,21 +15,27 @@ const logger = new Logger("NextConfig");
 // Read once per build (Next asks more than once). A Sanity outage ships the
 // build with no Sanity redirects rather than failing it, so the error line is
 // the only sign.
-let redirectsOnce: Promise<QueryRedirectsResult> | undefined;
+let redirectsOnce: Promise<QueryRedirectsResult> | undefined = undefined;
 
-async function loadRedirects(): Promise<QueryRedirectsResult> {
-  let redirects: QueryRedirectsResult;
+async function fetchRedirects(): Promise<QueryRedirectsResult> {
   try {
-    redirects = await client.fetch(queryRedirects);
+    return await client.fetch(queryRedirects);
   } catch (error) {
     const status =
-      (error as { statusCode?: number }).statusCode ?? "no response";
+      error instanceof Object && "statusCode" in error
+        ? String(error.statusCode)
+        : "no response";
+
     logger.error(
-      `Sanity redirects fetch failed (project ${env.NEXT_PUBLIC_SANITY_PROJECT_ID}, dataset ${env.NEXT_PUBLIC_SANITY_DATASET}, status ${status}): building with no Sanity redirects`
+      `Sanity redirects fetch failed (project ${env.NEXT_PUBLIC_SANITY_PROJECT_ID}, dataset ${env.NEXT_PUBLIC_SANITY_DATASET}, status ${status}): building with no Sanity redirects`,
     );
+
     return [];
   }
-  return safeRedirects(redirects);
+}
+
+async function loadRedirects(): Promise<QueryRedirectsResult> {
+  return safeRedirects(await fetchRedirects());
 }
 
 /**
@@ -43,9 +48,13 @@ async function loadRedirects(): Promise<QueryRedirectsResult> {
  * the deployed one. Framing only: a full CSP would have to list every script.
  */
 const studioUrl = new URL(env.NEXT_PUBLIC_SANITY_STUDIO_URL);
+
 // `z.url()` accepts `https://*.sanity.studio`, and `.origin` keeps the `*`,
 // which would let every Studio frame the site again.
-if (!/^https?:$/.test(studioUrl.protocol) || studioUrl.hostname.includes("*")) {
+if (
+  !/^https?:$/u.test(studioUrl.protocol) ||
+  studioUrl.hostname.includes("*")
+) {
   throw new Error("NEXT_PUBLIC_SANITY_STUDIO_URL must be one http(s) origin");
 }
 
@@ -101,8 +110,9 @@ const nextConfig: NextConfig = {
   headers() {
     return [{ source: "/:path*", headers: securityHeaders }];
   },
-  redirects: () => {
+  redirects: async () => {
     redirectsOnce ??= loadRedirects();
+
     return redirectsOnce;
   },
 };

@@ -1,4 +1,5 @@
 import path from "node:path";
+
 import { defineConfig, devices } from "@playwright/test";
 import dotenv from "dotenv";
 
@@ -15,11 +16,14 @@ const isCI = !!process.env.CI;
 // an empty string.
 process.env.NEXT_PUBLIC_SANITY_DATASET =
   process.env.SANITY_E2E_DATASET || "e2e";
+
 process.env.SANITY_STUDIO_DATASET = process.env.NEXT_PUBLIC_SANITY_DATASET;
+
 // The site's `frame-ancestors` allows only this Studio, and `next start` runs
 // in production, so a `.env.local` naming the deployed Studio would leave
 // every Presentation frame blank. Matches `STUDIO_URL` in the fixtures.
 process.env.NEXT_PUBLIC_SANITY_STUDIO_URL = "http://localhost:3333";
+
 // Without a secret the revalidate route fails closed and 401s everything, so
 // both "rejects a bad secret" tests would pass without exercising the compare.
 process.env.SANITY_REVALIDATE_SECRET ||= `e2e-${Date.now()}`;
@@ -27,15 +31,15 @@ process.env.SANITY_REVALIDATE_SECRET ||= `e2e-${Date.now()}`;
 // Complex (array) perspectives need >= 2025-02-19; a lower pin silently skips
 // the Releases perspective test. Unset falls back to today's UTC date.
 if (
-  (process.env.NEXT_PUBLIC_SANITY_API_VERSION ?? "").replace(/^v/, "") <
+  (process.env.NEXT_PUBLIC_SANITY_API_VERSION || "").replace(/^v/u, "") <
   "2025-02-19"
 ) {
   process.env.NEXT_PUBLIC_SANITY_API_VERSION = "";
 }
 
-if (/^prod/i.test(process.env.NEXT_PUBLIC_SANITY_DATASET)) {
+if (/^prod/iu.test(process.env.NEXT_PUBLIC_SANITY_DATASET)) {
   throw new Error(
-    `This suite publishes into the real navbar/footer/settings — refusing to run against "${process.env.NEXT_PUBLIC_SANITY_DATASET}"`
+    `This suite publishes into the real navbar/footer/settings — refusing to run against "${process.env.NEXT_PUBLIC_SANITY_DATASET}"`,
   );
 }
 
@@ -51,7 +55,7 @@ if (/^prod/i.test(process.env.NEXT_PUBLIC_SANITY_DATASET)) {
  */
 export default defineConfig({
   testDir: "./tests/e2e",
-  testMatch: /presentation.*\.spec\.ts$/,
+  testMatch: /presentation.*\.spec\.ts$/u,
   fullyParallel: false,
   workers: 1,
   // Absorbs live-propagation timing, not logic. Serial mode re-runs the whole
@@ -97,7 +101,9 @@ export default defineConfig({
   webServer: [
     {
       // CI serves the `dist` the workflow builds; locally, Vite dev.
-      command: isCI ? "pnpm --filter studio start" : "pnpm --filter studio dev",
+      command: isCI
+        ? "bun run --filter studio start"
+        : "bun run --filter studio dev",
       url: "http://localhost:3333",
       // Never reuse: a Studio already on 3333 takes its dataset from
       // apps/studio/.env, so every Publish would land in that dataset while the
@@ -112,11 +118,11 @@ export default defineConfig({
       // never more — nothing accumulates. Suppressed for this server only.
       env: {
         NODE_OPTIONS:
-          `${process.env.NODE_OPTIONS ?? ""} --disable-warning=MaxListenersExceededWarning`.trim(),
+          `${process.env.NODE_OPTIONS || ""} --disable-warning=MaxListenersExceededWarning`.trim(),
       },
       // Never reuse: a `next dev` already on 3000 would serve drafts to the
       // anonymous checks. Playwright fails fast on the busy port.
-      command: "pnpm --filter web build && pnpm --filter web start",
+      command: "bun run --filter web build && bun run --filter web start",
       url: "http://localhost:3000",
       reuseExistingServer: false,
       timeout: 600_000,

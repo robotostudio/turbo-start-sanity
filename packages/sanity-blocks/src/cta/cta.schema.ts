@@ -60,7 +60,7 @@ export const ctaSchema = defineType({
     select: {
       title: "title",
     },
-    prepare: ({ title }) => ({
+    prepare: ({ title }: { title?: string }) => ({
       title,
       subtitle: "CTA Block",
     }),

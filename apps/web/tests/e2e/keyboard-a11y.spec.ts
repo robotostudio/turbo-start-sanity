@@ -8,10 +8,12 @@ test.describe("Smoke: keyboard access", { tag: "@smoke" }, () => {
     await page.keyboard.press("Tab");
 
     const skipLink = page.getByRole("link", { name: "Skip to content" });
+
     await expect(skipLink).toBeFocused();
     await expect(skipLink).toBeInViewport();
 
     const href = await skipLink.getAttribute("href");
+
     expect(href).toBe("#main_content");
     await expect(page.locator("main#main_content")).toHaveCount(1);
   });
@@ -20,6 +22,7 @@ test.describe("Smoke: keyboard access", { tag: "@smoke" }, () => {
     page,
   }) => {
     await page.goto("/");
+
     await expect(page.locator(".footer-pinned")).toHaveCount(1);
 
     const link = page.locator(".footer-pinned a[href]").first();
@@ -30,17 +33,19 @@ test.describe("Smoke: keyboard access", { tag: "@smoke" }, () => {
     // It fires the same focusin, and runs on each poll so a focus that lands
     // before hydration is retried.
     await expect
-      .poll(() =>
-        link.evaluate((el) => {
-          (el as HTMLElement).blur();
-          (el as HTMLElement).focus();
+      .poll(async () =>
+        link.evaluate((el: HTMLElement) => {
+          el.blur();
+          el.focus();
           const box = el.getBoundingClientRect();
+
           const hit = document.elementFromPoint(
             box.left + box.width / 2,
-            box.top + box.height / 2
+            box.top + box.height / 2,
           );
-          return hit !== null && el.contains(hit);
-        })
+
+          return Boolean(hit) && el.contains(hit);
+        }),
       )
       .toBe(true);
   });
@@ -49,13 +54,16 @@ test.describe("Smoke: keyboard access", { tag: "@smoke" }, () => {
     page,
   }) => {
     await page.goto("/");
+
     await expect(page.locator(".footer-pinned")).toHaveCount(1);
+
     const toggle = page
       .locator(".footer-pinned")
       .getByRole("button", { name: "Switch to Dark theme" });
+
     // Hydrated: the toggle marks the active theme only once mounted.
     await expect(
-      page.locator(".footer-pinned button[aria-pressed='true']")
+      page.locator(".footer-pinned button[aria-pressed='true']"),
     ).toHaveCount(1);
 
     // At the very top the page covers the whole footer, so no click reaches
@@ -64,9 +72,11 @@ test.describe("Smoke: keyboard access", { tag: "@smoke" }, () => {
     const footerTop = await page
       .locator(".footer-pinned")
       .evaluate((el) => el.getBoundingClientRect().top);
+
     const toggleTop = await toggle.evaluate(
-      (el) => el.getBoundingClientRect().top
+      (el) => el.getBoundingClientRect().top,
     );
+
     const y = await page.evaluate(
       (cover) => {
         const root = document.documentElement;
@@ -74,18 +84,23 @@ test.describe("Smoke: keyboard access", { tag: "@smoke" }, () => {
           top: root.scrollHeight - root.clientHeight - cover,
           behavior: "instant",
         });
+
         return window.scrollY;
       },
-      Math.floor(toggleTop - footerTop) - 8
+      Math.floor(toggleTop - footerTop) - 8,
     );
+
     expect(y).toBeGreaterThan(0);
 
     const box = await toggle.boundingBox();
+
     if (!box) {
       throw new Error("theme toggle has no box");
     }
+
     await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
-    await expect(page.locator("html")).toHaveClass(/dark/);
+
+    await expect(page.locator("html")).toHaveClass(/dark/u);
     expect(await page.evaluate(() => window.scrollY)).toBe(y);
   });
 });

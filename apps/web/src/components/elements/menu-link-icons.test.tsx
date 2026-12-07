@@ -32,9 +32,11 @@ const navbarData: NavigationData["navbarData"] = {
 test("menuLinkIcons hands the client menu finished svgs by link key", () => {
   const icons = menuLinkIcons(navbarData);
 
-  expect(Object.keys(icons)).toEqual([menuLinkIconKey("col", "with-icon")]);
+  expect(Object.keys(icons)).toStrictEqual([
+    menuLinkIconKey("col", "with-icon"),
+  ]);
   expect(
-    renderToStaticMarkup(icons[menuLinkIconKey("col", "with-icon")])
+    renderToStaticMarkup(icons[menuLinkIconKey("col", "with-icon")]),
   ).toContain("lucide-boxes");
 });
 
@@ -62,9 +64,9 @@ test("menuLinkIcons keeps both icons when two columns share a link key", () => {
   });
 
   expect(
-    renderToStaticMarkup(icons[menuLinkIconKey("product", "shared")])
+    renderToStaticMarkup(icons[menuLinkIconKey("product", "shared")]),
   ).toContain("lucide-boxes");
   expect(
-    renderToStaticMarkup(icons[menuLinkIconKey("company", "shared")])
+    renderToStaticMarkup(icons[menuLinkIconKey("company", "shared")]),
   ).toContain("lucide-rocket");
 });

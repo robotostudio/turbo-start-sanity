@@ -2,23 +2,19 @@ import type { SanityDocument } from "@sanity/client";
 import { EarthGlobeIcon } from "@sanity/icons/EarthGlobe";
 import { useToast } from "@sanity/ui/toast";
 import { useCallback } from "react";
-import {
-  type DocumentFieldAction,
-  type DocumentFieldActionProps,
-  definePlugin,
-  getPublishedId,
-  type SlugValue,
-  useEditState,
+import { definePlugin, getPublishedId, useEditState } from "sanity";
+import type {
+  DocumentFieldAction,
+  DocumentFieldActionProps,
+  SlugValue,
 } from "sanity";
 import { useRouter } from "sanity/router";
 
 function getDocumentSlug(
   draft?: SanityDocument<{ slug?: SlugValue }> | null,
-  published?: SanityDocument<{ slug?: SlugValue }> | null
+  published?: SanityDocument<{ slug?: SlugValue }> | null,
 ) {
-  if (draft?.slug?.current) return draft.slug.current;
-  if (published?.slug?.current) return published.slug.current;
-  return undefined;
+  return draft?.slug?.current || published?.slug?.current;
 }
 
 export const presentationUrl = definePlugin(() => ({
@@ -36,7 +32,8 @@ export const presentationUrl = definePlugin(() => ({
           const doc = useEditState(publishedId, documentType);
           const router = useRouter();
           const toast = useToast();
-          const slug = getDocumentSlug(doc?.draft, doc?.published);
+          const slug = getDocumentSlug(doc.draft, doc.published);
+
           const handlePresentationOpen = useCallback(() => {
             if (!slug) {
               toast.push({
@@ -44,8 +41,10 @@ export const presentationUrl = definePlugin(() => ({
                 status: "error",
                 description: "Please ensure the document has a valid slug",
               });
+
               return;
             }
+
             router.navigateUrl({
               path: `/presentation?preview=${encodeURIComponent(slug)}`,
             });
@@ -54,7 +53,7 @@ export const presentationUrl = definePlugin(() => ({
           return {
             type: "action" as const,
             icon: EarthGlobeIcon,
-            hidden: path.length !== 0,
+            hidden: path.length > 0,
             disabled: !slug,
             renderAsButton: true,
             onAction: handlePresentationOpen,

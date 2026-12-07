@@ -11,12 +11,14 @@ async function loadEnv(vars: Record<string, string>) {
   for (const [name, value] of Object.entries({ ...VALID, ...vars })) {
     vi.stubEnv(name, value);
   }
+
   vi.resetModules();
   const { env } = await import("./client.js");
+
   return env;
 }
 
-describe("Vercel URL transforms", () => {
+describe("the Vercel URL transforms", () => {
   afterEach(() => {
     vi.unstubAllEnvs();
   });
@@ -26,11 +28,13 @@ describe("Vercel URL transforms", () => {
     "NEXT_PUBLIC_VERCEL_PROJECT_PRODUCTION_URL",
   ] as const)("keeps a scheme already on %s", async (name) => {
     const env = await loadEnv({ [name]: "https://example.com" });
+
     expect(env[name]).toBe("https://example.com");
   });
 
   it("keeps http on a self-hosted origin", async () => {
     const env = await loadEnv({ NEXT_PUBLIC_VERCEL_URL: "http://example.com" });
+
     expect(env.NEXT_PUBLIC_VERCEL_URL).toBe("http://example.com");
   });
 
@@ -38,6 +42,7 @@ describe("Vercel URL transforms", () => {
     const env = await loadEnv({
       NEXT_PUBLIC_VERCEL_URL: "HTTPS://example.com",
     });
+
     expect(env.NEXT_PUBLIC_VERCEL_URL).toBe("HTTPS://example.com");
   });
 
@@ -46,9 +51,10 @@ describe("Vercel URL transforms", () => {
       NEXT_PUBLIC_VERCEL_URL: "example.vercel.app",
       NEXT_PUBLIC_VERCEL_PROJECT_PRODUCTION_URL: "localhost:3000",
     });
+
     expect(env.NEXT_PUBLIC_VERCEL_URL).toBe("https://example.vercel.app");
     expect(env.NEXT_PUBLIC_VERCEL_PROJECT_PRODUCTION_URL).toBe(
-      "http://localhost:3000"
+      "http://localhost:3000",
     );
   });
 });

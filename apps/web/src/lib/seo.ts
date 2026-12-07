@@ -1,22 +1,24 @@
 import {
-  type DynamicFetchOptions,
   getDynamicFetchOptions,
   sanityFetchMetadata,
 } from "@workspace/sanity/live";
+import type { DynamicFetchOptions } from "@workspace/sanity/live";
 import { queryGlobalSeoSettings } from "@workspace/sanity/query";
 import type { Metadata } from "next";
 
+import { openGraphMetadata, twitterMetadata } from "@/lib/seo-social";
+import type { PageType, SocialCard } from "@/lib/seo-social";
 import type { Maybe } from "@/types";
 import { capitalize, getBaseUrl } from "@/utils";
 
-type SiteConfig = {
+interface SiteConfig {
   title: string;
   description: string;
   twitterHandle: string;
   keywords: string[];
   favicon?: { svg?: string | null; ico?: string | null } | null;
   ogImage?: string | null;
-};
+}
 
 type PageSeoData = Metadata & {
   title?: string;
@@ -27,7 +29,7 @@ type PageSeoData = Metadata & {
   slug?: string;
   keywords?: string[];
   seoNoIndex?: boolean;
-  pageType?: Extract<Metadata["openGraph"], { type: string }>["type"];
+  pageType?: PageType;
 };
 
 const NOT_FOUND_TITLE = "Page not found";
@@ -39,14 +41,25 @@ export const FALLBACK_SITE_CONFIG: SiteConfig = {
   keywords: ["roboto", "studio", "demo", "sanity", "next", "react", "template"],
 };
 
+/** The request's own perspective: drafts in a draft-mode preview. */
+async function requestPerspective(): Promise<
+  DynamicFetchOptions["perspective"]
+> {
+  const { perspective } = await getDynamicFetchOptions();
+
+  return perspective;
+}
+
 async function resolveSiteConfig(
-  perspective?: DynamicFetchOptions["perspective"]
+  perspective?: DynamicFetchOptions["perspective"],
 ): Promise<SiteConfig> {
   const { data: settings } = await sanityFetchMetadata({
     query: queryGlobalSeoSettings,
-    perspective: perspective ?? (await getDynamicFetchOptions()).perspective,
+    perspective: perspective ?? (await requestPerspective()),
   });
+
   const twitter = settings?.socialLinks?.twitter?.split("/").findLast(Boolean);
+
   return {
     title: settings?.siteTitle || FALLBACK_SITE_CONFIG.title,
     description: settings?.siteDescription || FALLBACK_SITE_CONFIG.description,
@@ -66,6 +79,7 @@ function withSiteTitle(pageTitle: string, siteTitle: string): string {
 export async function getNotFoundMetadata(): Promise<Metadata> {
   const { title: siteTitle, description } =
     await resolveSiteConfig("published");
+
   return { title: withSiteTitle(NOT_FOUND_TITLE, siteTitle), description };
 }
 
@@ -77,6 +91,7 @@ function buildPageUrl({
   slug: string;
 }): string {
   const normalizedSlug = slug.startsWith("/") ? slug : `/${slug}`;
+
   return `${baseUrl}${normalizedSlug}`;
 }
 
@@ -92,13 +107,15 @@ function extractTitle({
   if (pageTitle) {
     return pageTitle;
   }
+
   if (slug && slug !== "/") {
-    return capitalize(slug.replace(/^\//, ""));
+    return capitalize(slug.replace(/^\//u, ""));
   }
+
   return siteTitle;
 }
 
-type SeoSourceDocument = {
+interface SeoSourceDocument {
   title?: string | null;
   seoTitle?: string | null;
   description?: string | null;
@@ -109,15 +126,15 @@ type SeoSourceDocument = {
   seoNoIndex?: boolean | null;
   _id?: string | null;
   _type?: string | null;
-};
+}
 
 /**
  * `seo*` are overrides, so they win; `title` is required, so it can never be
  * the field that falls back.
  */
-export function seoFromDocument(
+export async function seoFromDocument(
   doc: SeoSourceDocument | null | undefined,
-  { slug, pageType }: { slug: string; pageType?: PageSeoData["pageType"] }
+  { slug, pageType }: { slug: string; pageType?: PageSeoData["pageType"] },
 ): Promise<Metadata> {
   if (!doc) {
     return getSEOMetadata({
@@ -127,6 +144,7 @@ export function seoFromDocument(
       pageType,
     });
   }
+
   return getSEOMetadata({
     title: doc.seoTitle || doc.title || undefined,
     description: doc.seoDescription || doc.description || undefined,
@@ -139,73 +157,64 @@ export function seoFromDocument(
   });
 }
 
-async function getSEOMetadata(page: PageSeoData = {}): Promise<Metadata> {
-  const {
-    title: pageTitle,
-    description: pageDescription,
-    ogTitle,
-    ogDescription,
-    ogImage: pageOgImage,
-    slug = "/",
-    keywords: pageKeywords = [],
-    seoNoIndex = false,
-    pageType = "website",
-    ...pageOverrides
-  } = page;
+// SVG first so browsers that support it take it. Each slot falls back
+// separately: an SVG-only setting must still emit the ICO for Safari.
+function faviconIcons(favicon: SiteConfig["favicon"], baseUrl: string) {
+  return [
+    {
+      url: favicon?.svg || `${baseUrl}/favicon.svg`,
+      type: "image/svg+xml",
+    },
+    {
+      url: favicon?.ico || `${baseUrl}/favicon.ico`,
+      sizes: "16x16 32x32 48x48",
+    },
+  ];
+}
 
+/** The page's own fields, defaults applied; the rest of `PageSeoData` overrides. */
+interface SeoFields {
+  title?: string;
+  description?: string;
+  ogTitle?: Maybe<string>;
+  ogDescription?: Maybe<string>;
+  ogImage?: Maybe<string>;
+  slug: string;
+  keywords: string[];
+  seoNoIndex: boolean;
+  pageType: PageType;
+}
+
+async function defaultSeoMetadata(fields: SeoFields): Promise<Metadata> {
+  const { slug, seoNoIndex } = fields;
   const siteConfig = await resolveSiteConfig();
   const baseUrl = getBaseUrl();
   const pageUrl = buildPageUrl({ baseUrl, slug });
 
   const defaultTitle = extractTitle({
-    pageTitle,
+    pageTitle: fields.title,
     slug,
     siteTitle: siteConfig.title,
   });
-  const defaultDescription = pageDescription || siteConfig.description;
-  const socialTitle = ogTitle || defaultTitle;
-  const socialDescription = ogDescription || defaultDescription;
-  const allKeywords = [...siteConfig.keywords, ...pageKeywords];
 
-  // Per-page image wins, else the Settings default; neither = no OG image.
-  const ogImage = pageOgImage ?? siteConfig.ogImage ?? undefined;
-  const ogImages = ogImage
-    ? [
-        {
-          url: ogImage,
-          width: 1200,
-          height: 630,
-          alt: socialTitle,
-          secureUrl: ogImage,
-        },
-      ]
-    : undefined;
+  const defaultDescription = fields.description || siteConfig.description;
+
+  const card: SocialCard = {
+    title: fields.ogTitle || defaultTitle,
+    description: fields.ogDescription || defaultDescription,
+    // Per-page image wins, else the Settings default; neither = no OG image.
+    image: fields.ogImage ?? siteConfig.ogImage,
+  };
 
   // "Page / Site" tab titles, unless the title already carries the site name —
   // the homepage, and any `seoTitle` override written as a complete meta title
   // ("Careers — Acme"), which must not come out as "Careers — Acme / Acme".
   const fullTitle = withSiteTitle(defaultTitle, siteConfig.title);
 
-  // SVG first so browsers that support it take it. Each slot falls back
-  // separately: an SVG-only setting must still emit the ICO for Safari.
-  const faviconIcons = [
-    {
-      url: siteConfig.favicon?.svg ?? `${baseUrl}/favicon.svg`,
-      type: "image/svg+xml",
-    },
-    {
-      url: siteConfig.favicon?.ico ?? `${baseUrl}/favicon.ico`,
-      sizes: "16x16 32x32 48x48",
-    },
-  ];
-
   const markdownUrl =
     slug && slug !== "/" ? `${pageUrl}.md` : `${baseUrl}/index.md`;
-  const markdownTypes = seoNoIndex
-    ? undefined
-    : { "text/markdown": [{ url: markdownUrl, title: fullTitle }] };
 
-  const defaultMetadata: Metadata = {
+  return {
     title: fullTitle,
     description: defaultDescription,
     metadataBase: new URL(baseUrl),
@@ -214,32 +223,53 @@ async function getSEOMetadata(page: PageSeoData = {}): Promise<Metadata> {
     // The fallback pair lives in `public/`, not `app/`: a `favicon.ico` under
     // `app/` is a Next file convention and gets its own <link> injected next to
     // this one, which can outrank the Sanity icon.
-    icons: { icon: faviconIcons },
-    keywords: allKeywords,
+    icons: { icon: faviconIcons(siteConfig.favicon, baseUrl) },
+    keywords: [...siteConfig.keywords, ...fields.keywords],
     robots: seoNoIndex ? "noindex, nofollow" : "index, follow",
-    twitter: {
-      card: "summary_large_image",
-      images: ogImage ? [ogImage] : undefined,
-      creator: siteConfig.twitterHandle,
-      title: socialTitle,
-      description: socialDescription,
-    },
+    twitter: twitterMetadata(card, siteConfig.twitterHandle),
     alternates: {
       canonical: pageUrl,
-      types: markdownTypes,
+      types: seoNoIndex
+        ? undefined
+        : { "text/markdown": [{ url: markdownUrl, title: fullTitle }] },
     },
-    openGraph: {
-      type: pageType ?? "website",
-      countryName: "UK",
-      description: socialDescription,
-      title: socialTitle,
-      siteName: siteConfig.title,
-      images: ogImages,
-      url: pageUrl,
-    },
+    openGraph: openGraphMetadata(
+      card,
+      fields.pageType,
+      siteConfig.title,
+      pageUrl,
+    ),
   };
+}
+
+async function getSEOMetadata(page: PageSeoData = {}): Promise<Metadata> {
+  const {
+    title,
+    description,
+    ogTitle,
+    ogDescription,
+    ogImage,
+    slug = "/",
+    keywords = [],
+    seoNoIndex = false,
+    pageType = "website",
+    ...pageOverrides
+  } = page;
+
+  const defaultMetadata = await defaultSeoMetadata({
+    title,
+    description,
+    ogTitle,
+    ogDescription,
+    ogImage,
+    slug,
+    keywords,
+    seoNoIndex,
+    pageType,
+  });
 
   const { alternates: alternatesOverride, ...restOverrides } = pageOverrides;
+
   return {
     ...defaultMetadata,
     ...restOverrides,

@@ -1,3 +1,5 @@
+import { expect, test } from "vitest";
+
 import { logoCloudToMarkdown } from "./markdown";
 
 test("logoCloudToMarkdown returns empty string for a fully empty block", () => {
@@ -9,8 +11,9 @@ test("logoCloudToMarkdown renders logos as an image list when a resolver is prov
     {
       logos: [{ _key: "l1", image: { id: "img1", alt: "Acme" } }],
     },
-    { resolveImageUrl: (img) => `https://cdn.example.com/${img.id}.webp` }
+    { resolveImageUrl: (img) => `https://cdn.example.com/${img.id}.webp` },
   );
+
   expect(result).toContain("- ![Acme](https://cdn.example.com/img1.webp)");
 });
 
@@ -21,18 +24,20 @@ test("logoCloudToMarkdown wraps linked logos in a markdown link", () => {
         { _key: "l1", image: { id: "img1", alt: "Acme" }, href: "/acme" },
       ],
     },
-    { resolveImageUrl: (img) => `https://cdn.example.com/${img.id}.webp` }
+    { resolveImageUrl: (img) => `https://cdn.example.com/${img.id}.webp` },
   );
+
   expect(result).toContain(
-    "- [![Acme](https://cdn.example.com/img1.webp)](/acme)"
+    "- [![Acme](https://cdn.example.com/img1.webp)](/acme)",
   );
 });
 
 test("logoCloudToMarkdown falls back to alt text when no resolver is provided", () => {
   const result = logoCloudToMarkdown(
     { logos: [{ _key: "l1", image: { id: "img1", alt: "Acme" } }] },
-    {}
+    {},
   );
+
   expect(result).toContain("- Acme");
   expect(result).not.toContain("![");
 });
@@ -40,8 +45,9 @@ test("logoCloudToMarkdown falls back to alt text when no resolver is provided", 
 test("logoCloudToMarkdown skips logos with '#' href links", () => {
   const result = logoCloudToMarkdown(
     { logos: [{ _key: "l1", image: { id: "img1", alt: "Acme" }, href: "#" }] },
-    { resolveImageUrl: (img) => `https://cdn.example.com/${img.id}.webp` }
+    { resolveImageUrl: (img) => `https://cdn.example.com/${img.id}.webp` },
   );
+
   expect(result).toContain("- ![Acme](https://cdn.example.com/img1.webp)");
   expect(result).not.toContain("](#)");
 });
@@ -53,7 +59,8 @@ test("logoCloudToMarkdown emits no HTML or JSX tags", () => {
         { _key: "l1", image: { id: "img1", alt: "Acme" }, href: "/acme" },
       ],
     },
-    { resolveImageUrl: (img) => `https://cdn.example.com/${img.id}.webp` }
+    { resolveImageUrl: (img) => `https://cdn.example.com/${img.id}.webp` },
   );
-  expect(result).not.toMatch(/<[A-Za-z]/);
+
+  expect(result).not.toMatch(/<[A-Za-z]/u);
 });

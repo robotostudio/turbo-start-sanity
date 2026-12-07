@@ -4,32 +4,47 @@ import { describe, expect, it } from "vitest";
 import {
   ACTIVE_REDIRECTS_QUERY,
   findRedirectLoop,
-  type RedirectPair,
   SOURCE_TAKEN_QUERY,
   validateRedirectDestination,
   validateRedirectSource,
 } from "./redirect-rules";
+import type { RedirectPair } from "./redirect-rules";
 
-describe("findRedirectLoop", () => {
+// groq-js returns `any`; each caller names the shape its query projects.
+async function groq<T>(
+  query: string,
+  dataset: object[],
+  params: Record<string, string>,
+): Promise<T> {
+  const result = await evaluate(parse(query), { dataset, params });
+
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- SAFETY: T is the shape of the caller's GROQ projection, run over the caller's own fixture.
+  return (await result.get()) as T;
+}
+
+describe(findRedirectLoop, () => {
   it("allows two sources to share one destination", () => {
     const existing = [{ source: "/a", destination: "/c" }];
+
     expect(
-      findRedirectLoop({ source: "/b", destination: "/c" }, existing)
-    ).toBe(null);
+      findRedirectLoop({ source: "/b", destination: "/c" }, existing),
+    ).toBeNull();
   });
 
   it("allows a chain that ends somewhere else", () => {
     const existing = [{ source: "/b", destination: "/c" }];
+
     expect(
-      findRedirectLoop({ source: "/a", destination: "/b" }, existing)
-    ).toBe(null);
+      findRedirectLoop({ source: "/a", destination: "/b" }, existing),
+    ).toBeNull();
   });
 
   it("rejects a redirect that points back at its own source", () => {
     const existing = [{ source: "/b", destination: "/a" }];
+
     expect(
-      findRedirectLoop({ source: "/a", destination: "/b" }, existing)
-    ).toEqual(["/a", "/b", "/a"]);
+      findRedirectLoop({ source: "/a", destination: "/b" }, existing),
+    ).toStrictEqual(["/a", "/b", "/a"]);
   });
 
   it("rejects a longer loop through other redirects", () => {
@@ -37,9 +52,10 @@ describe("findRedirectLoop", () => {
       { source: "/b", destination: "/c" },
       { source: "/c", destination: "/a" },
     ];
+
     expect(
-      findRedirectLoop({ source: "/a", destination: "/b" }, existing)
-    ).toEqual(["/a", "/b", "/c", "/a"]);
+      findRedirectLoop({ source: "/a", destination: "/b" }, existing),
+    ).toStrictEqual(["/a", "/b", "/c", "/a"]);
   });
 
   it("stops on a loop that does not include the new redirect", () => {
@@ -47,13 +63,14 @@ describe("findRedirectLoop", () => {
       { source: "/b", destination: "/c" },
       { source: "/c", destination: "/b" },
     ];
+
     expect(
-      findRedirectLoop({ source: "/a", destination: "/b" }, existing)
-    ).toBe(null);
+      findRedirectLoop({ source: "/a", destination: "/b" }, existing),
+    ).toBeNull();
   });
 });
 
-describe("SOURCE_TAKEN_QUERY", () => {
+describe(SOURCE_TAKEN_QUERY, () => {
   const dataset = [
     { _id: "other", _type: "redirect", source: { current: "/Old-Page.html" } },
     {
@@ -68,33 +85,42 @@ describe("SOURCE_TAKEN_QUERY", () => {
     { _id: "page", _type: "page", source: { current: "/elsewhere" } },
   ];
 
-  async function countTaken(source: string): Promise<number> {
-    const result = await evaluate(parse(SOURCE_TAKEN_QUERY), {
-      dataset,
-      params: { draft: "drafts.me", published: "me", source },
+  async function countTaken(source: string) {
+    return groq<number>(SOURCE_TAKEN_QUERY, dataset, {
+      draft: "drafts.me",
+      published: "me",
+      source,
     });
-    return (await result.get()) as number;
   }
 
   it("finds another redirect from the same source, in any case", async () => {
-    expect(await countTaken("/old-page.html")).toBe(1);
+    await expect(countTaken("/old-page.html")).resolves.toBe(1);
   });
 
   it("counts an inactive redirect", async () => {
-    expect(await countTaken("/archived")).toBe(1);
+    await expect(countTaken("/archived")).resolves.toBe(1);
   });
 
   it("ignores this redirect's own published, draft and release copies", async () => {
-    expect(await countTaken("/mine")).toBe(0);
+    await expect(countTaken("/mine")).resolves.toBe(0);
   });
 
   it("ignores other document types and new sources", async () => {
-    expect(await countTaken("/elsewhere")).toBe(0);
-    expect(await countTaken("/new")).toBe(0);
+    await expect(countTaken("/elsewhere")).resolves.toBe(0);
+    await expect(countTaken("/new")).resolves.toBe(0);
   });
 });
 
-describe("ACTIVE_REDIRECTS_QUERY", () => {
+interface RedirectRow {
+  _id: string;
+  _type: string;
+  status: string;
+  source?: { current: string };
+  destination?: { current: string };
+  _system?: { delete: boolean };
+}
+
+describe(ACTIVE_REDIRECTS_QUERY, () => {
   // [_id, status, source, destination]; undefined leaves the field out.
   const rows: [string, string, string?, string?][] = [
     ["live", "active", "/b", "/a"],
@@ -111,25 +137,35 @@ describe("ACTIVE_REDIRECTS_QUERY", () => {
     ["removed", "active", "/i", "/a"],
     ["versions.r2.removed", "active", "/i", "/a"],
   ];
-  const dataset = rows.map(([_id, status, source, destination]) => ({
-    _id,
-    _type: "redirect",
-    status,
-    ...(source && { source: { current: source } }),
-    ...(destination && { destination: { current: destination } }),
-    ...(_id === "versions.r2.removed" && { _system: { delete: true } }),
-  }));
 
-  async function otherRedirects(release: string): Promise<RedirectPair[]> {
-    const result = await evaluate(parse(ACTIVE_REDIRECTS_QUERY), {
-      dataset,
-      params: { draft: "drafts.me", published: "me", release },
+  const dataset = rows.map(([_id, status, source, destination]) => {
+    const doc: RedirectRow = { _id, _type: "redirect", status };
+
+    if (source) {
+      doc.source = { current: source };
+    }
+
+    if (destination) {
+      doc.destination = { current: destination };
+    }
+
+    if (_id === "versions.r2.removed") {
+      doc._system = { delete: true };
+    }
+
+    return doc;
+  });
+
+  async function otherRedirects(release: string) {
+    return groq<RedirectPair[]>(ACTIVE_REDIRECTS_QUERY, dataset, {
+      draft: "drafts.me",
+      published: "me",
+      release,
     });
-    return (await result.get()) as RedirectPair[];
   }
 
   it("returns only other published, active, complete redirects", async () => {
-    expect(await otherRedirects("")).toEqual([
+    await expect(otherRedirects("")).resolves.toStrictEqual([
       { source: "/b", destination: "/a" },
       { source: "/h", destination: "/a" },
       { source: "/i", destination: "/a" },
@@ -137,7 +173,7 @@ describe("ACTIVE_REDIRECTS_QUERY", () => {
   });
 
   it("lays this redirect's release over the published ones", async () => {
-    expect(await otherRedirects("r2")).toEqual([
+    await expect(otherRedirects("r2")).resolves.toStrictEqual([
       { source: "/b", destination: "/a" },
       { source: "/h", destination: "/z" },
       { source: "/g", destination: "/a" },
@@ -148,16 +184,17 @@ describe("ACTIVE_REDIRECTS_QUERY", () => {
     expect(
       findRedirectLoop(
         { source: "/a", destination: "/g" },
-        await otherRedirects("r2")
-      )
-    ).toEqual(["/a", "/g", "/a"]);
+        await otherRedirects("r2"),
+      ),
+    ).toStrictEqual(["/a", "/g", "/a"]);
   });
 
   // auto-redirect, on a rename of /b back to /a, switches /a -> /b off and
   // writes /b -> /a. Publishing /b -> /a must not see a loop then.
   async function loopFor(status: string) {
-    const result = await evaluate(parse(ACTIVE_REDIRECTS_QUERY), {
-      dataset: [
+    const existing = await groq<RedirectPair[]>(
+      ACTIVE_REDIRECTS_QUERY,
+      [
         {
           _id: "r-a",
           _type: "redirect",
@@ -166,33 +203,32 @@ describe("ACTIVE_REDIRECTS_QUERY", () => {
           destination: { current: "/b" },
         },
       ],
-      params: { draft: "drafts.r-b", published: "r-b", release: "" },
-    });
-    return findRedirectLoop(
-      { source: "/b", destination: "/a" },
-      (await result.get()) as RedirectPair[]
+      { draft: "drafts.r-b", published: "r-b", release: "" },
     );
+
+    return findRedirectLoop({ source: "/b", destination: "/a" }, existing);
   }
 
   it("flags an active redirect back to the same URL", async () => {
-    expect(await loopFor("active")).toEqual(["/b", "/a", "/b"]);
+    await expect(loopFor("active")).resolves.toStrictEqual(["/b", "/a", "/b"]);
   });
 
   it("ignores an inactive one, so a rename back can still be published", async () => {
-    expect(await loopFor("inactive")).toBe(null);
+    await expect(loopFor("inactive")).resolves.toBeNull();
   });
 });
 
 describe("findRedirectLoop ignores case, like Next", () => {
   it("rejects a loop that differs only in capitals", () => {
     const existing = [{ source: "/b", destination: "/old-page" }];
+
     expect(
-      findRedirectLoop({ source: "/Old-Page", destination: "/b" }, existing)
-    ).toEqual(["/Old-Page", "/b", "/old-page"]);
+      findRedirectLoop({ source: "/Old-Page", destination: "/b" }, existing),
+    ).toStrictEqual(["/Old-Page", "/b", "/old-page"]);
   });
 });
 
-describe("validateRedirectSource", () => {
+describe(validateRedirectSource, () => {
   it.each([
     "/old-page",
     "/blog/old-post",
@@ -212,10 +248,10 @@ describe("validateRedirectSource", () => {
     ["/old*", "*"],
     ["/old+page", "+"],
     ["/old{page}", "{"],
-    ["/old\\page", "\\"],
+    [String.raw`/old\page`, "\\"],
   ])("rejects %s", (path, character) => {
     expect(validateRedirectSource(path)).toBe(
-      `The URL can't contain "${character}". Remove it or replace it with a hyphen.`
+      `The URL can't contain "${character}". Remove it or replace it with a hyphen.`,
     );
   });
 
@@ -223,31 +259,31 @@ describe("validateRedirectSource", () => {
     "rejects the query in %s",
     (path) => {
       expect(validateRedirectSource(path)).toBe(
-        "Leave out the ? and everything after it. Redirects match the page address only."
+        "Leave out the ? and everything after it. Redirects match the page address only.",
       );
-    }
+    },
   );
 
   it("rejects the fragment in /old#section", () => {
     expect(validateRedirectSource("/old#section")).toBe(
-      "Leave out the # and everything after it. Redirects match the page address only."
+      "Leave out the # and everything after it. Redirects match the page address only.",
     );
   });
 
   it("rejects a trailing slash", () => {
     expect(validateRedirectSource("/my-post/")).toBe(
-      "Leave off the / at the end"
+      "Leave off the / at the end",
     );
   });
 
   it("needs a leading slash", () => {
     expect(validateRedirectSource("old-page")).toBe(
-      "The URL must start with a forward slash (/)"
+      "The URL must start with a forward slash (/)",
     );
   });
 });
 
-describe("validateRedirectDestination", () => {
+describe(validateRedirectDestination, () => {
   it.each(["/new-page", "/blog/new-post", "/"])("accepts %s", (path) => {
     expect(validateRedirectDestination(path)).toBe(true);
   });
@@ -256,6 +292,6 @@ describe("validateRedirectDestination", () => {
     "rejects %s",
     (path) => {
       expect(validateRedirectDestination(path)).not.toBe(true);
-    }
+    },
   );
 });

@@ -1,12 +1,15 @@
 {
   "name": "@workspace/sanity",
   "version": "0.0.1",
-  "type": "module",
   "private": true,
+  "type": "module",
+  "exports": {
+    "./client": "./src/client.ts",
+    "./query": "./src/query.ts",
+    "./live": "./src/live.ts",
+    "./types": "./src/sanity.types.ts"
+  },
   "scripts": {
-    "lint": "biome lint .",
-    "format": "biome format --write .",
-    "format:check": "biome format .",
     "check-types": "tsc --noEmit",
     "test": "vitest run"
   },
@@ -27,11 +30,5 @@
     "sanity": "catalog:",
     "typescript": "catalog:",
     "vitest": "catalog:"
-  },
-  "exports": {
-    "./client": "./src/client.ts",
-    "./query": "./src/query.ts",
-    "./live": "./src/live.ts",
-    "./types": "./src/sanity.types.ts"
   }
 }

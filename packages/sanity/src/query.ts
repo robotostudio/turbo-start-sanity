@@ -1,8 +1,8 @@
 import { ctaGroqProjection } from "@workspace/sanity-blocks/cta/cta.groq";
 import { faqAccordionGroqProjection } from "@workspace/sanity-blocks/faq-accordion/faq-accordion.groq";
 import { featureCardsIconGroqProjection } from "@workspace/sanity-blocks/feature-cards-icon/feature-cards-icon.groq";
-import { heroGroqProjection } from "@workspace/sanity-blocks/hero/hero.groq";
 import { heroSplitGroqProjection } from "@workspace/sanity-blocks/hero-split/hero-split.groq";
+import { heroGroqProjection } from "@workspace/sanity-blocks/hero/hero.groq";
 import {
   imageFields,
   richTextFragment,
@@ -15,47 +15,12 @@ import { subscribeNewsletterGroqProjection } from "@workspace/sanity-blocks/subs
 import { videoFeatureGroqProjection } from "@workspace/sanity-blocks/video-feature/video-feature.groq";
 import { defineQuery } from "next-sanity";
 
-const imageFragment = /* groq */ `
-  image {
-    ${imageFields}
-  }
-`;
-
-const blogAuthorFragment = /* groq */ `
-  authors[0]->{
-    _id,
-    name,
-    position,
-    ${imageFragment}
-  }
-`;
-
-const blogCardFragment = /* groq */ `
-  _type,
-  _id,
-  title,
-  description,
-  "slug":slug.current,
-  category,
-  ${imageFragment},
-  publishedAt,
-  ${blogAuthorFragment}
-`;
-
-const buttonsFragment = /* groq */ `
-  buttons[]{
-    text,
-    variant,
-    _key,
-    _type,
-    "openInNewTab": url.openInNewTab,
-    "href": select(
-      url.type == "internal" => url.internal->slug.current,
-      url.type == "external" => url.external,
-      url.href
-    ),
-  }
-`;
+import {
+  blogAuthorFragment,
+  blogCardFragment,
+  buttonsFragment,
+  imageFragment,
+} from "./query-fragments";
 
 // Page builder block fragments are owned by their respective block packages
 // in @workspace/sanity-blocks, imported above, so the GROQ projection and
@@ -251,6 +216,7 @@ export const querySitemapData = defineQuery(`{
     title
   }
 }`);
+
 export const queryGlobalSeoSettings = defineQuery(`
   *[_type == "settings" && _id == "settings"][0]{
     _id,

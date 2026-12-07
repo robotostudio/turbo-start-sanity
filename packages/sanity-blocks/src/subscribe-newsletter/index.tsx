@@ -5,6 +5,7 @@ import type { SanityImageData } from "@workspace/sanity-blocks/internal/sanity-i
 import { SanityImage } from "@workspace/sanity-blocks/internal/sanity-image";
 import { cn } from "@workspace/tailwind-config/utils";
 import { useId } from "react";
+import type { JSX } from "react";
 
 import { SubscribeNewsletterForm } from "./subscribe-newsletter-form";
 import type { NewsletterSignup } from "./subscribe-state";
@@ -32,6 +33,7 @@ function TestimonialPanel({
   testimonial,
 }: Readonly<{ testimonial: NewsletterTestimonial }>) {
   const { eyebrow, quote, authorImage, authorName, authorRole } = testimonial;
+
   return (
     <div className="bleed-x bg-grid-dots p-[var(--container-px,0.5rem)] text-zinc-800 lg:mx-0 lg:p-8 dark:text-zinc-50">
       <div className="flex h-full flex-col gap-12 bg-background p-8">
@@ -75,7 +77,7 @@ function TestimonialPanel({
 // Tells an editor why the preview has no form. Visitors never get it.
 function SetupNote() {
   return (
-    <p className="border border-muted-foreground/40 border-dashed px-4 py-3 text-muted-foreground text-sm leading-5">
+    <p className="border border-dashed border-muted-foreground/40 px-4 py-3 text-sm leading-5 text-muted-foreground">
       Sign-up form hidden: set{" "}
       <code className="font-mono text-foreground">
         NEWSLETTER_SUBSCRIBE_URL
@@ -84,24 +86,86 @@ function SetupNote() {
   );
 }
 
+function SubscribeHeading({
+  subTitle,
+  title,
+}: Readonly<Pick<SubscribeNewsletterProps, "subTitle" | "title">>) {
+  return (
+    <div className="flex flex-col items-start gap-5">
+      {title && (
+        <h2
+          className="max-w-none text-4xl leading-tight font-normal tracking-[-0.24px] text-balance text-foreground sm:text-5xl"
+          data-inline-edit
+        >
+          {title}
+        </h2>
+      )}
+      {subTitle && (
+        <RichText
+          className="max-w-[360px] body-text text-muted-foreground"
+          richText={subTitle}
+        />
+      )}
+    </div>
+  );
+}
+
+/** The form, or the editor's setup note, and the helper text under it. */
+function SubscribeSignup({
+  helperText,
+  signup,
+}: Readonly<{ helperText?: RichTextValue; signup: NewsletterSignup }>) {
+  const helperId = useId();
+
+  if (signup.status === "hidden") {
+    return null;
+  }
+
+  return (
+    <div className="flex w-full flex-col items-start gap-3">
+      {signup.status === "form" ? (
+        <SubscribeNewsletterForm
+          action={signup.action}
+          helperId={helperText ? helperId : undefined}
+        />
+      ) : (
+        <SetupNote />
+      )}
+      {helperText && (
+        <div id={helperId}>
+          <RichText
+            className="text-sm leading-5 text-muted-foreground [&_a]:rounded-none [&_a]:font-medium [&_a]:text-foreground [&_a]:underline [&_a]:decoration-solid"
+            richText={helperText}
+          />
+        </div>
+      )}
+    </div>
+  );
+}
+
+// A cleared Sanity object is still truthy; only treat the testimonial as
+// present when it actually carries content.
+function hasContent(testimonial?: NewsletterTestimonial | null) {
+  return Boolean(
+    testimonial &&
+    (testimonial.eyebrow ||
+      testimonial.authorName ||
+      testimonial.authorRole ||
+      testimonial.authorImage?.id ||
+      (Array.isArray(testimonial.quote) && testimonial.quote.length > 0)),
+  );
+}
+
+const HIDDEN_SIGNUP: NewsletterSignup = { status: "hidden" };
+
 export function SubscribeNewsletter({
-  signup = { status: "hidden" },
+  signup = HIDDEN_SIGNUP,
   title,
   subTitle,
   helperText,
   testimonial,
-}: Readonly<SubscribeNewsletterProps>) {
-  const helperId = useId();
-  // A cleared Sanity object is still truthy; only treat the testimonial as
-  // present when it actually carries content.
-  const hasTestimonialContent = Boolean(
-    testimonial &&
-      (testimonial.eyebrow ||
-        testimonial.authorName ||
-        testimonial.authorRole ||
-        testimonial.authorImage?.id ||
-        (Array.isArray(testimonial.quote) && testimonial.quote.length > 0))
-  );
+}: Readonly<SubscribeNewsletterProps>): JSX.Element {
+  const hasTestimonialContent = hasContent(testimonial);
 
   return (
     <section className="block-section">
@@ -109,46 +173,12 @@ export function SubscribeNewsletter({
         <div
           className={cn(
             hasTestimonialContent &&
-              "grid items-start gap-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.35fr)] lg:items-stretch lg:gap-48"
+              "grid items-start gap-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.35fr)] lg:items-stretch lg:gap-48",
           )}
         >
           <div className="flex max-w-3xl flex-col items-start gap-8 pb-12">
-            <div className="flex flex-col items-start gap-5">
-              {title && (
-                <h2
-                  className="max-w-none text-balance font-normal text-4xl text-foreground leading-tight tracking-[-0.24px] sm:text-5xl"
-                  data-inline-edit
-                >
-                  {title}
-                </h2>
-              )}
-              {subTitle && (
-                <RichText
-                  className="body-text max-w-[360px] text-muted-foreground"
-                  richText={subTitle}
-                />
-              )}
-            </div>
-            {signup.status !== "hidden" && (
-              <div className="flex w-full flex-col items-start gap-3">
-                {signup.status === "form" ? (
-                  <SubscribeNewsletterForm
-                    action={signup.action}
-                    helperId={helperText ? helperId : undefined}
-                  />
-                ) : (
-                  <SetupNote />
-                )}
-                {helperText && (
-                  <div id={helperId}>
-                    <RichText
-                      className="text-muted-foreground text-sm leading-5 [&_a]:rounded-none [&_a]:font-medium [&_a]:text-foreground [&_a]:underline [&_a]:decoration-solid"
-                      richText={helperText}
-                    />
-                  </div>
-                )}
-              </div>
-            )}
+            <SubscribeHeading subTitle={subTitle} title={title} />
+            <SubscribeSignup helperText={helperText} signup={signup} />
           </div>
           {hasTestimonialContent && testimonial && (
             <TestimonialPanel testimonial={testimonial} />

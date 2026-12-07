@@ -6,5 +6,5 @@ import { stegaClean } from "next-sanity";
  * trimmed value: an untitled or blank title must not render an empty heading.
  */
 export function hasHeadingText(title: string | null | undefined): boolean {
-  return Boolean(stegaClean(title ?? "").trim());
+  return Boolean(stegaClean(title || "").trim());
 }

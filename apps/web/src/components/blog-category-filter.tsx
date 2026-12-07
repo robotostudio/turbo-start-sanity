@@ -3,19 +3,24 @@
 import { cn } from "@workspace/tailwind-config/utils";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import type { JSX } from "react";
 import { startTransition, useOptimistic } from "react";
 
 import { BLOG_CATEGORIES } from "@/lib/blog-categories";
 
 function categoryHref(category: string, query: string | null) {
   const params = new URLSearchParams();
+
   if (category) {
     params.set("category", category);
   }
+
   if (query) {
     params.set("q", query);
   }
+
   const search = params.toString();
+
   return search ? `/blog?${search}` : "/blog";
 }
 
@@ -27,7 +32,7 @@ export function BlogCategoryFilter({
   activeCategory: string;
   className?: string;
   searchQuery: string;
-}>) {
+}>): JSX.Element {
   const router = useRouter();
   const [shownCategory, setShownCategory] = useOptimistic(activeCategory);
 
@@ -44,18 +49,20 @@ export function BlogCategoryFilter({
           <Link
             aria-current={isActive ? "page" : undefined}
             className={cn(
-              "focus-ring inline-flex w-max items-center rounded-none px-1 py-px font-mono text-sm uppercase tracking-wide transition-colors",
+              "focus-ring inline-flex w-max items-center rounded-none px-1 py-px font-mono text-sm tracking-wide uppercase transition-colors",
               isActive
                 ? "bg-accent-green text-accent-green-foreground"
-                : "text-muted-foreground hover:text-foreground"
+                : "text-muted-foreground hover:text-foreground",
             )}
             href={href}
             key={value || "all"}
             onNavigate={(event) => {
               event.preventDefault();
-              const query = new URLSearchParams(window.location.search).get(
-                "q"
+
+              const query = new URLSearchParams(globalThis.location.search).get(
+                "q",
               );
+
               startTransition(() => {
                 setShownCategory(value);
                 router.push(categoryHref(value, query));

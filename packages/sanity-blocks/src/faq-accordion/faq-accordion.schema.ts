@@ -1,5 +1,6 @@
 import { MessageCircle } from "lucide-react";
 import { defineArrayMember, defineField, defineType } from "sanity";
+import type { Reference } from "sanity";
 
 export const faqAccordionSchema = defineType({
   name: "faqAccordion",
@@ -96,8 +97,14 @@ export const faqAccordionSchema = defineType({
               title: "title",
               faqs: "faqs",
             },
-            prepare: ({ title, faqs }) => ({
-              title: title ?? "Untitled category",
+            prepare: ({
+              title,
+              faqs,
+            }: {
+              title?: string;
+              faqs?: Reference[];
+            }) => ({
+              title: title || "Untitled category",
               subtitle: `${faqs?.length ?? 0} FAQ${
                 faqs?.length === 1 ? "" : "s"
               }`,
@@ -111,8 +118,8 @@ export const faqAccordionSchema = defineType({
     select: {
       title: "title",
     },
-    prepare: ({ title }) => ({
-      title: title ?? "Untitled",
+    prepare: ({ title }: { title?: string }) => ({
+      title: title || "Untitled",
       subtitle: "FAQ Accordion",
     }),
   },

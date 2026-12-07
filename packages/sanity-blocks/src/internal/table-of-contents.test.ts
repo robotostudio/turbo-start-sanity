@@ -1,5 +1,8 @@
+import { expect, test } from "vitest";
+
 import { headingChildrenToSlug } from "./heading-slug";
-import { getTableOfContents, type TocBlock } from "./table-of-contents";
+import { getTableOfContents } from "./table-of-contents";
+import type { TocBlock } from "./table-of-contents";
 
 const heading = (
   style: string,
@@ -19,9 +22,11 @@ test("nests an h4 under the h2 before it when there is no h3", () => {
     heading("h2", "c", "Deploy"),
   ]);
 
-  expect(toc.map((item) => item.text)).toEqual(["Setup", "Deploy"]);
-  expect(toc[0]?.children.map((item) => item.text)).toEqual(["Environment"]);
-  expect(toc[1]?.children).toEqual([]);
+  expect(toc.map((item) => item.text)).toStrictEqual(["Setup", "Deploy"]);
+  expect(toc[0]?.children.map((item) => item.text)).toStrictEqual([
+    "Environment",
+  ]);
+  expect(toc[1]?.children).toStrictEqual([]);
 });
 
 test("keeps a leading h3 at the top level", () => {
@@ -31,8 +36,11 @@ test("keeps a leading h3 at the top level", () => {
     heading("h3", "c", "Tokens"),
   ]);
 
-  expect(toc.map((item) => item.text)).toEqual(["Before you start", "Setup"]);
-  expect(toc[1]?.children.map((item) => item.text)).toEqual(["Tokens"]);
+  expect(toc.map((item) => item.text)).toStrictEqual([
+    "Before you start",
+    "Setup",
+  ]);
+  expect(toc[1]?.children.map((item) => item.text)).toStrictEqual(["Tokens"]);
 });
 
 test("gives a heading split across spans the slug rich text puts on it", () => {
@@ -41,6 +49,7 @@ test("gives a heading split across spans the slug rich text puts on it", () => {
     { _type: "span", text: "Sanity" },
     { _type: "span", text: " Live" },
   ];
+
   const [item] = getTableOfContents([
     { _type: "block", _key: "a", style: "h2", children },
   ]);
@@ -58,7 +67,7 @@ test("skips paragraphs, other block types and empty headings", () => {
     heading("h2", "d", "Setup"),
   ]);
 
-  expect(toc.map((item) => item.text)).toEqual(["Setup"]);
+  expect(toc.map((item) => item.text)).toStrictEqual(["Setup"]);
 });
 
 test("prefixes ids with toc- and falls back to the slug without a key", () => {
@@ -71,10 +80,10 @@ test("prefixes ids with toc- and falls back to the slug without a key", () => {
     },
   ]);
 
-  expect(toc.map((item) => item.id)).toEqual(["toc-abc", "toc-deploy"]);
+  expect(toc.map((item) => item.id)).toStrictEqual(["toc-abc", "toc-deploy"]);
 });
 
 test("returns an empty list for missing rich text", () => {
-  expect(getTableOfContents(null)).toEqual([]);
-  expect(getTableOfContents(undefined)).toEqual([]);
+  expect(getTableOfContents(null)).toStrictEqual([]);
+  expect(getTableOfContents(undefined)).toStrictEqual([]);
 });

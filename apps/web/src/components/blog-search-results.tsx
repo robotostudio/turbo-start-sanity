@@ -1,6 +1,6 @@
 import { cn } from "@workspace/tailwind-config/utils";
 import Link from "next/link";
-import type { ReactNode } from "react";
+import type { ReactNode, JSX } from "react";
 
 import { BlogList } from "@/components/blog-list";
 import type { Blog } from "@/types";
@@ -27,11 +27,11 @@ function SearchResultsHeader({
 }>) {
   return (
     <div className="grid gap-1">
-      <h2 className="text-balance font-normal text-2xl tracking-tight">
+      <h2 className="text-2xl font-normal tracking-tight text-balance">
         Search results for <Term>{query}</Term>
         {categoryLabel ? ` in ${categoryLabel}` : null}
       </h2>
-      <p className="text-muted-foreground text-sm tabular-nums">
+      <p className="text-sm text-muted-foreground tabular-nums">
         {count === 0
           ? "No articles found"
           : `${count} article${count === 1 ? "" : "s"} found`}
@@ -89,7 +89,7 @@ export function BlogSearchResults({
   clearHref,
   results,
   searchQuery,
-}: BlogSearchResultsProps) {
+}: BlogSearchResultsProps): JSX.Element {
   if (results.length === 0) {
     return (
       <section className={cn("min-h-full", FADE_IN)}>

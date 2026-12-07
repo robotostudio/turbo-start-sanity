@@ -1,26 +1,28 @@
 import { CTABlock } from "@workspace/sanity-blocks/cta/index";
+import { capture } from "@workspace/sanity-blocks/internal/testing/capture";
 import { renderToStaticMarkup } from "react-dom/server";
+import { expect, test } from "vitest";
 
-test("CTABlock renders primary content", () => {
+test("the CTA block renders primary content", () => {
   const html = renderToStaticMarkup(
     <CTABlock
       eyebrow="Contact"
       title="Launch with confidence"
       buttons={[{ _key: "btn-1", href: "/contact", text: "Contact us" }]}
-    />
+    />,
   );
 
-  expect(html).toMatch(/Launch with confidence/);
-  expect(html).toMatch(/Contact us/);
+  expect(html).toMatch(/Launch with confidence/u);
+  expect(html).toMatch(/Contact us/u);
 });
 
-test("CTABlock renders no empty heading without a title", () => {
+test("cTABlock renders no empty heading without a title", () => {
   const html = renderToStaticMarkup(<CTABlock title={null} />);
 
   expect(html).not.toContain("<h2");
 });
 
-test("CTABlock lets a long button label wrap instead of clipping", () => {
+test("cTABlock lets a long button label wrap instead of clipping", () => {
   const html = renderToStaticMarkup(
     <CTABlock
       buttons={[
@@ -31,9 +33,10 @@ test("CTABlock lets a long button label wrap instead of clipping", () => {
         },
       ]}
       title="Launch with confidence"
-    />
+    />,
   );
-  const anchor = html.match(/<a [^>]*class="([^"]*)"/)?.[1] ?? "";
+
+  const anchor = capture(/<a [^>]*class="([^"]*)"/u, html);
 
   expect(anchor).toContain("whitespace-normal");
   expect(anchor).toContain("max-w-full");

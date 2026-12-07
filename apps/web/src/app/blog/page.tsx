@@ -1,16 +1,14 @@
 import { getDynamicFetchOptions } from "@workspace/sanity/live";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import type { JSX } from "react";
 import { Suspense } from "react";
 
-import { BlogPageContent } from "@/components/blog-page-content";
-import { PageBuilderJsonLd } from "@/components/page-builder-json-ld";
-import { PageBuilder } from "@/components/pagebuilder";
-import { type BlogIndexPageData, fetchBlogIndexPage } from "@/lib/blog-index";
+import { BlogIndexBody } from "@/app/blog/blog-index-body";
+import { fetchBlogIndexPage } from "@/lib/blog-index";
 import { searchBlogs } from "@/lib/blog-search";
 import { parseBlogSearchParam } from "@/lib/blog-search-query";
 import { seoFromDocument } from "@/lib/seo";
-import type { Blog } from "@/types";
 import { calculateBlogPaginationMetadata, parseBlogPageParam } from "@/utils";
 
 type BlogPageProps = Readonly<{
@@ -28,17 +26,20 @@ export async function generateMetadata({
     searchParams,
     getDynamicFetchOptions(),
   ]);
+
   const currentPage = parseBlogPageParam(page);
-  if (currentPage === null) {
+
+  if (!currentPage) {
     notFound();
   }
 
   const data = await fetchBlogIndexPage({
     currentPage,
-    category: category ?? "",
+    category: category || "",
     perspective,
     stega: false,
   });
+
   // No index document is a 404, matching the view's behavior.
   if (!data) {
     notFound();
@@ -49,20 +50,26 @@ export async function generateMetadata({
   // `totalPages` floors at 1, so page 1 of an empty blog or category survives.
   const { totalPages } = calculateBlogPaginationMetadata(
     data.total,
-    currentPage
+    currentPage,
   );
+
   if (currentPage > totalPages) {
     notFound();
   }
 
   const metadata = await seoFromDocument(data, { slug: "/blog" });
-  if (q && metadata.robots === "index, follow") {
+
+  // Any `?q=` (a string, or an array when repeated) is a search URL.
+  if ((q?.length ?? 0) > 0 && metadata.robots === "index, follow") {
     metadata.robots = "noindex, follow";
   }
+
   return metadata;
 }
 
-export default function BlogIndexPage({ searchParams }: BlogPageProps) {
+export default function BlogIndexPage({
+  searchParams,
+}: BlogPageProps): JSX.Element {
   // Deliberately unkeyed: a key would remount the boundary and repaint the
   // fallback on every pagination click; unkeyed, the previous posts stay on
   // screen until the new page resolves, so the fallback only paints on a
@@ -73,6 +80,17 @@ export default function BlogIndexPage({ searchParams }: BlogPageProps) {
     </Suspense>
   );
 }
+
+// The shell is prebuilt for /blog, so it can't know the URL. This runs before
+// first paint and hides its featured posts and list on category, search and
+// page URLs until the real page arrives.
+const HIDE_SHELL_FEATURED = `(function () {
+  var params = new URLSearchParams(location.search);
+  var page = params.get("page");
+  if (params.get("category") || params.get("q") || (page && page !== "1")) {
+    document.currentScript.closest("[data-blog-shell]").dataset.filtered = "";
+  }
+})();`;
 
 /**
  * The static shell: real published page-1 content, no loading state. A deep
@@ -93,6 +111,7 @@ async function BlogIndexShell() {
   return (
     <div data-blog-shell="">
       <div
+        // oxlint-disable-next-line react/no-danger -- a constant string, no input in it; it must run inline while the HTML parses, before first paint, and React never runs a <script> it renders
         dangerouslySetInnerHTML={{
           __html: `<script>${HIDE_SHELL_FEATURED}</script>`,
         }}
@@ -110,27 +129,19 @@ async function BlogIndexShell() {
   );
 }
 
-// The shell is prebuilt for /blog, so it can't know the URL. This runs before
-// first paint and hides its featured posts and list on category, search and
-// page URLs until the real page arrives.
-const HIDE_SHELL_FEATURED = `(function () {
-  var params = new URLSearchParams(location.search);
-  var page = params.get("page");
-  if (params.get("category") || params.get("q") || (page && page !== "1")) {
-    document.currentScript.closest("[data-blog-shell]").dataset.filtered = "";
-  }
-})();`;
-
 async function BlogIndexView({ searchParams }: BlogPageProps) {
   const [{ page, category, q }, { perspective, stega }] = await Promise.all([
     searchParams,
     getDynamicFetchOptions(),
   ]);
+
   const currentPage = parseBlogPageParam(page);
-  if (currentPage === null) {
+
+  if (!currentPage) {
     notFound();
   }
-  const activeCategory = category ?? "";
+
+  const activeCategory = category || "";
   const searchQuery = parseBlogSearchParam(q);
 
   const [data, allPostsPage, searchResults] = await Promise.all([
@@ -143,6 +154,7 @@ async function BlogIndexView({ searchParams }: BlogPageProps) {
     fetchBlogIndexPage({ currentPage: 1, category: "", perspective, stega }),
     searchQuery ? searchBlogs(searchQuery, activeCategory, perspective) : [],
   ]);
+
   if (!data) {
     notFound();
   }
@@ -151,8 +163,9 @@ async function BlogIndexView({ searchParams }: BlogPageProps) {
   // real 404 status; this covers what it lets through (drafts, a failed count).
   const { totalPages } = calculateBlogPaginationMetadata(
     data.total,
-    currentPage
+    currentPage,
   );
+
   if (currentPage > totalPages) {
     notFound();
   }
@@ -167,55 +180,5 @@ async function BlogIndexView({ searchParams }: BlogPageProps) {
       searchQuery={searchQuery}
       searchResults={searchResults}
     />
-  );
-}
-
-function BlogIndexBody({
-  data,
-  editable,
-  activeCategory,
-  currentPage,
-  featuredBlogs,
-  searchQuery,
-  searchResults,
-}: Readonly<{
-  data: BlogIndexPageData;
-  editable: boolean;
-  activeCategory: string;
-  currentPage: number;
-  featuredBlogs: Blog[];
-  searchQuery: string;
-  searchResults: Blog[];
-}>) {
-  const paginationMetadata = calculateBlogPaginationMetadata(
-    data.total,
-    currentPage
-  );
-
-  return (
-    <>
-      <PageBuilderJsonLd pageBuilder={data.pageBuilder} />
-      <BlogPageContent
-        activeCategory={activeCategory}
-        blogs={data.blogs}
-        featuredBlogs={featuredBlogs}
-        indexPageData={data}
-        paginationMetadata={paginationMetadata}
-        searchQuery={searchQuery}
-        searchResults={searchResults}
-      >
-        {data.pageBuilder && data.pageBuilder.length > 0 ? (
-          <div className="pb-16">
-            <PageBuilder
-              atPageTop={false}
-              editable={editable}
-              id={data._id}
-              pageBuilder={data.pageBuilder}
-              type={data._type}
-            />
-          </div>
-        ) : null}
-      </BlogPageContent>
-    </>
   );
 }

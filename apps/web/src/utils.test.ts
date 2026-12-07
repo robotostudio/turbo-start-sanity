@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const env: Record<string, string | undefined> = {};
 
+// oxlint-disable-next-line roboto/no-module-mocking, vitest/prefer-import-in-mock -- utils.ts reads @workspace/env/client directly; a mutable partial env fails the typed form
 vi.mock("@workspace/env/client", () => ({ env }));
 
 const { getBaseUrl, parseBlogPageParam } = await import("./utils");
@@ -9,8 +10,9 @@ const { getBaseUrl, parseBlogPageParam } = await import("./utils");
 describe("getBaseUrl", () => {
   beforeEach(() => {
     for (const key of Object.keys(env)) {
-      delete env[key];
+      Reflect.deleteProperty(env, key);
     }
+
     env.NEXT_PUBLIC_VERCEL_ENV = "development";
     env.NEXT_PUBLIC_VERCEL_URL = "https://preview.example.vercel.app";
     env.NEXT_PUBLIC_VERCEL_PROJECT_PRODUCTION_URL = "https://example.com";
@@ -19,6 +21,7 @@ describe("getBaseUrl", () => {
   it("uses NEXT_PUBLIC_SITE_URL over the Vercel vars, without a trailing slash", () => {
     env.NEXT_PUBLIC_SITE_URL = "https://site.example.org/";
     env.NEXT_PUBLIC_VERCEL_ENV = "production";
+
     expect(getBaseUrl()).toBe("https://site.example.org");
   });
 
@@ -28,6 +31,7 @@ describe("getBaseUrl", () => {
     ["development", "http://localhost:3000"],
   ])("on Vercel env %s with no site URL, returns %s", (vercelEnv, expected) => {
     env.NEXT_PUBLIC_VERCEL_ENV = vercelEnv;
+
     expect(getBaseUrl()).toBe(expected);
   });
 });
@@ -40,11 +44,11 @@ describe("parseBlogPageParam", () => {
     ["1", 1],
     ["7", 7],
     ["1000", 1000],
-    ["1001", null],
-    ["0", null],
-    ["-1", null],
-    ["1.5", null],
-    ["abc", null],
+    ["1001", 0],
+    ["0", 0],
+    ["-1", 0],
+    ["1.5", 0],
+    ["abc", 0],
   ])("%j → %j", (page, expected) => {
     expect(parseBlogPageParam(page)).toBe(expected);
   });

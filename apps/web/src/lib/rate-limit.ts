@@ -1,4 +1,5 @@
 const REQUESTS_PER_MINUTE = 5;
+
 const WINDOW_MS = 60_000;
 
 // One limiter per endpoint, so a visitor's questions and sign-ups never share
@@ -6,21 +7,28 @@ const WINDOW_MS = 60_000;
 // limit.
 export function createRateLimiter() {
   const recentRequests = new Map<string, number[]>();
+
   return function isRateLimited(key: string): boolean {
     const now = Date.now();
+
     for (const [seen, times] of recentRequests) {
       if (now - (times.at(-1) ?? 0) >= WINDOW_MS) {
         recentRequests.delete(seen);
       }
     }
+
     const recent = (recentRequests.get(key) ?? []).filter(
-      (time) => now - time < WINDOW_MS
+      (time) => now - time < WINDOW_MS,
     );
+
     const limited = recent.length >= REQUESTS_PER_MINUTE;
+
     if (!limited) {
       recent.push(now);
     }
+
     recentRequests.set(key, recent);
+
     return limited;
   };
 }

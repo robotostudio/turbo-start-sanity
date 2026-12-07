@@ -1,4 +1,6 @@
-import { startOf } from "./mux-video";
+import { expect, test } from "vitest";
+
+import { startOf } from "./mux-video-start";
 
 test("an autoplay clip waits for the play button under reduced motion", () => {
   expect(startOf(true, true)).toBe("press");

@@ -17,12 +17,13 @@ function stegaEncoded(title: string): string {
         },
       },
     },
-    { enabled: true, studioUrl: "https://studio.example", filter: () => true }
+    { enabled: true, studioUrl: "https://studio.example", filter: () => true },
   );
+
   return result.title;
 }
 
-describe("hasHeadingText", () => {
+describe(hasHeadingText, () => {
   it("is false for a missing, empty or blank title", () => {
     expect(hasHeadingText(null)).toBe(false);
     expect(hasHeadingText(undefined)).toBe(false);
@@ -32,6 +33,7 @@ describe("hasHeadingText", () => {
 
   it("is false for an empty title carrying only stega characters", () => {
     const encoded = stegaEncoded("");
+
     expect(encoded.length).toBeGreaterThan(0);
     expect(hasHeadingText(encoded)).toBe(false);
   });

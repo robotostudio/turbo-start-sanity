@@ -4,6 +4,6 @@
  * `_key`; the column's key tells them apart. The prefix also keeps a raw
  * `__proto__` link key from becoming the object's prototype.
  */
-export function menuLinkIconKey(columnKey: string, linkKey: string) {
+export function menuLinkIconKey(columnKey: string, linkKey: string): string {
   return `${columnKey}:${linkKey}`;
 }

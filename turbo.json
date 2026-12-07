@@ -37,15 +37,6 @@
     "transit": {
       "dependsOn": ["^transit"]
     },
-    "lint": {
-      "dependsOn": ["transit"]
-    },
-    "format": {
-      "dependsOn": ["transit"]
-    },
-    "format:check": {
-      "dependsOn": ["transit"]
-    },
     "check-types": {
       "dependsOn": ["transit"]
     },
