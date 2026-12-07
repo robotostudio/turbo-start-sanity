@@ -53,7 +53,12 @@ export function showBrokenLinkHint(
   href: string | null | undefined,
   text: string | null | undefined
 ): boolean {
-  logger.warn(`Dropped a link with no safe href: ${JSON.stringify(href)}`);
+  // Server only: a client render would repeat it in every visitor's console.
+  if (typeof window === "undefined") {
+    logger.warn(
+      `Dropped a link with no safe href: ${JSON.stringify(href?.slice(0, 200))}`
+    );
+  }
   return Boolean(text) && stegaClean(text) !== text;
 }
 

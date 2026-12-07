@@ -60,7 +60,17 @@ function SanityButton({
     if (showBrokenLinkHint(href, text)) {
       return <Button>Link Broken</Button>;
     }
-    return text ? <span>{text}</span> : null;
+    // Plain words, not a button, but still in the caller's type and size.
+    // `data-variant="outline"` picks up the ink callers give outline buttons
+    // (the navbar's adapts to the hero behind it); a span has no border.
+    return text ? (
+      <span
+        className={cn("inline-flex items-center", className)}
+        data-variant="outline"
+      >
+        {text}
+      </span>
+    ) : null;
   }
 
   return (
