@@ -10,6 +10,7 @@ import {
   type ReactNode,
   type SubmitEvent,
   useEffect,
+  useEffectEvent,
   useId,
   useRef,
   useState,
@@ -545,13 +546,6 @@ function FaqContactLink({ link }: Readonly<{ link: FaqLink }>) {
   );
 }
 
-// Only categories with at least one titled FAQ get a tab.
-function categoriesWithQuestions(categories: ClientFaqCategory[]) {
-  return categories.filter((category) =>
-    category.faqs.some((faq) => faq?.title)
-  );
-}
-
 export function FaqAccordionClient({
   _key,
   categories,
@@ -564,27 +558,30 @@ export function FaqAccordionClient({
 >) {
   const [activeIndex, setActiveIndex] = useState(0);
 
-  const validCategories = categoriesWithQuestions(categories);
-  const titles = validCategories.map((category) => category.title);
+  // Only categories with at least one titled FAQ get a tab.
+  const validCategories = categories.filter((category) =>
+    category.faqs.some((faq) => faq?.title)
+  );
 
-  // Opens the category the URL names once hydrated. Not in useState: the
-  // server has no query string here, and the first render must match its HTML.
-  useEffect(() => {
-    const valid = categoriesWithQuestions(categories);
+  // Opens the category the URL names, once, after hydration. Not in useState:
+  // the server has no query string here, and the first render must match its
+  // HTML. Not on every change either: a live content update would snap the
+  // tab back to whatever the URL said.
+  const openCategoryFromUrl = useEffectEvent(() => {
     setActiveIndex(
-      faqCategoryIndexFromSearch(
-        window.location.search,
-        valid.map((category) => category.title)
-      )
+      faqCategoryIndexFromSearch(window.location.search, validCategories)
     );
-  }, [categories]);
+  });
+  useEffect(() => {
+    openCategoryFromUrl();
+  }, []);
 
   // replaceState, not a push: switching tabs is not a navigation, so Back
   // leaves the page instead of stepping through every tab clicked.
   const selectCategory = (index: number) => {
     setActiveIndex(index);
     const { pathname, search, hash } = window.location;
-    const next = searchWithFaqCategory(search, titles, index);
+    const next = searchWithFaqCategory(search, validCategories, index);
     window.history.replaceState(null, "", `${pathname}${next}${hash}`);
   };
 

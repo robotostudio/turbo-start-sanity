@@ -13,33 +13,48 @@ export function faqCategorySlug(title: string | null | undefined): string {
     .replace(/^-|-$/g, "");
 }
 
+export interface FaqCategoryRef {
+  _key?: string | null;
+  title?: string | null;
+}
+
+/** Each category's value in the URL: its slug, or its `_key` when the slug is
+ * empty (a title with no ASCII letter or digit) or an earlier category already
+ * has it, so every tab can be linked to. */
+function faqCategoryParams(categories: readonly FaqCategoryRef[]): string[] {
+  const taken = new Set<string>();
+  return categories.map((category) => {
+    const slug = faqCategorySlug(category.title);
+    const value = slug && !taken.has(slug) ? slug : (category._key ?? "");
+    taken.add(value);
+    return value;
+  });
+}
+
 /** The index of the category the URL names, or 0 (the first) when it names
  * none of them. */
 export function faqCategoryIndexFromSearch(
   search: string,
-  titles: readonly (string | null | undefined)[]
+  categories: readonly FaqCategoryRef[]
 ): number {
-  const slug = new URLSearchParams(search).get(FAQ_CATEGORY_PARAM);
-  if (!slug) {
+  const value = new URLSearchParams(search).get(FAQ_CATEGORY_PARAM);
+  if (!value) {
     return 0;
   }
-  return Math.max(
-    titles.findIndex((title) => faqCategorySlug(title) === slug),
-    0
-  );
+  return Math.max(faqCategoryParams(categories).indexOf(value), 0);
 }
 
 /** The query string with the category set, or removed for the first one,
  * which is the default. Other parameters are kept. */
 export function searchWithFaqCategory(
   search: string,
-  titles: readonly (string | null | undefined)[],
+  categories: readonly FaqCategoryRef[],
   index: number
 ): string {
   const params = new URLSearchParams(search);
-  const slug = index > 0 ? faqCategorySlug(titles[index]) : "";
-  if (slug) {
-    params.set(FAQ_CATEGORY_PARAM, slug);
+  const value = index > 0 ? faqCategoryParams(categories)[index] : "";
+  if (value) {
+    params.set(FAQ_CATEGORY_PARAM, value);
   } else {
     params.delete(FAQ_CATEGORY_PARAM);
   }

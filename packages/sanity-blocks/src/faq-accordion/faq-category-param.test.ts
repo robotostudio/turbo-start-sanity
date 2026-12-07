@@ -4,7 +4,11 @@ import {
   searchWithFaqCategory,
 } from "./faq-category-param";
 
-const titles = ["General", "Billing & plans", "Self-hosting"];
+const titles = [
+  { _key: "a", title: "General" },
+  { _key: "b", title: "Billing & plans" },
+  { _key: "c", title: "Self-hosting" },
+];
 
 test("faqCategorySlug makes a title URL-safe", () => {
   expect(faqCategorySlug("Billing & plans")).toBe("billing-plans");
@@ -39,5 +43,20 @@ test("a choice survives the round trip through the URL", () => {
   for (const index of [0, 1, 2]) {
     const search = searchWithFaqCategory("", titles, index);
     expect(faqCategoryIndexFromSearch(search, titles)).toBe(index);
+  }
+});
+
+test("a category with an empty or shared slug is linked by its _key", () => {
+  const categories = [
+    { _key: "a", title: "General" },
+    { _key: "b", title: "Préférences" },
+    { _key: "c", title: "常见问题" },
+    { _key: "d", title: "General!" },
+  ];
+  expect(searchWithFaqCategory("", categories, 2)).toBe("?faq=c");
+  expect(searchWithFaqCategory("", categories, 3)).toBe("?faq=d");
+  for (const index of [0, 1, 2, 3]) {
+    const search = searchWithFaqCategory("", categories, index);
+    expect(faqCategoryIndexFromSearch(search, categories)).toBe(index);
   }
 });
