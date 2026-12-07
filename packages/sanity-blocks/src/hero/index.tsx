@@ -149,7 +149,9 @@ function HeroPosters({
 
 /**
  * Client props are serialized into the page, so a variant keeps its Mux data
- * only when `muxPlaybackId` would play it: a signed or DRM ID stays here.
+ * only when `muxPlaybackId` would play it: a signed or DRM ID stays out of
+ * the page. It is not secret: the dataset is public, so anyone can still read
+ * it from Sanity. This keeps the page from shipping an ID it never plays.
  */
 function withPlayableMux(
   variant?: HeroVideoVariant | null

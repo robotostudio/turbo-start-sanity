@@ -19,40 +19,55 @@ vi.mock("./hero-video", async (importOriginal) => ({
 }));
 
 type MediaType = "mux" | "mux-mp4" | undefined;
+type Mux = typeof READY_MUX | Omit<typeof READY_MUX, "policy">;
 
-function clientPayload(policy: string, mediaType: MediaType) {
+// `isFirst` picks the hero's layout, and each layout mounts its own toggle.
+function clientPayload(mux: Mux, mediaType: MediaType, isFirst: boolean) {
   clientProps.length = 0;
   renderToStaticMarkup(
     <HeroBlock
+      isFirst={isFirst}
       title="Hero"
-      video={{
-        light: { mediaType, mux: { ...READY_MUX, policy } },
-        dark: { mediaType, mux: { ...READY_MUX, policy } },
-      }}
+      video={{ light: { mediaType, mux }, dark: { mediaType, mux } }}
     />
   );
-  expect(clientProps.length).toBeGreaterThan(0);
+  // HeroVideo plus the toggle: both client components rendered.
+  expect(clientProps).toHaveLength(2);
   return JSON.stringify(clientProps);
 }
 
+const { policy: _policy, ...NO_POLICY } = READY_MUX;
+const WITHHELD: [string, Mux][] = [
+  ["signed", { ...READY_MUX, policy: "signed" }],
+  ["drm", { ...READY_MUX, policy: "drm" }],
+  ["errored", { ...READY_MUX, status: "errored" }],
+  ["no policy", NO_POLICY],
+];
+
 // Blank `mediaType` infers the path from the variant, so it is a path too.
 const PATHS: MediaType[] = ["mux", "mux-mp4", undefined];
-const CASES = PATHS.flatMap((mediaType) =>
-  ["signed", "drm"].map((policy) => ({ mediaType, policy }))
-);
+const LAYOUTS = [true, false];
+const each = <T,>(rows: T[]) =>
+  PATHS.flatMap((mediaType) =>
+    LAYOUTS.flatMap((isFirst) =>
+      rows.map((row) => ({ isFirst, mediaType, row }))
+    )
+  );
 
-test.each(CASES)(
-  "a $policy playback ID never reaches the client ($mediaType)",
-  ({ mediaType, policy }) => {
-    expect(clientPayload(policy, mediaType)).not.toContain(
+test.each(each(WITHHELD))(
+  "a withheld playback ID never reaches the client: $row.0, $mediaType, isFirst $isFirst",
+  ({ isFirst, mediaType, row: [, mux] }) => {
+    expect(clientPayload(mux, mediaType, isFirst)).not.toContain(
       READY_MUX.playbackId
     );
   }
 );
 
-test.each(PATHS)(
-  "a public playback ID still reaches the player (%s)",
-  (mediaType) => {
-    expect(clientPayload("public", mediaType)).toContain(READY_MUX.playbackId);
+test.each(each([READY_MUX]))(
+  "a public playback ID still reaches the player: $mediaType, isFirst $isFirst",
+  ({ isFirst, mediaType, row }) => {
+    expect(clientPayload(row, mediaType, isFirst)).toContain(
+      READY_MUX.playbackId
+    );
   }
 );
