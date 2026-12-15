@@ -19,7 +19,7 @@ import { PLACEHOLDER_SLUG } from "@/utils";
 
 export const ensureStatic = "navigation";
 // next dev logs an "instant" insight on draft navigations: expected, as the
-// draft path blocks on purpose. No instant = false here (see 71e18fa5).
+// draft path blocks on purpose.
 
 const logger = new Logger("PageSlug");
 
