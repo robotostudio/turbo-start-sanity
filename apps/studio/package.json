@@ -8,7 +8,7 @@
   "license": "MIT",
   "main": "package.json",
   "scripts": {
-    "dev": "sanity dev",
+    "dev": "NODE_PATH=../../packages/sanity/node_modules sanity dev",
     "start": "sanity start",
     "build": "sanity build",
     "deploy": "sanity deploy",
