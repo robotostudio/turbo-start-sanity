@@ -1,4 +1,4 @@
-import type { CSSProperties, JSX } from "react";
+import type { JSX } from "react";
 
 export function FooterTopBar(): JSX.Element {
   return (
@@ -80,8 +80,7 @@ export function FooterMark(): JSX.Element {
             d={frame}
             fill="url(#footer-mark-dots)"
             key={frame.slice(0, 16)}
-            // SAFETY: React's CSSProperties has no custom properties; `--frame-index` is a plain number the `.mark-frame` CSS reads.
-            style={{ "--frame-index": index } as CSSProperties}
+            style={{ "--frame-index": index }}
           />
         ))}
       </svg>
