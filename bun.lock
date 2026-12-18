@@ -275,7 +275,6 @@
     "rollup@<4.59.0": {
       ".": "^4.68.3",
     },
-    "sanity": "^7.1.0",
     "semver@<5.7.3": {
       ".": "^5.7.3",
     },
@@ -1096,7 +1095,7 @@
 
     "@robotostudio/oxc-config": ["@robotostudio/oxc-config@0.1.4", "", { "dependencies": { "@oxlint/plugins": "1.96.0" }, "peerDependencies": { "oxfmt": ">=0.81.0 <1", "oxlint": ">=1.96.0 <2", "oxlint-tsgolint": ">=7.0.2009" } }, "sha512-K7NWhcBpyjHngLbmWi9UJyJzN1lI9/Ah2kvBU5xft1YTnRgPPUAEYxN+MSZnuw76VWxLN3bY1WFYqAAZPpbYiw=="],
 
-    "@robotostudio/sanity-plugin-lucide-icon-picker": ["@robotostudio/sanity-plugin-lucide-icon-picker@1.0.2", "", { "dependencies": { "@sanity/icons": "5.2.3", "@sanity/ui": "4.4.10", "lucide-react": "1.77.0" }, "peerDependencies": { "react": "^19.2", "sanity": "^6" } }, "sha512-5VR6K/3BDWq9wD/KcRH6it+Jmj2ChUmc2OCdUyvpF1ub1iZ8SyhCLrOkShOEwd1e/nTINOuAz/HY58kvPYE2Ig=="],
+    "@robotostudio/sanity-plugin-lucide-icon-picker": ["@robotostudio/sanity-plugin-lucide-icon-picker@1.0.2", "", { "dependencies": { "@sanity/icons": "^5.2.1", "@sanity/ui": "^4.0.3", "lucide-react": "^1.34.0" }, "peerDependencies": { "react": "^19.2", "sanity": "^6" } }, "sha512-5VR6K/3BDWq9wD/KcRH6it+Jmj2ChUmc2OCdUyvpF1ub1iZ8SyhCLrOkShOEwd1e/nTINOuAz/HY58kvPYE2Ig=="],
 
     "@rolldown/binding-android-arm-eabi": ["@rolldown/binding-android-arm-eabi@1.5.1", "", { "os": "android", "cpu": "arm" }, "sha512-ZGJ1GJMeVhFHiNbnHbct7YzanG2lBXfP1hiKVck278QOe2jQhPttXQ+euA1UbwrR9QgL057bMzJZVICpFnbXAQ=="],
 
@@ -2906,10 +2905,6 @@
 
     "@portabletext/to-html/@portabletext/types": ["@portabletext/types@4.0.2", "", {}, "sha512-djfIGU9n6DRrunlvj2nIDAp17URo/nA4jSXGvf+Gupx8NLLy9fmJBZ3GL8yhqn9lSVc+cKCharjOa3aOBnWbRw=="],
 
-    "@robotostudio/sanity-plugin-lucide-icon-picker/@sanity/icons": ["@sanity/icons@5.2.3", "", { "peerDependencies": { "react": "^18 || ^19" } }, "sha512-10nE7IiuXIPIf6ufSKyNwnOE75wghEollUYzkjPUAX+5oenyE5qDFUrMD5MeC+8gxZ8KS61o8sH1mpmhpWx++w=="],
-
-    "@robotostudio/sanity-plugin-lucide-icon-picker/@sanity/ui": ["@sanity/ui@4.4.10", "", { "dependencies": { "@floating-ui/react-dom": "2.1.9", "@sanity/color": "3.0.9", "@sanity/icons": "5.2.3", "clsx": "2.1.1", "csstype": "3.2.3", "motion": "14.6.0", "react-is": "19.3.1", "react-refractor": "4.0.0", "use-effect-event": "2.0.4" }, "peerDependencies": { "react": "^19.2", "react-dom": "^19.2", "styled-components": "^6.1 || ^7.0.0-0" } }, "sha512-Dig1n0Aba6MM4pCPH357qEkb3elFQ/YzZ1JBDySIiqmf4+S7AbI0ar5cd0KHr39v8YQV2RAAjh2F6n07SmdKwQ=="],
-
     "@sanity/access-ui/@sanity/client": ["@sanity/client@8.18.0", "", { "dependencies": { "eventsource": "^5.1.4", "get-it": "^9.7.0", "obug": "^3.0.0", "rxjs": "^7.8.2" } }, "sha512-TnTpFoVOpiapDOHgEYwKcqjSB/Pp9ze3WJAX5BJ9BbXrT0bO+XtgoE8XKTszkI3rg8iZcxFPBrEvicZIi9CiHw=="],
 
     "@sanity/assist/@sanity/client": ["@sanity/client@8.18.0", "", { "dependencies": { "eventsource": "^5.1.4", "get-it": "^9.7.0", "obug": "^3.0.0", "rxjs": "^7.8.2" } }, "sha512-TnTpFoVOpiapDOHgEYwKcqjSB/Pp9ze3WJAX5BJ9BbXrT0bO+XtgoE8XKTszkI3rg8iZcxFPBrEvicZIi9CiHw=="],
@@ -3276,8 +3271,6 @@
 
     "@portabletext/sanity-bridge/@sanity/types/@sanity/media-library-types": ["@sanity/media-library-types@1.7.1", "", { "peerDependencies": { "@sanity/types": "^4.0.0 || ^5.0.0 || ^6.0.0" } }, "sha512-gugG7V+TIbHcmsWWIIukstDmz73ajD4pHPooGpMENVujtuMV8XZZHn/jgYBut6X0Afdxqk/BE9DsSQ7+1Xe1yA=="],
 
-    "@robotostudio/sanity-plugin-lucide-icon-picker/@sanity/ui/motion": ["motion@14.6.0", "", { "dependencies": { "framer-motion": "14.6.0", "tslib": "2.8.1" }, "peerDependencies": { "react": "^18.0.0 || ^19.0.0", "react-dom": "^18.0.0 || ^19.0.0" }, "optionalPeers": ["react", "react-dom"] }, "sha512-qqaZbyubgk7x3zxjPgP1l3Br/KQXol/IIV1uqb358SoN4ApcqNuV7+wyDPg/XLErmuyQL5lL8JVI/fOmDsmBKQ=="],
-
     "@sanity/access-ui/@sanity/client/eventsource": ["eventsource@5.1.4", "", { "dependencies": { "eventsource-parser": "4.1.2" } }, "sha512-awkjURTcaMUKjtEqM/78nMtFSfGcgGST6EbXGV2/E7LJXzWwnNaByn1zACiX9VluWzokVeHpjRdzo3nZr9zhMg=="],
 
     "@sanity/access-ui/@sanity/client/get-it": ["get-it@9.7.0", "", { "dependencies": { "undici": "7.30.2" }, "peerDependencies": { "vitest": ">=2.0.0" }, "optionalPeers": ["vitest"] }, "sha512-kUpzj2TuBNzPMddmW/FdTwuBl3DQRTfF3TPt/r/9C0XnulD+EDoGOkAhyvlh6hOKJdddxSYhnLWe5c0RQrQByw=="],
@@ -3614,8 +3607,6 @@
 
     "@portabletext/sanity-bridge/@sanity/types/@sanity/client/obug": ["obug@3.0.0", "", {}, "sha512-5vvB5+W7ePv+p3uqxi+RcW1XAzLW0/hxt3/4X4Lc4qHudzOhmBiBwOY6DRob4WnanAEGvNcLjF+KNOufrUoEQw=="],
 
-    "@robotostudio/sanity-plugin-lucide-icon-picker/@sanity/ui/motion/framer-motion": ["framer-motion@14.6.0", "", { "dependencies": { "motion-dom": "14.6.0", "motion-utils": "14.6.0", "tslib": "2.8.1" }, "peerDependencies": { "react": "^18.0.0 || ^19.0.0", "react-dom": "^18.0.0 || ^19.0.0" }, "optionalPeers": ["react", "react-dom"] }, "sha512-MzBgZxGgoHPfSLEXmo4o5XlZvb+nVRFdHtGjVhm6LMIEJKTt/8hNO023euL5mYyzc8llV/hQTfjnN68tNRHalw=="],
-
     "@sanity/access-ui/@sanity/client/eventsource/eventsource-parser": ["eventsource-parser@4.1.2", "", {}, "sha512-N9b0EvATDJfZj+Szg3m8WwqseQhei/mtTd6V0rCciGbI/yG24o3yBk0YVyfOZZsLVMZHWs++Zk3Aqd2y2EztnQ=="],
 
     "@sanity/assist/@sanity/client/eventsource/eventsource-parser": ["eventsource-parser@4.1.2", "", {}, "sha512-N9b0EvATDJfZj+Szg3m8WwqseQhei/mtTd6V0rCciGbI/yG24o3yBk0YVyfOZZsLVMZHWs++Zk3Aqd2y2EztnQ=="],
@@ -3757,10 +3748,6 @@
     "@inquirer/select/@inquirer/core/wrap-ansi/strip-ansi/ansi-regex": ["ansi-regex@5.0.1", "", {}, "sha512-quJQXlTSUGL2LH9SUXo8VwsY4soanhgo6LNSm84E1LBcE8s3O0wpdiRzyR9z/ZZJMlMWv37qOOb9pdJlMUEKFQ=="],
 
     "@portabletext/sanity-bridge/@sanity/types/@sanity/client/eventsource/eventsource-parser": ["eventsource-parser@4.1.2", "", {}, "sha512-N9b0EvATDJfZj+Szg3m8WwqseQhei/mtTd6V0rCciGbI/yG24o3yBk0YVyfOZZsLVMZHWs++Zk3Aqd2y2EztnQ=="],
-
-    "@robotostudio/sanity-plugin-lucide-icon-picker/@sanity/ui/motion/framer-motion/motion-dom": ["motion-dom@14.6.0", "", { "dependencies": { "motion-utils": "14.6.0" } }, "sha512-lIojTl9aYSPIkeOOSzBliy1nNvpdO3JtVzW2WgTXQlOP4ZMuJhtWO3fP7OD4TVFwlRucdvxlDSMkL+fEQnQ52A=="],
-
-    "@robotostudio/sanity-plugin-lucide-icon-picker/@sanity/ui/motion/framer-motion/motion-utils": ["motion-utils@14.6.0", "", {}, "sha512-bZJo2AmQ2aOFkaato6VXrTbkPG0XhMzivWUWSaI59pxyllj8QMQUFZ84MYRQnPkK+7dr4KldyJwF2+RM0sdq/w=="],
 
     "@sanity/cli-build/@sanity/types/@sanity/client/eventsource/eventsource-parser": ["eventsource-parser@4.1.2", "", {}, "sha512-N9b0EvATDJfZj+Szg3m8WwqseQhei/mtTd6V0rCciGbI/yG24o3yBk0YVyfOZZsLVMZHWs++Zk3Aqd2y2EztnQ=="],
 

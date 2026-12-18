@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project Overview
 
-Turbo Start Sanity — a Bun monorepo (Turborepo) with a Next.js 16 frontend and a Sanity Studio v6 CMS. Uses oxlint and oxfmt, configured by `@robotostudio/oxc-config`, for linting and formatting.
+Turbo Start Sanity — a Bun monorepo (Turborepo) with a Next.js 16 frontend and a Sanity Studio v7 CMS. Uses oxlint and oxfmt, configured by `@robotostudio/oxc-config`, for linting and formatting.
 
 ## Commands
 
@@ -58,7 +58,7 @@ as `test:coverage`, which also fails under the 55% lines floor.
 ```txt
 apps/
   web/         — Next.js 16 (App Router, React 19, React Compiler, Cache Components, Tailwind v4)
-  studio/      — Sanity Studio v6 (Vite, styled-components)
+  studio/      — Sanity Studio v7 (Vite, styled-components)
 packages/
   env/           — @workspace/env — Zod-validated env vars via @t3-oss/env-nextjs
   sanity/        — @workspace/sanity — Shared Sanity client, GROQ queries, live preview, image utils
