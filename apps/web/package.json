@@ -28,7 +28,7 @@
     "ai": "^7.0.173",
     "fuse.js": "^7.5.0",
     "lucide-react": "catalog:",
-    "next": "16.4.5",
+    "next": "16.5.3",
     "next-sanity": "13.3.4",
     "next-themes": "catalog:",
     "react": "catalog:",

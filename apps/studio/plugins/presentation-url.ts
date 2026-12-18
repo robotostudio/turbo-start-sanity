@@ -2,12 +2,13 @@ import type { SanityDocument } from "@sanity/client";
 import { EarthGlobeIcon } from "@sanity/icons/EarthGlobe";
 import { useToast } from "@sanity/ui/toast";
 import { useCallback } from "react";
-import { definePlugin, getPublishedId, useEditState } from "sanity";
+import { definePlugin, getPublishedId } from "sanity";
 import type {
   DocumentFieldAction,
   DocumentFieldActionProps,
   SlugValue,
 } from "sanity";
+import { useEditState } from "sanity/_dangerously_use_private_internals_that_do_not_follow_semver/lazy";
 import { useRouter } from "sanity/router";
 
 function getDocumentSlug(

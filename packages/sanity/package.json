@@ -26,7 +26,7 @@
     "@types/react": "catalog:",
     "@workspace/typescript-config": "workspace:*",
     "groq-js": "^2.0.3",
-    "next": "16.4.5",
+    "next": "16.5.3",
     "sanity": "catalog:",
     "typescript": "catalog:",
     "vitest": "catalog:"
