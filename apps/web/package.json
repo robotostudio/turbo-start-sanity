@@ -16,7 +16,7 @@
   "dependencies": {
     "@ai-sdk/mcp": "^2.0.99",
     "@sanity/client": "catalog:",
-    "@sanity/mutate": "^0.18.2",
+    "@sanity/mutate": "^0.18.4",
     "@sanity/visual-editing": "^6.2.1",
     "@vercel/analytics": "^2.0.1",
     "@workspace/env": "workspace:*",

@@ -15,6 +15,11 @@
       "description": "Held at 7 to match the catalog: next-sanity 13 imports `unstable__adapter`, which @sanity/client 8 removed, and next build dies loading next.config.ts. Lift when next-sanity ships a v8-compatible release.",
       "matchPackageNames": ["@sanity/client"],
       "allowedVersions": "<8"
+    },
+    {
+      "description": "Updated together: next-sanity bundles its own @sanity/visual-editing, and a second copy leaves the overlay's optimistic actor where useDocuments cannot see it, so inline edits stop saving.",
+      "matchPackageNames": ["next-sanity", "@sanity/visual-editing"],
+      "groupName": "next-sanity and visual-editing"
     }
   ]
 }
