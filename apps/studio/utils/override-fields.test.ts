@@ -1,5 +1,5 @@
-import { ConcreteRuleClass } from "sanity";
 import type { FieldDefinition } from "sanity";
+import { ConcreteRuleClass } from "sanity/_dangerously_use_private_internals_that_do_not_follow_semver/lazy";
 import { describe, expect, it } from "vitest";
 
 import { ogFields } from "@/utils/og-fields";
