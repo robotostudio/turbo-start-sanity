@@ -29,7 +29,7 @@
     "fuse.js": "^7.5.0",
     "lucide-react": "catalog:",
     "next": "16.5.3",
-    "next-sanity": "13.3.4",
+    "next-sanity": "13.5.2",
     "next-themes": "catalog:",
     "react": "catalog:",
     "react-dom": "catalog:",

@@ -48,6 +48,53 @@
   },
   {
     "type": "type",
+    "name": "analyzeStructure",
+    "value": {
+      "type": "object",
+      "attributes": {
+        "jobId": {
+          "type": "objectAttribute",
+          "value": {
+            "type": "string"
+          },
+          "optional": true
+        },
+        "completedAt": {
+          "type": "objectAttribute",
+          "value": {
+            "type": "number"
+          },
+          "optional": true
+        },
+        "title": {
+          "type": "objectAttribute",
+          "value": {
+            "type": "string"
+          },
+          "optional": true
+        },
+        "summary": {
+          "type": "objectAttribute",
+          "value": {
+            "type": "string"
+          },
+          "optional": true
+        },
+        "tags": {
+          "type": "objectAttribute",
+          "value": {
+            "type": "array",
+            "of": {
+              "type": "string"
+            }
+          },
+          "optional": true
+        }
+      }
+    }
+  },
+  {
+    "type": "type",
     "name": "moderate",
     "value": {
       "type": "object",
@@ -8131,6 +8178,14 @@
           },
           "optional": true
         },
+        "analyzeStructure": {
+          "type": "objectAttribute",
+          "value": {
+            "type": "inline",
+            "name": "analyzeStructure"
+          },
+          "optional": true
+        },
         "moderate": {
           "type": "objectAttribute",
           "value": {
@@ -8375,6 +8430,13 @@
           "type": "objectAttribute",
           "value": {
             "type": "number"
+          },
+          "optional": true
+        },
+        "apiVersion": {
+          "type": "objectAttribute",
+          "value": {
+            "type": "string"
           },
           "optional": true
         }
