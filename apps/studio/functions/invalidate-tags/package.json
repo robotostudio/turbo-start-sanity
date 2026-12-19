@@ -3,6 +3,6 @@
   "type": "module",
   "main": "index.ts",
   "dependencies": {
-    "@sanity/functions": "^1.11.0"
+    "@sanity/functions": "^1.12.1"
   }
 }
