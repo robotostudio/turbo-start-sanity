@@ -111,7 +111,8 @@ jobs:
       - name: Regenerate schema, types and thumbnails
         # A schema change needs `extract` then `type` (CLAUDE.md), and a new
         # block thumbnail needs `sync-thumbnails`, which `--ignore-scripts`
-        # skips. The example values are placeholders: none of these call Sanity.
+        # skips. The example values are placeholders: none of these need a real
+        # Sanity project.
         run: |
           cp apps/studio/.env.example apps/studio/.env
           bun run --filter studio extract
