@@ -80,12 +80,17 @@ function oneLine(text: string): string {
   return escapeMarkdown(text.replaceAll(/\s+/gu, " "));
 }
 
-function pageLines(slugs: QuerySitemapDataResult["slugPages"]): string[] {
+function pageLines({
+  homePage,
+  blogIndex,
+  slugPages,
+}: QuerySitemapDataResult): string[] {
   return [
-    mdLinkLine("Home", "/index"),
-    // A singleton, not a `page`, so it is absent from the slug list above.
-    mdLinkLine("Blog", "/blog"),
-    ...slugs.flatMap(({ slug }) => {
+    // Singletons, not `page`s, so absent from the slug list: kept out when
+    // noindex, as the sitemap keeps them out.
+    ...(homePage?.seoNoIndex ? [] : [mdLinkLine("Home", "/index")]),
+    ...(blogIndex?.seoNoIndex ? [] : [mdLinkLine("Blog", "/blog")]),
+    ...slugPages.flatMap(({ slug }) => {
       if (!slug) {
         return [];
       }
@@ -141,7 +146,7 @@ export async function GET(): Promise<Response> {
     ...(siteDescription ? [`> ${siteDescription}`] : []),
     "",
     "## Pages",
-    ...pageLines(index.slugPages),
+    ...pageLines(index),
     "",
     "## Blog",
     ...blogLines(index.blogPages),
