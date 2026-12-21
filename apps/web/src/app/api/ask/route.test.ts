@@ -15,7 +15,13 @@ interface StreamResult {
   finishReason: Promise<string>;
 }
 
-const streamText = vi.fn<(options: { prompt: string }) => StreamResult>();
+/** The parts of the `streamText` options the tests read. */
+interface StreamOptions {
+  prompt: string;
+  tools?: object;
+}
+
+const streamText = vi.fn<(options: StreamOptions) => StreamResult>();
 
 const listTools = vi.fn<() => Promise<object>>().mockResolvedValue({});
 
@@ -38,6 +44,11 @@ const createMCPClient = vi
 
 // oxlint-disable-next-line vitest/prefer-import-in-mock -- the route reads @workspace/env/server directly; a two-key env fails the typed form
 vi.mock("@workspace/env/server", () => ({ env }));
+
+// oxlint-disable-next-line vitest/prefer-import-in-mock -- getBaseUrl reads @workspace/env/client directly; a one-key env fails the typed form
+vi.mock("@workspace/env/client", () => ({
+  env: { NEXT_PUBLIC_SITE_URL: "http://localhost:3000" },
+}));
 
 // The model and the knowledge base are network boundaries.
 // oxlint-disable-next-line vitest/prefer-import-in-mock -- the route imports createMCPClient directly; a tools/close stub fails the typed MCPClient
@@ -74,14 +85,29 @@ function freshIp() {
 /** A raw request body, or a JSON one the test serializes. */
 type AskBody = string | { question?: string | number };
 
-async function ask(body: AskBody, forwardedFor: string) {
+// What the FAQ block's own fetch sends: a JSON body from the same origin.
+const SAME_ORIGIN_JSON = {
+  "content-type": "application/json",
+  "sec-fetch-site": "same-origin",
+};
+
+async function ask(
+  body: AskBody,
+  forwardedFor: string,
+  headers: Record<string, string> = SAME_ORIGIN_JSON,
+) {
   return route.POST(
     new NextRequest("http://localhost:3000/api/ask", {
       method: "POST",
-      headers: { "x-forwarded-for": forwardedFor },
+      headers: { ...headers, "x-forwarded-for": forwardedFor },
       body: typeof body === "string" ? body : JSON.stringify(body),
     }),
   );
+}
+
+// An answer that streams no text at all.
+async function* noText(): AsyncGenerator<string> {
+  yield* [];
 }
 
 function answerWith(text: string) {
@@ -215,9 +241,10 @@ describe("the /api/ask POST handler", () => {
     listTools.mockRejectedValueOnce(new Error("unreachable"));
     const failed = await ask({ question: "One?" }, freshIp());
 
-    await expect(failed.text()).resolves.toBe(
-      "Sorry, something went wrong. Please try again.",
-    );
+    expect(failed.status).toBe(502);
+    await expect(failed.json()).resolves.toStrictEqual({
+      error: "Sorry, something went wrong. Please try again.",
+    });
     expect(closeClient).toHaveBeenCalledOnce();
 
     answerWith("Back up.");
@@ -287,5 +314,198 @@ describe("the /api/ask POST handler", () => {
 
     vi.advanceTimersByTime(300_000);
     await vi.waitFor(() => expect(closeClient).toHaveBeenCalledOnce());
+  });
+
+  it.each([
+    [
+      "a cross-site page",
+      {
+        "content-type": "application/json",
+        "sec-fetch-site": "cross-site",
+        origin: "https://evil.example",
+      },
+    ],
+    [
+      "a cross-site page that claims this site's origin",
+      {
+        "content-type": "application/json",
+        "sec-fetch-site": "cross-site",
+        origin: "http://localhost:3000",
+      },
+    ],
+    [
+      "a client with no fetch metadata or origin",
+      { "content-type": "application/json" },
+    ],
+    [
+      "an older browser on another origin",
+      { "content-type": "application/json", origin: "https://evil.example" },
+    ],
+  ])(
+    "refuses %s with 403 without calling the model",
+    async (_case, headers) => {
+      const res = await ask({ question: "Hi?" }, freshIp(), headers);
+
+      expect(res.status).toBe(403);
+      expect(streamText).not.toHaveBeenCalled();
+    },
+  );
+
+  it.each([
+    ["same-site fetch metadata", { "sec-fetch-site": "same-site" }],
+    ["an older browser on this origin", { origin: "http://localhost:3000" }],
+  ])("answers a question sent with %s", async (_case, extra) => {
+    answerWith("ok");
+
+    const res = await ask({ question: "Hi?" }, freshIp(), {
+      "content-type": "application/json",
+      ...extra,
+    });
+
+    expect(res.status).toBe(200);
+  });
+
+  it.each([
+    [
+      "a text/plain",
+      {
+        "content-type": "text/plain;charset=UTF-8",
+        "sec-fetch-site": "same-origin",
+      },
+    ],
+    [
+      "a form",
+      {
+        "content-type": "application/x-www-form-urlencoded",
+        "sec-fetch-site": "same-origin",
+      },
+    ],
+    ["an untyped", { "sec-fetch-site": "same-origin" }],
+  ])(
+    "refuses %s body with 415 without calling the model",
+    async (_case, headers) => {
+      const res = await ask({ question: "Hi?" }, freshIp(), headers);
+
+      expect(res.status).toBe(415);
+      expect(streamText).not.toHaveBeenCalled();
+    },
+  );
+
+  it("accepts JSON with a charset", async () => {
+    answerWith("ok");
+
+    const res = await ask({ question: "Hi?" }, freshIp(), {
+      "content-type": "Application/JSON; charset=utf-8",
+      "sec-fetch-site": "same-origin",
+    });
+
+    expect(res.status).toBe(200);
+  });
+
+  it("hands the model only the knowledge base tools", async () => {
+    route.POST = await freshRoute();
+    listTools.mockResolvedValueOnce({
+      initial_context: {},
+      knowledge_base_search: {},
+      knowledge_base_read: {},
+      groq_query: {},
+      schema_explorer: {},
+      array_field_reader: {},
+    });
+    answerWith("ok");
+    const res = await ask({ question: "Hi?" }, freshIp());
+
+    await res.text();
+
+    expect(streamText).toHaveBeenCalledWith(
+      expect.objectContaining({
+        tools: {
+          initial_context: {},
+          knowledge_base_search: {},
+          knowledge_base_read: {},
+        },
+      }),
+    );
+  });
+
+  it("lists the tools again once the cached list is 10 minutes old", async () => {
+    vi.useFakeTimers({ toFake: ["Date", "setTimeout"] });
+    route.POST = await freshRoute();
+    answerWith("first");
+    const first = await ask({ question: "One?" }, freshIp());
+
+    await first.text();
+    vi.advanceTimersByTime(599_999);
+    answerWith("second");
+    const second = await ask({ question: "Two?" }, freshIp());
+
+    await second.text();
+
+    expect(listTools).toHaveBeenCalledOnce();
+
+    vi.advanceTimersByTime(1);
+    answerWith("third");
+    const third = await ask({ question: "Three?" }, freshIp());
+
+    await third.text();
+
+    expect(listTools).toHaveBeenCalledTimes(2);
+  });
+
+  // A stream that fails before its first chunk.
+  function failWith(cause: Error) {
+    streamText.mockReturnValue({
+      // oxlint-disable-next-line require-yield -- it fails before it yields anything.
+      textStream: (async function* () {
+        throw cause;
+      })(),
+      finishReason: Promise.resolve("error"),
+    });
+  }
+
+  it("answers 502 with the error when the model fails before any text", async () => {
+    failWith(new Error("gateway down"));
+    const res = await ask({ question: "Hi?" }, freshIp());
+
+    expect(res.status).toBe(502);
+    await expect(res.json()).resolves.toStrictEqual({
+      error: "Sorry, something went wrong. Please try again.",
+    });
+  });
+
+  it("answers 503 when the AI budget is spent", async () => {
+    failWith(Object.assign(new Error("limit"), { statusCode: 402 }));
+    const res = await ask({ question: "Hi?" }, freshIp());
+
+    expect(res.status).toBe(503);
+    await expect(res.json()).resolves.toStrictEqual({
+      error:
+        "The assistant is temporarily unavailable. Please try again later.",
+    });
+  });
+
+  it("answers 502 when the answer stops before any text", async () => {
+    streamText.mockReturnValue({
+      textStream: noText(),
+      finishReason: Promise.resolve("length"),
+    });
+    const res = await ask({ question: "Hi?" }, freshIp());
+
+    expect(res.status).toBe(502);
+  });
+
+  it("ends a partial answer with a cut-off note when it stops early", async () => {
+    streamText.mockReturnValue({
+      textStream: (async function* () {
+        yield "Half an";
+      })(),
+      finishReason: Promise.resolve("length"),
+    });
+    const res = await ask({ question: "Hi?" }, freshIp());
+
+    expect(res.status).toBe(200);
+    await expect(res.text()).resolves.toBe(
+      "Half an\n\n(The answer was cut off. Please try again.)",
+    );
   });
 });

@@ -1,12 +1,13 @@
-import { createMCPClient } from "@ai-sdk/mcp";
-import type { MCPClient } from "@ai-sdk/mcp";
 import { env } from "@workspace/env/server";
 import { Logger } from "@workspace/logger";
 import { isStepCount, streamText } from "ai";
-import type { ToolSet } from "ai";
 import type { NextRequest } from "next/server";
 
 import { clientIp, createRateLimiter } from "@/lib/rate-limit";
+import { getBaseUrl } from "@/utils";
+
+import { getKnowledgeBase } from "./knowledge-base";
+import type { AskConfig } from "./knowledge-base";
 
 const logger = new Logger("AskRoute");
 
@@ -29,9 +30,28 @@ Answer only from what those entries say. If they don't cover the question, say s
 Reply with the answer only; don't announce or describe the tool calls.
 Keep answers short: a few sentences, in plain text with no Markdown.`;
 
-interface AskConfig {
-  endpoint: string;
-  token: string;
+/**
+ * Whether the request comes from this site's own pages. A browser sets
+ * Sec-Fetch-Site and Origin itself, and a page cannot forge either, so this
+ * stops another site from making its visitors ask. It does not stop a script
+ * outside a browser, which can send any header.
+ */
+function isFromThisSite(headers: Headers): boolean {
+  const site = headers.get("sec-fetch-site");
+
+  if (site) {
+    return site === "same-origin" || site === "same-site";
+  }
+
+  return headers.get("origin") === new URL(getBaseUrl()).origin;
+}
+
+// A cross-site form or a no-cors fetch can only send text/plain or a form
+// body without a CORS preflight, so requiring JSON keeps those out too.
+function isJson(headers: Headers): boolean {
+  const type = headers.get("content-type")?.split(";")[0]?.trim();
+
+  return type?.toLowerCase() === "application/json";
 }
 
 /** The JSON a client posts. */
@@ -69,104 +89,17 @@ function isBudgetExhausted(error: unknown): error is BudgetExhaustedError {
   );
 }
 
-interface KnowledgeBase {
-  client: MCPClient;
-  tools: ToolSet;
-}
-
-// One MCP client per server instance, opened on the first question and shared
-// by the ones after it, so a question no longer pays for a connect and a tool
-// listing. The client drops itself when it fails (open, transport or session
-// error), and the next question opens a fresh one. Model errors leave it be.
-let knowledgeBase: Promise<KnowledgeBase> | undefined = undefined;
-
-// A dropped client stays open this long: questions still answering hold it,
-// and so does the library's own retry of a 408, 409, 429 or 5xx tool call,
-// which a close would turn into a "closed client" failure. Matches Vercel's
-// default function duration, so no answer outlives it.
-const DROPPED_CLIENT_CLOSE_DELAY_MS = 300_000;
-
-function dropKnowledgeBase(stale: Promise<KnowledgeBase>) {
-  if (knowledgeBase !== stale) {
-    return;
-  }
-
-  knowledgeBase = undefined;
-  setTimeout(() => {
-    void closeKnowledgeBase(stale);
-  }, DROPPED_CLIENT_CLOSE_DELAY_MS).unref();
-}
-
-async function closeKnowledgeBase(stale: Promise<KnowledgeBase>) {
-  // oxlint-disable-next-line roboto/no-swallowed-catch -- a failed open has no client to close, and the caller that awaited it already logged the error.
-  const opened = await stale.catch(() => undefined);
-
-  try {
-    await opened?.client.close();
-  } catch (error) {
-    logger.warn("Dropped knowledge base client did not close", error);
-  }
-}
-
-async function openKnowledgeBase(
-  config: AskConfig,
-  onFailure: () => void,
-): Promise<KnowledgeBase> {
-  const client = await createMCPClient({
-    transport: {
-      type: "http",
-      url: config.endpoint,
-      headers: { Authorization: `Bearer ${config.token}` },
-      onSessionExpired: onFailure,
-    },
-    onUncaughtError: (error) => {
-      logger.error("Knowledge base client failed", error);
-      onFailure();
-    },
-  });
-
-  try {
-    return { client, tools: await client.tools() };
-  } catch (error) {
-    try {
-      await client.close();
-    } catch (closeError) {
-      logger.warn("Knowledge base client did not close", closeError);
-    }
-
-    throw error;
-  }
-}
-
-// A failed open drops itself too, so the next question retries. The caller
-// that awaits `opening` reports the error.
-async function dropOnFailedOpen(opening: Promise<KnowledgeBase>) {
-  try {
-    await opening;
-  } catch {
-    dropKnowledgeBase(opening);
-  }
-}
-
-async function getKnowledgeBase(config: AskConfig): Promise<KnowledgeBase> {
-  if (!knowledgeBase) {
-    const opening: Promise<KnowledgeBase> = openKnowledgeBase(config, () => {
-      dropKnowledgeBase(opening);
-    });
-
-    knowledgeBase = opening;
-    void dropOnFailedOpen(opening);
-  }
-
-  return knowledgeBase;
-}
-
-async function streamAnswer(
+/**
+ * The answer, chunk by chunk.
+ *
+ * @yields {string} Each non-empty piece of the answer's text. Throws when the answer
+ * fails or stops early.
+ */
+async function* streamAnswer(
   config: AskConfig,
   question: string,
   signal: AbortSignal,
-  onText: (text: string) => void,
-): Promise<boolean> {
+): AsyncGenerator<string, void> {
   const { tools } = await getKnowledgeBase(config);
 
   // The stream ends quietly on error; keep it to rethrow, so the caller sees
@@ -188,7 +121,9 @@ async function streamAnswer(
   });
 
   for await (const text of result.textStream) {
-    onText(text);
+    if (text) {
+      yield text;
+    }
   }
 
   try {
@@ -199,55 +134,81 @@ async function streamAnswer(
     }
 
     if (finishReason === "content-filter") {
-      onText("Sorry, I can't answer that.");
-
-      return true;
+      yield "Sorry, I can't answer that.";
+    } else if (finishReason !== "stop") {
+      throw new Error(`The answer stopped early: ${finishReason}`);
     }
-
-    return finishReason === "stop";
   } catch (error) {
     throw streamErrors.at(-1) ?? error;
   }
 }
 
-/** The answer as a text stream; it ends with a note when the answer stops early. */
-function answerStream(
+/**
+ * Waits for the answer's first chunk, so a failure before any text gets an
+ * error status instead of a 200 that monitoring reads as an answer.
+ */
+async function answer(
   config: AskConfig,
   question: string,
+  signal: AbortSignal,
+): Promise<Response> {
+  const chunks = streamAnswer(config, question, signal);
+
+  try {
+    const first = await chunks.next();
+    const body = answerStream(first.done ? "" : first.value, chunks, signal);
+
+    return new Response(body, {
+      headers: {
+        "Cache-Control": "no-store",
+        "Content-Type": "text/plain; charset=utf-8",
+      },
+    });
+  } catch (error) {
+    if (!signal.aborted) {
+      logger.error("Ask request failed", error);
+    }
+
+    return failedAnswer(error);
+  }
+}
+
+/** The JSON error for an answer that failed before any text was sent. */
+function failedAnswer(error: unknown): Response {
+  return isBudgetExhausted(error)
+    ? Response.json({ error: UNAVAILABLE_MESSAGE }, { status: 503 })
+    : Response.json({ error: ERROR_MESSAGE }, { status: 502 });
+}
+
+/**
+ * The rest of the answer as a text stream, after its first chunk. The status
+ * is sent by then, so a later failure ends it with a cut-off note.
+ */
+function answerStream(
+  first: string,
+  rest: AsyncGenerator<string, void>,
   signal: AbortSignal,
 ): ReadableStream<Uint8Array> {
   const encoder = new TextEncoder();
 
   return new ReadableStream<Uint8Array>({
     async start(controller) {
-      let sentText = false;
-
       const send = (text: string) => {
-        if (signal.aborted || !text) {
-          return;
+        if (text && !signal.aborted) {
+          controller.enqueue(encoder.encode(text));
         }
-
-        sentText = true;
-        controller.enqueue(encoder.encode(text));
       };
 
-      // A partial answer gets a cut-off note, never a glued-on error.
-      const endEarly = (message: string) => {
-        send(sentText ? CUT_OFF_NOTE : message);
-      };
+      send(first);
 
       try {
-        const finished = await streamAnswer(config, question, signal, send);
-
-        if (!finished) {
-          endEarly(ERROR_MESSAGE);
+        for await (const text of rest) {
+          send(text);
         }
       } catch (error) {
         if (!signal.aborted) {
-          logger.error("Ask request failed", error);
-          endEarly(
-            isBudgetExhausted(error) ? UNAVAILABLE_MESSAGE : ERROR_MESSAGE,
-          );
+          logger.error("Ask request failed after the answer started", error);
+          send(CUT_OFF_NOTE);
         }
       } finally {
         if (!signal.aborted) {
@@ -266,6 +227,20 @@ export async function POST(req: NextRequest): Promise<Response> {
     return new Response("Asking isn't set up on this site yet.", {
       status: 503,
     });
+  }
+
+  if (!isFromThisSite(req.headers)) {
+    return Response.json(
+      { error: "Ask from this site's own pages." },
+      { status: 403 },
+    );
+  }
+
+  if (!isJson(req.headers)) {
+    return Response.json(
+      { error: "Send the question as JSON." },
+      { status: 415 },
+    );
   }
 
   if (isRateLimited(clientIp(req.headers))) {
@@ -287,12 +262,5 @@ export async function POST(req: NextRequest): Promise<Response> {
     );
   }
 
-  const body = answerStream({ endpoint, token }, question, req.signal);
-
-  return new Response(body, {
-    headers: {
-      "Cache-Control": "no-store",
-      "Content-Type": "text/plain; charset=utf-8",
-    },
-  });
+  return answer({ endpoint, token }, question, req.signal);
 }
