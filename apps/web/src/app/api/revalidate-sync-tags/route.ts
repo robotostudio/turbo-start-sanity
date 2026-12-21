@@ -6,10 +6,9 @@ import { revalidateTag } from "next/cache";
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 
-const logger = new Logger("RevalidateSyncTags");
+import { MAX_SYNC_TAGS } from "@/lib/sync-tags";
 
-// Cap the tag count so a caller can't force an unbounded revalidate loop.
-const MAX_TAGS = 1000;
+const logger = new Logger("RevalidateSyncTags");
 
 // Constant-time secret comparison; length-guarded so buffers match.
 function secretsMatch(provided: string, expected: string): boolean {
@@ -35,7 +34,7 @@ function isSyncTagsBody(body: unknown): body is SyncTagsBody {
   return (
     Array.isArray(syncTags) &&
     syncTags.length > 0 &&
-    syncTags.length <= MAX_TAGS &&
+    syncTags.length <= MAX_SYNC_TAGS &&
     // oxlint-disable-next-line roboto/no-runtime-typeof -- this guard is the parser at the webhook body boundary
     syncTags.every((tag) => typeof tag === "string")
   );

@@ -8,7 +8,7 @@ import { cookies, draftMode } from "next/headers";
 import { client } from "./client";
 
 // Placeholder tokens (not `sk…`) would 401 every request, so treat them as unset.
-const readToken = env.SANITY_API_READ_TOKEN.startsWith("sk")
+export const readToken = env.SANITY_API_READ_TOKEN.startsWith("sk")
   ? env.SANITY_API_READ_TOKEN
   : false;
 
