@@ -348,6 +348,9 @@ describe("the /api/ask POST handler", () => {
       const res = await ask({ question: "Hi?" }, freshIp(), headers);
 
       expect(res.status).toBe(403);
+      await expect(res.json()).resolves.toStrictEqual({
+        error: "Sorry, something went wrong. Please try again.",
+      });
       expect(streamText).not.toHaveBeenCalled();
     },
   );
@@ -451,6 +454,10 @@ describe("the /api/ask POST handler", () => {
     await third.text();
 
     expect(listTools).toHaveBeenCalledTimes(2);
+
+    // The stale client closes once questions still holding it are done.
+    vi.advanceTimersByTime(300_000);
+    await vi.waitFor(() => expect(closeClient).toHaveBeenCalledOnce());
   });
 
   // A failed model call, as the AI SDK reports it: onError gets the cause,
@@ -469,13 +476,24 @@ describe("the /api/ask POST handler", () => {
   }
 
   it("answers 502 with the error when the model fails before any text", async () => {
-    failWith(new Error("gateway down"));
+    // The route imports a fresh logger with each copy, so watch what it writes.
+    const logError = vi.spyOn(console, "error");
+    const cause = new Error("gateway down");
+
+    failWith(cause);
     const res = await ask({ question: "Hi?" }, freshIp());
 
     expect(res.status).toBe(502);
     await expect(res.json()).resolves.toStrictEqual({
       error: "Sorry, something went wrong. Please try again.",
     });
+
+    expect(logError).toHaveBeenCalledWith(
+      "[AskRoute] ERROR: Ask request failed",
+      cause,
+    );
+
+    logError.mockRestore();
   });
 
   it("answers 503 when the AI budget is spent", async () => {
@@ -512,6 +530,9 @@ describe("the /api/ask POST handler", () => {
   });
 
   it("ends a partial answer with a cut-off note when it stops early", async () => {
+    // The route imports a fresh logger with each copy, so watch what it writes.
+    const logError = vi.spyOn(console, "error");
+
     streamText.mockReturnValue({
       textStream: (async function* () {
         yield "Half an";
@@ -524,5 +545,12 @@ describe("the /api/ask POST handler", () => {
     await expect(res.text()).resolves.toBe(
       "Half an\n\n(The answer was cut off. Please try again.)",
     );
+
+    expect(logError).toHaveBeenCalledWith(
+      "[AskRoute] ERROR: Ask request failed after the answer started",
+      expect.any(Error),
+    );
+
+    logError.mockRestore();
   });
 });

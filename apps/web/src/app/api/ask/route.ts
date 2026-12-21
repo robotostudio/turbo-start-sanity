@@ -176,8 +176,8 @@ async function answer(
 /** The JSON error for an answer that failed before any text was sent. */
 function failedAnswer(error: unknown): Response {
   return isBudgetExhausted(error)
-    ? Response.json({ error: UNAVAILABLE_MESSAGE }, { status: 503 })
-    : Response.json({ error: ERROR_MESSAGE }, { status: 502 });
+    ? askError(UNAVAILABLE_MESSAGE, 503)
+    : askError(ERROR_MESSAGE, 502);
 }
 
 /**
@@ -216,7 +216,16 @@ function answerStream(
         }
       }
     },
+    // A reader that goes away stops the answer, so nothing is sent to it.
+    async cancel() {
+      await rest.return(undefined);
+    },
   });
+}
+
+/** Every error is `{ error }` JSON, which the FAQ block shows as written. */
+function askError(error: string, status: number): Response {
+  return Response.json({ error }, { status });
 }
 
 export async function POST(req: NextRequest): Promise<Response> {
@@ -224,41 +233,32 @@ export async function POST(req: NextRequest): Promise<Response> {
   const token = env.SANITY_CONTEXT_TOKEN;
 
   if (!(endpoint && token)) {
-    return new Response("Asking isn't set up on this site yet.", {
-      status: 503,
-    });
+    return askError("Asking isn't set up on this site yet.", 503);
   }
 
+  // The status says which check refused it; a visitor only needs to know it
+  // failed.
   if (!isFromThisSite(req.headers)) {
-    return Response.json(
-      { error: "Ask from this site's own pages." },
-      { status: 403 },
-    );
+    return askError(ERROR_MESSAGE, 403);
   }
 
   if (!isJson(req.headers)) {
-    return Response.json(
-      { error: "Send the question as JSON." },
-      { status: 415 },
-    );
+    return askError(ERROR_MESSAGE, 415);
   }
 
   if (isRateLimited(clientIp(req.headers))) {
-    return Response.json(
-      {
-        error:
-          "Too many questions in a short time. Please wait a minute and try again.",
-      },
-      { status: 429 },
+    return askError(
+      "Too many questions in a short time. Please wait a minute and try again.",
+      429,
     );
   }
 
   const question = await readQuestion(req);
 
   if (!question || question.length > MAX_QUESTION_LENGTH) {
-    return new Response(
+    return askError(
       `Ask a question of up to ${MAX_QUESTION_LENGTH} characters.`,
-      { status: 400 },
+      400,
     );
   }
 
