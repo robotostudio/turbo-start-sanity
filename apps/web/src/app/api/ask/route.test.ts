@@ -1,5 +1,13 @@
 import { NextRequest } from "next/server";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  onTestFinished,
+  vi,
+} from "vitest";
 
 /** The env keys the route reads; each test sets or clears them. */
 interface ContextEnv {
@@ -478,6 +486,10 @@ describe("the /api/ask POST handler", () => {
   it("answers 502 with the error when the model fails before any text", async () => {
     // The route imports a fresh logger with each copy, so watch what it writes.
     const logError = vi.spyOn(console, "error");
+
+    onTestFinished(() => {
+      logError.mockRestore();
+    });
     const cause = new Error("gateway down");
 
     failWith(cause);
@@ -492,8 +504,6 @@ describe("the /api/ask POST handler", () => {
       "[AskRoute] ERROR: Ask request failed",
       cause,
     );
-
-    logError.mockRestore();
   });
 
   it("answers 503 when the AI budget is spent", async () => {
@@ -533,6 +543,10 @@ describe("the /api/ask POST handler", () => {
     // The route imports a fresh logger with each copy, so watch what it writes.
     const logError = vi.spyOn(console, "error");
 
+    onTestFinished(() => {
+      logError.mockRestore();
+    });
+
     streamText.mockReturnValue({
       textStream: (async function* () {
         yield "Half an";
@@ -550,7 +564,32 @@ describe("the /api/ask POST handler", () => {
       "[AskRoute] ERROR: Ask request failed after the answer started",
       expect.any(Error),
     );
+  });
 
-    logError.mockRestore();
+  it("stops the answer without an error when the reader goes away", async () => {
+    // The route imports a fresh logger with each copy, so watch what it writes.
+    const logError = vi.spyOn(console, "error");
+
+    onTestFinished(() => {
+      logError.mockRestore();
+    });
+
+    const stopped = { early: true };
+
+    streamText.mockReturnValue({
+      textStream: (async function* () {
+        yield "First";
+        yield "Second";
+        stopped.early = false;
+      })(),
+      finishReason: Promise.resolve("stop"),
+    });
+
+    const res = await ask({ question: "Hi?" }, freshIp());
+
+    await res.body?.cancel();
+
+    expect(stopped.early).toBe(true);
+    expect(logError).not.toHaveBeenCalled();
   });
 });

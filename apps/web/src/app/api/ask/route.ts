@@ -191,10 +191,15 @@ function answerStream(
 ): ReadableStream<Uint8Array> {
   const encoder = new TextEncoder();
 
+  // The reader can cancel before the request's signal aborts, and a closed
+  // stream throws on the next write.
+  const reader = { gone: false };
+  const isGone = () => reader.gone || signal.aborted;
+
   return new ReadableStream<Uint8Array>({
     async start(controller) {
       const send = (text: string) => {
-        if (text && !signal.aborted) {
+        if (text && !isGone()) {
           controller.enqueue(encoder.encode(text));
         }
       };
@@ -206,18 +211,19 @@ function answerStream(
           send(text);
         }
       } catch (error) {
-        if (!signal.aborted) {
+        if (!isGone()) {
           logger.error("Ask request failed after the answer started", error);
           send(CUT_OFF_NOTE);
         }
       } finally {
-        if (!signal.aborted) {
+        if (!isGone()) {
           controller.close();
         }
       }
     },
     // A reader that goes away stops the answer, so nothing is sent to it.
     async cancel() {
+      reader.gone = true;
       await rest.return(undefined);
     },
   });
