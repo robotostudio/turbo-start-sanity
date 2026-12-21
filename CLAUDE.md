@@ -240,7 +240,7 @@ mode, and the `data-inline-edit` attribute is inert outside Presentation.
 ### Lint and format (oxlint + oxfmt)
 
 - `oxlint.config.ts` and `oxfmt.config.ts` at the root extend `@robotostudio/oxc-config`. Every rule is an error,
-  except `vitest/prefer-import-in-mock`, a warning. A repo override in `oxlint.config.ts` carries its reason beside it
+  except `vitest/prefer-import-in-mock`, a warning, which `bun run lint` (`--deny-warnings`) fails on too. A repo override in `oxlint.config.ts` carries its reason beside it
 - oxfmt: double quotes, semicolons, trailing commas, 2-space indent, 80 char line width, sorted imports,
   `package.json` keys and Tailwind classes
 - Lint is type-aware (`oxlint-tsgolint`). A hit that cannot be fixed safely gets

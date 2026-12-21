@@ -83,3 +83,46 @@ jobs:
         run: |
           cp apps/studio/.env.example apps/studio/.env
           bun run build:studio
+
+  generated-files:
+    name: Generated files are up to date
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version-file: package.json
+
+      - name: Setup Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+
+      - name: Install dependencies
+        run: bun install --frozen-lockfile --ignore-scripts
+
+      - name: Regenerate schema, types and thumbnails
+        # A schema change needs `extract` then `type` (CLAUDE.md), and a new
+        # block thumbnail needs `sync-thumbnails`, which `--ignore-scripts`
+        # skips. The example values are placeholders: none of these call Sanity.
+        run: |
+          cp apps/studio/.env.example apps/studio/.env
+          bun run --filter studio extract
+          bun run type
+          bun run --filter studio sync-thumbnails
+
+      - name: Fail if the committed files differ
+        run: |
+          paths=(apps/studio/schema.json packages/sanity/src/sanity.types.ts apps/studio/static/thumbnails)
+          git add --intent-to-add -- "${paths[@]}"
+          if ! git diff --exit-code --stat -- "${paths[@]}"; then
+            echo "::error::Generated files are out of date. Run: bun run --filter studio extract && bun run type && bun run --filter studio sync-thumbnails, then commit the result."
+            exit 1
+          fi
