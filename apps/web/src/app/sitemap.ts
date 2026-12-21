@@ -7,7 +7,31 @@ import { getBaseUrl } from "@/utils";
 
 type Page = QuerySitemapDataResult["slugPages"][number];
 
+type Singleton = QuerySitemapDataResult["homePage"];
+
 const baseUrl = getBaseUrl();
+
+/**
+ * `/` and `/blog`, dated by their document's last edit, and left out when it
+ * is noindex, as pages and posts are. With no document yet the route still
+ * renders, so it stays listed, undated.
+ */
+function singletonEntry(
+  doc: Singleton,
+  entry: { url: string; priority: number },
+): MetadataRoute.Sitemap {
+  if (doc?.seoNoIndex) {
+    return [];
+  }
+
+  return [
+    {
+      ...entry,
+      lastModified: doc ? new Date(doc.lastModified) : undefined,
+      changeFrequency: "weekly",
+    },
+  ];
+}
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const { data } = await sanityFetchMetadata({
@@ -15,21 +39,11 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     perspective: "published",
   });
 
-  const { slugPages, blogPages } = data;
+  const { homePage, blogIndex, slugPages, blogPages } = data;
 
   return [
-    {
-      url: baseUrl,
-      lastModified: new Date(),
-      changeFrequency: "weekly",
-      priority: 1,
-    },
-    {
-      url: `${baseUrl}/blog`,
-      lastModified: new Date(),
-      changeFrequency: "weekly",
-      priority: 0.9,
-    },
+    ...singletonEntry(homePage, { url: baseUrl, priority: 1 }),
+    ...singletonEntry(blogIndex, { url: `${baseUrl}/blog`, priority: 0.9 }),
     ...slugPages.map((page: Page) => ({
       url: `${baseUrl}${page.slug}`,
       lastModified: new Date(page.lastModified),

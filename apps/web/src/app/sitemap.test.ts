@@ -16,8 +16,7 @@ interface SitemapData {
   blogPages: { slug: string; lastModified: string }[];
 }
 
-const sanityFetchMetadata =
-  vi.fn<() => Promise<{ data: SitemapData }>>();
+const sanityFetchMetadata = vi.fn<() => Promise<{ data: SitemapData }>>();
 
 // oxlint-disable-next-line vitest/prefer-import-in-mock -- sitemap.ts imports sanityFetchMetadata directly; a stub of the generic fetcher fails the typed form
 vi.mock("@workspace/sanity/live", () => ({ sanityFetchMetadata }));
@@ -25,18 +24,19 @@ vi.mock("@workspace/sanity/live", () => ({ sanityFetchMetadata }));
 const { default: sitemap } = await import("./sitemap");
 
 const HOME_EDIT = "2026-11-01T10:00:00Z";
+
 const BLOG_EDIT = "2026-11-02T10:00:00Z";
 
-function dataWith(overrides: Partial<SitemapData>): { data: SitemapData } {
-  return {
-    data: {
-      homePage: { lastModified: HOME_EDIT, seoNoIndex: null },
-      blogIndex: { lastModified: BLOG_EDIT, seoNoIndex: false },
-      slugPages: [{ slug: "/about", lastModified: HOME_EDIT }],
-      blogPages: [{ slug: "/blog/hello", lastModified: BLOG_EDIT }],
-      ...overrides,
-    },
+function dataWith(overrides: Partial<SitemapData>) {
+  const data: SitemapData = {
+    homePage: { lastModified: HOME_EDIT, seoNoIndex: null },
+    blogIndex: { lastModified: BLOG_EDIT, seoNoIndex: false },
+    slugPages: [{ slug: "/about", lastModified: HOME_EDIT }],
+    blogPages: [{ slug: "/blog/hello", lastModified: BLOG_EDIT }],
+    ...overrides,
   };
+
+  return { data };
 }
 
 describe("sitemap", () => {
@@ -53,9 +53,9 @@ describe("sitemap", () => {
     expect(byUrl.get("http://localhost:3000")?.lastModified).toStrictEqual(
       new Date(HOME_EDIT),
     );
-    expect(
-      byUrl.get("http://localhost:3000/blog")?.lastModified,
-    ).toStrictEqual(new Date(BLOG_EDIT));
+    expect(byUrl.get("http://localhost:3000/blog")?.lastModified).toStrictEqual(
+      new Date(BLOG_EDIT),
+    );
   });
 
   it("leaves out a home page and blog index marked noindex, and keeps the rest", async () => {
@@ -66,7 +66,8 @@ describe("sitemap", () => {
       }),
     );
 
-    const urls = (await sitemap()).map((entry) => entry.url);
+    const entries = await sitemap();
+    const urls = entries.map((entry) => entry.url);
 
     expect(urls).toStrictEqual([
       "http://localhost:3000/about",

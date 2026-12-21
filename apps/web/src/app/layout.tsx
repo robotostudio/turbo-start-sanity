@@ -8,11 +8,11 @@ import { preconnect, prefetchDNS } from "react-dom";
 import { SiteShell } from "@/app/site-shell";
 import { SkipLink } from "@/components/skip-link";
 import { fontMono, fontSans } from "@/lib/fonts";
-import { FALLBACK_SITE_CONFIG } from "@/lib/seo";
+import { getSiteHost } from "@/utils";
 
 export const metadata: Metadata = {
-  title: FALLBACK_SITE_CONFIG.title,
-  description: FALLBACK_SITE_CONFIG.description,
+  title: getSiteHost(),
+  description: getSiteHost(),
 };
 
 // Browser chrome follows the OS scheme: --background in each theme.

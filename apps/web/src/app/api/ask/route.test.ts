@@ -18,10 +18,15 @@ interface StreamResult {
 const streamText =
   vi.fn<(options: { prompt: string; instructions: string }) => StreamResult>();
 
-const getJsonLdSettings =
-  vi.fn<() => Promise<{ siteTitle: string } | undefined>>();
+const sanityFetch =
+  vi.fn<() => Promise<{ data: { siteTitle: string } | null }>>();
 
-vi.mock(import("@/lib/json-ld-data"), () => ({ getJsonLdSettings }));
+// Settings is a network boundary too: the prompt names the site from it.
+// oxlint-disable-next-line vitest/prefer-import-in-mock -- the Settings loader imports sanityFetch directly; a stub of the generic fetcher fails the typed form
+vi.mock("@workspace/sanity/live", () => ({ sanityFetch }));
+
+// oxlint-disable-next-line vitest/prefer-import-in-mock -- the Settings loader imports its query directly; a plain string fails the typed defineQuery literal
+vi.mock("@workspace/sanity/query", () => ({ querySettingsData: "settings" }));
 
 // oxlint-disable-next-line vitest/prefer-import-in-mock -- the route reads @workspace/env/client through getBaseUrl; a one-key env fails the typed form
 vi.mock("@workspace/env/client", () => ({
@@ -301,23 +306,27 @@ describe("the /api/ask POST handler", () => {
   });
 
   it("tells the model the Settings site name, and never to suggest a GitHub issue", async () => {
-    getJsonLdSettings.mockResolvedValue({ siteTitle: "Acme" });
+    sanityFetch.mockResolvedValue({ data: { siteTitle: "Acme" } });
     answerWith("Yes.");
-    await (await ask({ question: "Hi?" }, freshIp())).text();
+    const res = await ask({ question: "Hi?" }, freshIp());
 
-    const { instructions } = streamText.mock.calls[0][0];
+    await res.text();
+
+    const [[{ instructions }]] = streamText.mock.calls;
 
     expect(instructions).toContain("the Acme website");
     expect(instructions).not.toMatch(/github|turbo start sanity/iu);
   });
 
   it("names the site by its domain when Settings has no site title", async () => {
-    getJsonLdSettings.mockResolvedValue(undefined);
+    sanityFetch.mockResolvedValue({ data: null });
     answerWith("Yes.");
-    await (await ask({ question: "Hi?" }, freshIp())).text();
+    const res = await ask({ question: "Hi?" }, freshIp());
 
-    expect(streamText.mock.calls[0][0].instructions).toContain(
-      "the localhost:3000 website",
-    );
+    await res.text();
+
+    const [[{ instructions }]] = streamText.mock.calls;
+
+    expect(instructions).toContain("the localhost:3000 website");
   });
 });

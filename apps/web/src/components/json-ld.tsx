@@ -15,7 +15,7 @@ import type {
 } from "schema-dts";
 
 import { getJsonLdSettings } from "@/lib/json-ld-data";
-import { getBaseUrl } from "@/utils";
+import { getBaseUrl, getSiteHost } from "@/utils";
 
 // Escape <, >, & to \uXXXX so a "</script>" in any CMS field can't break out of
 // the tag. JSON-LD is parsed as data (not executed), so escaping < is what
@@ -63,7 +63,6 @@ function buildSafeImageUrl(image?: { id?: string | null }): string | undefined {
 
 interface ArticleJsonLdProps {
   article: QueryBlogSlugPageDataResult;
-  settings?: QuerySettingsDataResult;
 }
 
 function articleAuthor(
@@ -86,7 +85,7 @@ function articleAuthor(
 function articlePublisher(settings?: QuerySettingsDataResult): Organization {
   return {
     "@type": "Organization",
-    name: settings?.siteTitle || "Turbo Start Sanity",
+    name: settings?.siteTitle || getSiteHost(),
     logo: settings?.logo
       ? {
           "@type": "ImageObject",
@@ -96,15 +95,17 @@ function articlePublisher(settings?: QuerySettingsDataResult): Organization {
   };
 }
 
-export function ArticleJsonLd({
+// Reads Settings itself (cached), so the publisher is the site's, not a
+// fallback a caller forgot to fill in.
+export async function ArticleJsonLd({
   article: rawArticle,
-  settings,
-}: ArticleJsonLdProps): JSX.Element | null {
+}: ArticleJsonLdProps): Promise<JSX.Element | null> {
   if (!rawArticle) {
     return null;
   }
 
   const article = stegaClean(rawArticle);
+  const settings = stegaClean(await getJsonLdSettings());
 
   const baseUrl = getBaseUrl();
   const articleUrl = `${baseUrl}${article.slug}`;
@@ -206,8 +207,6 @@ function WebSiteJsonLd({ settings }: Readonly<WebSiteJsonLdProps>) {
 }
 
 interface CombinedJsonLdProps {
-  settings?: QuerySettingsDataResult;
-  article?: QueryBlogSlugPageDataResult;
   includeWebsite?: boolean;
   includeOrganization?: boolean;
 }

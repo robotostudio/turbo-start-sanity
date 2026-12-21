@@ -17,6 +17,9 @@ export const getBaseUrl = (): string => {
   return "http://localhost:3000";
 };
 
+/** The site's own domain: its name when Settings has no site title. */
+export const getSiteHost = (): string => new URL(getBaseUrl()).host;
+
 export const capitalize = (str: string): string =>
   str.charAt(0).toUpperCase() + str.slice(1);
 

@@ -103,7 +103,10 @@ describe("the tags a cloned site emits", () => {
   it("names no creator and lists no keywords when Settings has no X link", async () => {
     sanityFetchMetadata.mockResolvedValue({ data: { siteTitle: "Acme" } });
 
-    const metadata = await seoFromDocument({ title: "About" }, { slug: "/about" });
+    const metadata = await seoFromDocument(
+      { title: "About" },
+      { slug: "/about" },
+    );
 
     expect(metadata.twitter).not.toHaveProperty("creator");
     expect(metadata.keywords).toBeUndefined();
@@ -117,7 +120,10 @@ describe("the tags a cloned site emits", () => {
       },
     });
 
-    const metadata = await seoFromDocument({ title: "About" }, { slug: "/about" });
+    const metadata = await seoFromDocument(
+      { title: "About" },
+      { slug: "/about" },
+    );
 
     expect(metadata.twitter).toHaveProperty("creator", "@acmerockets");
   });
@@ -125,7 +131,10 @@ describe("the tags a cloned site emits", () => {
   it("gives the Open Graph locale en_GB and no country", async () => {
     sanityFetchMetadata.mockResolvedValue({ data: { siteTitle: "Acme" } });
 
-    const metadata = await seoFromDocument({ title: "About" }, { slug: "/about" });
+    const metadata = await seoFromDocument(
+      { title: "About" },
+      { slug: "/about" },
+    );
 
     expect(metadata.openGraph).toHaveProperty("locale", "en_GB");
     expect(metadata.openGraph).not.toHaveProperty("countryName");
@@ -134,7 +143,10 @@ describe("the tags a cloned site emits", () => {
   it("names the site by its domain when Settings is empty", async () => {
     sanityFetchMetadata.mockResolvedValue({ data: null });
 
-    const metadata = await seoFromDocument({ title: "About" }, { slug: "/about" });
+    const metadata = await seoFromDocument(
+      { title: "About" },
+      { slug: "/about" },
+    );
 
     expect(metadata.title).toBe("About / localhost:3000");
     expect(metadata.openGraph?.siteName).toBe("localhost:3000");

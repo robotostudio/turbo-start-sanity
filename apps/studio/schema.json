@@ -6071,6 +6071,13 @@
         },
         "optional": true
       },
+      "seoNoIndex": {
+        "type": "objectAttribute",
+        "value": {
+          "type": "boolean"
+        },
+        "optional": true
+      },
       "ogTitle": {
         "type": "objectAttribute",
         "value": {
@@ -6171,6 +6178,13 @@
         "value": {
           "type": "inline",
           "name": "seoImage"
+        },
+        "optional": true
+      },
+      "seoNoIndex": {
+        "type": "objectAttribute",
+        "value": {
+          "type": "boolean"
         },
         "optional": true
       },

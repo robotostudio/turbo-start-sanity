@@ -206,6 +206,14 @@ export const queryNavbarData = defineQuery(`
 // search engines report as an error. `title` and the ordering serve llms.txt;
 // the sitemap ignores both.
 export const querySitemapData = defineQuery(`{
+  "homePage": *[_type == "homePage" && _id == "homePage"][0]{
+    "lastModified": _updatedAt,
+    seoNoIndex
+  },
+  "blogIndex": *[_type == "blogIndex" && _id == "blogIndex"][0]{
+    "lastModified": _updatedAt,
+    seoNoIndex
+  },
   "slugPages": *[_type == "page" && defined(slug.current) && seoNoIndex != true]{
     "slug": slug.current,
     "lastModified": _updatedAt
