@@ -334,6 +334,18 @@ describe("the /api/ask POST handler", () => {
     );
   });
 
+  it("names the site by its domain when the Settings title is only whitespace", async () => {
+    sanityFetch.mockResolvedValue({ data: { siteTitle: " \n " } });
+    answerWith("Yes.");
+    const res = await ask({ question: "Hi?" }, freshIp());
+
+    await res.text();
+
+    const instructions = streamText.mock.lastCall?.[0].instructions;
+
+    expect(instructions).toContain("the localhost:3000 website");
+  });
+
   it("names the site by its domain when Settings has no site title", async () => {
     sanityFetch.mockResolvedValue({ data: null });
     answerWith("Yes.");
