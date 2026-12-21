@@ -14,6 +14,12 @@ export const ctaSchema = defineType({
   icon: Phone,
   fields: [
     defineField({
+      name: "probe",
+      type: "string",
+      title: "Probe",
+      description: "Drift probe, not for merge",
+    }),
+    defineField({
       name: "eyebrow",
       type: "string",
       title: "Eyebrow",
