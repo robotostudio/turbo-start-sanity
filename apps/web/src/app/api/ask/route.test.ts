@@ -19,8 +19,7 @@ interface ContextEnv {
 const env: ContextEnv = {};
 
 // "ai" is mocked below; the tests throw its real error class.
-const { NoOutputGeneratedError } =
-  await vi.importActual<typeof Ai>("ai");
+const { NoOutputGeneratedError } = await vi.importActual<typeof Ai>("ai");
 
 /** The parts of a `streamText` result the route reads. */
 interface StreamResult {
