@@ -1,3 +1,4 @@
+import type * as Ai from "ai";
 import { NextRequest } from "next/server";
 import {
   afterEach,
@@ -17,6 +18,10 @@ interface ContextEnv {
 
 const env: ContextEnv = {};
 
+// "ai" is mocked below; the tests throw its real error class.
+const { NoOutputGeneratedError } =
+  await vi.importActual<typeof Ai>("ai");
+
 /** The parts of a `streamText` result the route reads. */
 interface StreamResult {
   textStream: AsyncIterable<string>;
@@ -29,6 +34,7 @@ interface StreamOptions {
   instructions: string;
   tools?: object;
   onError?: (event: { error: unknown }) => void;
+  timeout?: object;
 }
 
 const streamText = vi.fn<(options: StreamOptions) => StreamResult>();
@@ -361,6 +367,13 @@ describe("the /api/ask POST handler", () => {
       },
     ],
     [
+      "a sibling subdomain",
+      {
+        "content-type": "application/json",
+        "sec-fetch-site": "same-site",
+      },
+    ],
+    [
       "a client with no fetch metadata or origin",
       { "content-type": "application/json" },
     ],
@@ -381,16 +394,31 @@ describe("the /api/ask POST handler", () => {
     },
   );
 
-  it.each([
-    ["same-site fetch metadata", { "sec-fetch-site": "same-site" }],
-    ["an older browser on this origin", { origin: "http://localhost:3000" }],
-  ])("answers a question sent with %s", async (_case, extra) => {
+  it("answers an older browser on this origin", async () => {
     answerWith("ok");
 
     const res = await ask({ question: "Hi?" }, freshIp(), {
       "content-type": "application/json",
-      ...extra,
+      origin: "http://localhost:3000",
     });
+
+    expect(res.status).toBe(200);
+  });
+
+  it("answers an older browser on another of the site's domains", async () => {
+    answerWith("ok");
+
+    const res = await route.POST(
+      new NextRequest("https://www.example.com/api/ask", {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+          origin: "https://www.example.com",
+          "x-forwarded-for": freshIp(),
+        },
+        body: JSON.stringify({ question: "Hi?" }),
+      }),
+    );
 
     expect(res.status).toBe(200);
   });
@@ -458,6 +486,25 @@ describe("the /api/ask POST handler", () => {
     );
   });
 
+  it("warns when an allowed tool is missing from the endpoint", async () => {
+    const logWarn = vi.spyOn(console, "warn");
+
+    onTestFinished(() => {
+      logWarn.mockRestore();
+    });
+    route.POST = await freshRoute();
+    listTools.mockResolvedValueOnce({ initial_context: {}, groq_query: {} });
+    answerWith("ok");
+    const res = await ask({ question: "Hi?" }, freshIp());
+
+    await res.text();
+
+    expect(logWarn).toHaveBeenCalledWith(
+      "[AskKnowledgeBase] WARN: The endpoint is missing allowed tools",
+      ["knowledge_base_search", "knowledge_base_read"],
+    );
+  });
+
   it("lists the tools again once the cached list is 10 minutes old", async () => {
     vi.useFakeTimers({ toFake: ["Date", "setTimeout"] });
     route.POST = await freshRoute();
@@ -486,12 +533,16 @@ describe("the /api/ask POST handler", () => {
     await vi.waitFor(() => expect(closeClient).toHaveBeenCalledOnce());
   });
 
-  // A failed model call, as the AI SDK reports it: onError gets the cause,
-  // and the text stream ends quietly.
-  function failWith(cause: Error) {
+  // A failed model call, as ai 7 reports one before any step: onError gets
+  // the cause, the text stream ends quietly, and finishReason rejects with
+  // NoOutputGeneratedError.
+  function failWith(cause: Error, textStream = noText()) {
+    // Rejected only when read, so it is never left unhandled.
     const result: StreamResult = {
-      textStream: noText(),
-      finishReason: Promise.resolve("error"),
+      textStream,
+      get finishReason() {
+        return Promise.reject(new NoOutputGeneratedError());
+      },
     };
 
     streamText.mockImplementation((options) => {
@@ -508,7 +559,12 @@ describe("the /api/ask POST handler", () => {
     onTestFinished(() => {
       logError.mockRestore();
     });
-    const cause = new Error("gateway down");
+
+    // The SDK's error carries the request, the visitor's question included.
+    const cause = Object.assign(new Error("gateway down"), {
+      statusCode: 500,
+      requestBodyValues: { prompt: "Hi?" },
+    });
 
     failWith(cause);
     const res = await ask({ question: "Hi?" }, freshIp());
@@ -520,7 +576,30 @@ describe("the /api/ask POST handler", () => {
 
     expect(logError).toHaveBeenCalledWith(
       "[AskRoute] ERROR: Ask request failed",
-      cause,
+      { name: "Error", statusCode: 500, message: "gateway down" },
+    );
+  });
+
+  it("answers 502 when the first text is only whitespace and the model then fails", async () => {
+    failWith(
+      new Error("gateway down"),
+      (async function* () {
+        yield "\n";
+      })(),
+    );
+    const res = await ask({ question: "Hi?" }, freshIp());
+
+    expect(res.status).toBe(502);
+  });
+
+  it("bounds the whole answer at 90 seconds, so a hang gets the route's 502", async () => {
+    answerWith("ok");
+    const res = await ask({ question: "Hi?" }, freshIp());
+
+    await res.text();
+
+    expect(streamText).toHaveBeenCalledWith(
+      expect.objectContaining({ timeout: { totalMs: 90_000 } }),
     );
   });
 
@@ -580,7 +659,11 @@ describe("the /api/ask POST handler", () => {
 
     expect(logError).toHaveBeenCalledWith(
       "[AskRoute] ERROR: Ask request failed after the answer started",
-      expect.any(Error),
+      {
+        name: "Error",
+        statusCode: undefined,
+        message: "The answer stopped early: length",
+      },
     );
   });
 

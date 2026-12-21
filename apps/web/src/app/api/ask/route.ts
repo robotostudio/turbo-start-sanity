@@ -4,7 +4,6 @@ import { isStepCount, streamText } from "ai";
 import type { NextRequest } from "next/server";
 
 import { clientIp, createRateLimiter } from "@/lib/rate-limit";
-import { getBaseUrl } from "@/utils";
 
 import { getKnowledgeBase } from "./knowledge-base";
 import type { AskConfig } from "./knowledge-base";
@@ -15,6 +14,10 @@ const logger = new Logger("AskRoute");
 const MAX_QUESTION_LENGTH = 500;
 
 const MAX_STEPS = 10;
+
+// Under the platform's function limit, so a hang ends in this route's own
+// JSON 502 and not the platform's 504.
+const ANSWER_TIMEOUT_MS = 90_000;
 
 const ERROR_MESSAGE = "Sorry, something went wrong. Please try again.";
 
@@ -27,18 +30,19 @@ const isRateLimited = createRateLimiter();
 
 /**
  * Whether the request comes from this site's own pages. A browser sets
- * Sec-Fetch-Site and Origin itself, and a page cannot forge either, so this
- * stops another site from making its visitors ask. It does not stop a script
- * outside a browser, which can send any header.
+ * Sec-Fetch-Site and Origin itself, and a page cannot forge either; a script
+ * outside a browser can send any header. The FAQ block posts to a relative
+ * URL, so a real ask is same-origin. An older browser sends only Origin,
+ * checked against the request's own, which covers every domain of the site.
  */
-function isFromThisSite(headers: Headers): boolean {
-  const site = headers.get("sec-fetch-site");
+function isFromThisSite(req: NextRequest): boolean {
+  const site = req.headers.get("sec-fetch-site");
 
   if (site) {
-    return site === "same-origin" || site === "same-site";
+    return site === "same-origin";
   }
 
-  return headers.get("origin") === new URL(getBaseUrl()).origin;
+  return req.headers.get("origin") === req.nextUrl.origin;
 }
 
 // A cross-site form or a no-cors fetch can only send text/plain or a form
@@ -111,6 +115,7 @@ async function* streamAnswer(
     instructions,
     tools,
     stopWhen: isStepCount(MAX_STEPS),
+    timeout: { totalMs: ANSWER_TIMEOUT_MS },
     prompt: question,
     abortSignal: signal,
     onError: ({ error }) => {
@@ -118,9 +123,16 @@ async function* streamAnswer(
     },
   });
 
+  // Whitespace is held back until real text follows, so a blank first chunk
+  // never commits the 200 before a failure.
+  let pending = "";
+
   for await (const text of result.textStream) {
-    if (text) {
-      yield text;
+    pending += text;
+
+    if (pending.trim()) {
+      yield pending;
+      pending = "";
     }
   }
 
@@ -164,11 +176,25 @@ async function answer(
     });
   } catch (error) {
     if (!signal.aborted) {
-      logger.error("Ask request failed", error);
+      logger.error("Ask request failed", errorSummary(error));
     }
 
     return failedAnswer(error);
   }
+}
+
+// The SDK's errors carry the request, the visitor's question included, so
+// the log keeps only these fields.
+function errorSummary(error: unknown) {
+  const { name, message } =
+    error instanceof Error ? error : new Error(String(error));
+
+  const statusCode =
+    error instanceof Object && "statusCode" in error
+      ? error.statusCode
+      : undefined;
+
+  return { name, statusCode, message };
 }
 
 /** The JSON error for an answer that failed before any text was sent. */
@@ -210,7 +236,10 @@ function answerStream(
         }
       } catch (error) {
         if (!isGone()) {
-          logger.error("Ask request failed after the answer started", error);
+          logger.error(
+            "Ask request failed after the answer started",
+            errorSummary(error),
+          );
           send(CUT_OFF_NOTE);
         }
       } finally {
@@ -242,7 +271,7 @@ export async function POST(req: NextRequest): Promise<Response> {
 
   // The status says which check refused it; a visitor only needs to know it
   // failed.
-  if (!isFromThisSite(req.headers)) {
+  if (!isFromThisSite(req)) {
     return askError(ERROR_MESSAGE, 403);
   }
 

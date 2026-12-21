@@ -30,6 +30,13 @@ interface KnowledgeBase {
 }
 
 function allowedTools(tools: ToolSet): ToolSet {
+  // A renamed or dropped tool would leave the model answering ungrounded.
+  const missing = [...ALLOWED_TOOLS].filter((name) => !(name in tools));
+
+  if (missing.length > 0) {
+    logger.warn("The endpoint is missing allowed tools", missing);
+  }
+
   return Object.fromEntries(
     Object.entries(tools).filter(([name]) => ALLOWED_TOOLS.has(name)),
   );
