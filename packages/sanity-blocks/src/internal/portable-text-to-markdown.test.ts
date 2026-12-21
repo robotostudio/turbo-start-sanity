@@ -53,7 +53,8 @@ test("applies decorators and custom links", () => {
     },
   ]);
 
-  expect(md).toBe("**Bold **`and code` and [a link](/features)");
+  // A space before a closing `**` stops it closing; the entity keeps it bold.
+  expect(md).toBe("**Bold&#x20;**`and code` and [a link](/features)");
 });
 
 test("absolutizeUrl rewrites a root-relative path against the base", () => {
@@ -628,7 +629,7 @@ test.each([
   [
     "at the end of italic text",
     [span("bold \\", ["em"]), span(" after")],
-    String.raw`_bold \‌_ after`,
+    String.raw`*bold \‌* after`,
   ],
   // Markdown links can't nest: in `[[x](/a)](<b>)` only the inner one forms,
   // and the outer target's own text parses. A span keeps its first link.
