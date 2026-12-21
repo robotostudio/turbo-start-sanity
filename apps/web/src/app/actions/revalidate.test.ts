@@ -4,7 +4,7 @@ import type {
   updateTag as UpdateTag,
 } from "next/cache";
 import type { draftMode } from "next/headers";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { MAX_SYNC_TAGS } from "@/lib/sync-tags";
 
@@ -36,6 +36,10 @@ describe(revalidateSyncTags, () => {
     isEnabled.value = false;
   });
 
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
   it("revalidates a normal live event and asks for a refresh", async () => {
     await expect(revalidateSyncTags(tags(3))).resolves.toBe("refresh");
     expect(revalidateTag).toHaveBeenCalledTimes(3);
@@ -59,14 +63,16 @@ describe(revalidateSyncTags, () => {
     "refuses more than the cap and clears nothing (draft: %s)",
     async (draft) => {
       isEnabled.value = draft;
-      const warn = vi.spyOn(Logger.prototype, "warn").mockReturnValue();
+      // A fresh spy per case: afterEach restores it, so a count left over
+      // from the published case cannot pass the draft case.
+      const logError = vi.spyOn(Logger.prototype, "error").mockReturnValue();
 
       await expect(
         revalidateSyncTags(tags(MAX_SYNC_TAGS + 1)),
       ).resolves.toBeUndefined();
       expect(revalidateTag).not.toHaveBeenCalled();
       expect(updateTag).not.toHaveBeenCalled();
-      expect(warn).toHaveBeenCalledWith(expect.any(String), {
+      expect(logError).toHaveBeenCalledExactlyOnceWith(expect.any(String), {
         tagCount: MAX_SYNC_TAGS + 1,
         maxTags: MAX_SYNC_TAGS,
       });

@@ -25,7 +25,9 @@ export async function revalidateSyncTags(
   const { tags } = parseTags(unsafeTags);
 
   if (tags.length > MAX_SYNC_TAGS) {
-    logger.warn("Refused a live revalidate over the tag cap", {
+    // An error, not a warning: the dropped event leaves its pages stale until
+    // the next edit, and the webhook refuses the same batch.
+    logger.error("Refused a live revalidate over the tag cap", {
       tagCount: tags.length,
       maxTags: MAX_SYNC_TAGS,
     });
