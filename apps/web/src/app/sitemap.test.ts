@@ -1,3 +1,4 @@
+import type { QuerySitemapDataResult } from "@workspace/sanity/types";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 // oxlint-disable-next-line vitest/prefer-import-in-mock -- sitemap.ts reads @workspace/env/client through getBaseUrl; a one-key env fails the typed form
@@ -8,13 +9,7 @@ vi.mock("@workspace/env/client", () => ({
 // oxlint-disable-next-line vitest/prefer-import-in-mock -- sitemap.ts imports its query directly; a plain string fails the typed defineQuery literal
 vi.mock("@workspace/sanity/query", () => ({ querySitemapData: "sitemap" }));
 
-/** The rows the sitemap query returns, as far as the route reads them. */
-interface SitemapData {
-  homePage: { lastModified: string; seoNoIndex: boolean | null } | null;
-  blogIndex: { lastModified: string; seoNoIndex: boolean | null } | null;
-  slugPages: { slug: string; lastModified: string }[];
-  blogPages: { slug: string; lastModified: string }[];
-}
+type SitemapData = QuerySitemapDataResult;
 
 const sanityFetchMetadata = vi.fn<() => Promise<{ data: SitemapData }>>();
 
@@ -32,7 +27,9 @@ function dataWith(overrides: Partial<SitemapData>) {
     homePage: { lastModified: HOME_EDIT, seoNoIndex: null },
     blogIndex: { lastModified: BLOG_EDIT, seoNoIndex: false },
     slugPages: [{ slug: "/about", lastModified: HOME_EDIT }],
-    blogPages: [{ slug: "/blog/hello", lastModified: BLOG_EDIT }],
+    blogPages: [
+      { slug: "/blog/hello", lastModified: BLOG_EDIT, title: "Hello" },
+    ],
     ...overrides,
   };
 
