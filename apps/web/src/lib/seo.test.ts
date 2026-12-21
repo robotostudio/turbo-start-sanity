@@ -12,7 +12,11 @@ vi.mock("@workspace/sanity/query", () => ({
 
 const sanityFetchMetadata = vi.fn<
   (options: { perspective: string }) => Promise<{
-    data: { siteTitle?: string; siteDescription?: string } | null;
+    data: {
+      siteTitle?: string;
+      siteDescription?: string;
+      socialLinks?: { twitter?: string };
+    } | null;
   }>
 >();
 
@@ -81,11 +85,58 @@ describe("getNotFoundMetadata", () => {
     );
   });
 
-  it("falls back to the template name when Settings has no site title", async () => {
+  it("falls back to the site's own domain when Settings has no site title", async () => {
     sanityFetchMetadata.mockResolvedValue({ data: null });
 
     const metadata = await getNotFoundMetadata();
 
-    expect(metadata.title).toBe("Page not found / Turbo Start Sanity");
+    expect(metadata.title).toBe("Page not found / localhost:3000");
+    expect(metadata.description).toBe("localhost:3000");
+  });
+});
+
+describe("the tags a cloned site emits", () => {
+  beforeEach(() => {
+    sanityFetchMetadata.mockReset();
+  });
+
+  it("names no creator and lists no keywords when Settings has no X link", async () => {
+    sanityFetchMetadata.mockResolvedValue({ data: { siteTitle: "Acme" } });
+
+    const metadata = await seoFromDocument({ title: "About" }, { slug: "/about" });
+
+    expect(metadata.twitter).not.toHaveProperty("creator");
+    expect(metadata.keywords).toBeUndefined();
+  });
+
+  it("names the Settings X account as creator", async () => {
+    sanityFetchMetadata.mockResolvedValue({
+      data: {
+        siteTitle: "Acme",
+        socialLinks: { twitter: "https://x.com/acmerockets" },
+      },
+    });
+
+    const metadata = await seoFromDocument({ title: "About" }, { slug: "/about" });
+
+    expect(metadata.twitter).toHaveProperty("creator", "@acmerockets");
+  });
+
+  it("gives the Open Graph locale en_GB and no country", async () => {
+    sanityFetchMetadata.mockResolvedValue({ data: { siteTitle: "Acme" } });
+
+    const metadata = await seoFromDocument({ title: "About" }, { slug: "/about" });
+
+    expect(metadata.openGraph).toHaveProperty("locale", "en_GB");
+    expect(metadata.openGraph).not.toHaveProperty("countryName");
+  });
+
+  it("names the site by its domain when Settings is empty", async () => {
+    sanityFetchMetadata.mockResolvedValue({ data: null });
+
+    const metadata = await seoFromDocument({ title: "About" }, { slug: "/about" });
+
+    expect(metadata.title).toBe("About / localhost:3000");
+    expect(metadata.openGraph?.siteName).toBe("localhost:3000");
   });
 });

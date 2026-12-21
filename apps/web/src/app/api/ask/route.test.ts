@@ -15,7 +15,18 @@ interface StreamResult {
   finishReason: Promise<string>;
 }
 
-const streamText = vi.fn<(options: { prompt: string }) => StreamResult>();
+const streamText =
+  vi.fn<(options: { prompt: string; instructions: string }) => StreamResult>();
+
+const getJsonLdSettings =
+  vi.fn<() => Promise<{ siteTitle: string } | undefined>>();
+
+vi.mock(import("@/lib/json-ld-data"), () => ({ getJsonLdSettings }));
+
+// oxlint-disable-next-line vitest/prefer-import-in-mock -- the route reads @workspace/env/client through getBaseUrl; a one-key env fails the typed form
+vi.mock("@workspace/env/client", () => ({
+  env: { NEXT_PUBLIC_VERCEL_ENV: "development" },
+}));
 
 const listTools = vi.fn<() => Promise<object>>().mockResolvedValue({});
 
@@ -287,5 +298,26 @@ describe("the /api/ask POST handler", () => {
 
     vi.advanceTimersByTime(300_000);
     await vi.waitFor(() => expect(closeClient).toHaveBeenCalledOnce());
+  });
+
+  it("tells the model the Settings site name, and never to suggest a GitHub issue", async () => {
+    getJsonLdSettings.mockResolvedValue({ siteTitle: "Acme" });
+    answerWith("Yes.");
+    await (await ask({ question: "Hi?" }, freshIp())).text();
+
+    const { instructions } = streamText.mock.calls[0][0];
+
+    expect(instructions).toContain("the Acme website");
+    expect(instructions).not.toMatch(/github|turbo start sanity/iu);
+  });
+
+  it("names the site by its domain when Settings has no site title", async () => {
+    getJsonLdSettings.mockResolvedValue(undefined);
+    answerWith("Yes.");
+    await (await ask({ question: "Hi?" }, freshIp())).text();
+
+    expect(streamText.mock.calls[0][0].instructions).toContain(
+      "the localhost:3000 website",
+    );
   });
 });
