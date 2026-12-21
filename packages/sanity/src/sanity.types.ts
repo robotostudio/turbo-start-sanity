@@ -905,6 +905,7 @@ export type BlogIndex = {
   seoTitle?: string;
   seoDescription?: string;
   seoImage?: SeoImage;
+  seoNoIndex?: boolean;
   ogTitle?: string;
   ogDescription?: string;
 };
@@ -922,6 +923,7 @@ export type HomePage = {
   seoTitle?: string;
   seoDescription?: string;
   seoImage?: SeoImage;
+  seoNoIndex?: boolean;
   ogTitle?: string;
   ogDescription?: string;
 };
@@ -2295,6 +2297,7 @@ export type QueryHomePageDataResult = {
   seoTitle?: string;
   seoDescription?: string;
   seoImage?: SeoImage;
+  seoNoIndex?: boolean;
   ogTitle: string | null;
   ogDescription?: string;
   ogImage: string | null;
@@ -3694,6 +3697,7 @@ export type QueryBlogIndexPageResult = {
   seoTitle?: string;
   seoDescription?: string;
   seoImage?: SeoImage;
+  seoNoIndex?: boolean;
   ogTitle: string | null;
   ogDescription?: string;
   ogImage: string | null;
@@ -4096,8 +4100,16 @@ export type QueryNavbarDataResult = {
 
 // Source: ../../packages/sanity/src/query.ts
 // Variable: querySitemapData
-// Query: {  "slugPages": *[_type == "page" && defined(slug.current) && seoNoIndex != true]{    "slug": slug.current,    "lastModified": _updatedAt  },  "blogPages": *[_type == "blog" && defined(slug.current) && seoNoIndex != true] | order(coalesce(publishedAt, _createdAt) desc, _createdAt desc){    "slug": slug.current,    "lastModified": coalesce(updatedAt, _updatedAt),    title  }}
+// Query: {  "homePage": *[_type == "homePage" && _id == "homePage"][0]{    "lastModified": _updatedAt,    seoNoIndex  },  "blogIndex": *[_type == "blogIndex" && _id == "blogIndex"][0]{    "lastModified": _updatedAt,    seoNoIndex  },  "slugPages": *[_type == "page" && defined(slug.current) && seoNoIndex != true]{    "slug": slug.current,    "lastModified": _updatedAt  },  "blogPages": *[_type == "blog" && defined(slug.current) && seoNoIndex != true] | order(coalesce(publishedAt, _createdAt) desc, _createdAt desc){    "slug": slug.current,    "lastModified": coalesce(updatedAt, _updatedAt),    title  }}
 export type QuerySitemapDataResult = {
+  homePage: {
+    lastModified: string;
+    seoNoIndex: boolean | null;
+  } | null;
+  blogIndex: {
+    lastModified: string;
+    seoNoIndex: boolean | null;
+  } | null;
   slugPages: Array<{
     slug: string;
     lastModified: string;
@@ -4221,7 +4233,7 @@ declare global {
     '\n  *[_type == "blog" && defined(slug.current)].slug.current\n': QueryBlogPathsResult;
     '\n  *[_type == "footer" && _id == "footer"][0]{\n    _id,\n    subtitle,\n    columns[]{\n      _key,\n      title,\n      links[]{\n        _key,\n        name,\n        "openInNewTab": url.openInNewTab,\n        "href": select(\n          url.type == "internal" => url.internal->slug.current,\n          url.type == "external" => url.external,\n          url.href\n        ),\n      }\n    },\n    copyright,\n    credits[]{\n      _key,\n      label,\n      url,\n      logo {\n        \n  "id": asset._ref,\n  "preview": asset->metadata.lqip,\n  "alt": coalesce(alt, asset->altText, caption),\n  hotspot {\n    x,\n    y\n  },\n  crop {\n    bottom,\n    left,\n    right,\n    top\n  }\n\n      }\n    }\n  }\n': QueryFooterDataResult;
     '\n  *[_type == "navbar" && _id == "navbar"][0]{\n    _id,\n    columns[]{\n      _key,\n      _type == "navbarColumn" => {\n        "type": "column",\n        title,\n        links[]{\n          _key,\n          name,\n          icon,\n          description,\n          "openInNewTab": url.openInNewTab,\n          "href": select(\n            url.type == "internal" => url.internal->slug.current,\n            url.type == "external" => url.external,\n            url.href\n          )\n        }\n      },\n      _type == "navbarLink" => {\n        "type": "link",\n        name,\n        description,\n        "openInNewTab": url.openInNewTab,\n        "href": select(\n          url.type == "internal" => url.internal->slug.current,\n          url.type == "external" => url.external,\n          url.href\n        )\n      }\n    },\n    \n  buttons[]{\n    text,\n    variant,\n    _key,\n    _type,\n    "openInNewTab": url.openInNewTab,\n    "href": select(\n      url.type == "internal" => url.internal->slug.current,\n      url.type == "external" => url.external,\n      url.href\n    ),\n  }\n,\n    gitHubUrl,\n  }\n': QueryNavbarDataResult;
-    '{\n  "slugPages": *[_type == "page" && defined(slug.current) && seoNoIndex != true]{\n    "slug": slug.current,\n    "lastModified": _updatedAt\n  },\n  "blogPages": *[_type == "blog" && defined(slug.current) && seoNoIndex != true] | order(coalesce(publishedAt, _createdAt) desc, _createdAt desc){\n    "slug": slug.current,\n    "lastModified": coalesce(updatedAt, _updatedAt),\n    title\n  }\n}': QuerySitemapDataResult;
+    '{\n  "homePage": *[_type == "homePage" && _id == "homePage"][0]{\n    "lastModified": _updatedAt,\n    seoNoIndex\n  },\n  "blogIndex": *[_type == "blogIndex" && _id == "blogIndex"][0]{\n    "lastModified": _updatedAt,\n    seoNoIndex\n  },\n  "slugPages": *[_type == "page" && defined(slug.current) && seoNoIndex != true]{\n    "slug": slug.current,\n    "lastModified": _updatedAt\n  },\n  "blogPages": *[_type == "blog" && defined(slug.current) && seoNoIndex != true] | order(coalesce(publishedAt, _createdAt) desc, _createdAt desc){\n    "slug": slug.current,\n    "lastModified": coalesce(updatedAt, _updatedAt),\n    title\n  }\n}': QuerySitemapDataResult;
     '\n  *[_type == "settings" && _id == "settings"][0]{\n    _id,\n    _type,\n    siteTitle,\n    logos {\n      logo {\n        \n  "id": asset._ref,\n  "preview": asset->metadata.lqip,\n  "alt": coalesce(alt, asset->altText, caption),\n  hotspot {\n    x,\n    y\n  },\n  crop {\n    bottom,\n    left,\n    right,\n    top\n  }\n\n      },\n      logoDark {\n        \n  "id": asset._ref,\n  "preview": asset->metadata.lqip,\n  "alt": coalesce(alt, asset->altText, caption),\n  hotspot {\n    x,\n    y\n  },\n  crop {\n    bottom,\n    left,\n    right,\n    top\n  }\n\n      },\n      footerLogo {\n        \n  "id": asset._ref,\n  "preview": asset->metadata.lqip,\n  "alt": coalesce(alt, asset->altText, caption),\n  hotspot {\n    x,\n    y\n  },\n  crop {\n    bottom,\n    left,\n    right,\n    top\n  }\n\n      }\n    },\n    favicon {\n      "svg": svg.asset->url,\n      "ico": ico.asset->url\n    },\n    "ogImage": ogImage.asset->url + "?w=1200&h=630&fit=crop&fm=jpg&q=80",\n    siteDescription,\n    socialLinks{\n      linkedin,\n      facebook,\n      twitter,\n      instagram,\n      youtube,\n      reddit\n    }\n  }\n': QueryGlobalSeoSettingsResult;
     '\n  *[_type == "settings" && _id == "settings"][0]{\n    _id,\n    _type,\n    siteTitle,\n    siteDescription,\n    "logo": logos.logo.asset->url + "?w=80&h=40&dpr=3&fit=max",\n    "socialLinks": socialLinks,\n    "contactEmail": contactEmail,\n  }\n': QuerySettingsDataResult;
     '\n  *[_type == "redirect" && status == "active" && defined(source.current) && defined(destination.current)]{\n    "source":source.current, \n    "destination":destination.current, \n    "permanent" : permanent == "true"\n  }\n': QueryRedirectsResult;

@@ -204,8 +204,17 @@ export const queryNavbarData = defineQuery(`
 // `seoNoIndex` is excluded here as well as in the page metadata — advertising a
 // URL in the sitemap while its own robots tag says noindex is a contradiction
 // search engines report as an error. `title` and the ordering serve llms.txt;
-// the sitemap ignores both.
+// the sitemap ignores both. `homePage` and `blogIndex` (their last edit and
+// noindex flag) serve the sitemap and llms.txt.
 export const querySitemapData = defineQuery(`{
+  "homePage": *[_type == "homePage" && _id == "homePage"][0]{
+    "lastModified": _updatedAt,
+    seoNoIndex
+  },
+  "blogIndex": *[_type == "blogIndex" && _id == "blogIndex"][0]{
+    "lastModified": _updatedAt,
+    seoNoIndex
+  },
   "slugPages": *[_type == "page" && defined(slug.current) && seoNoIndex != true]{
     "slug": slug.current,
     "lastModified": _updatedAt

@@ -5,7 +5,7 @@ const env: Record<string, string | undefined> = {};
 // oxlint-disable-next-line vitest/prefer-import-in-mock -- utils.ts reads @workspace/env/client directly; a mutable partial env fails the typed form
 vi.mock("@workspace/env/client", () => ({ env }));
 
-const { getBaseUrl, parseBlogPageParam } = await import("./utils");
+const { getBaseUrl, getSiteName, parseBlogPageParam } = await import("./utils");
 
 describe("getBaseUrl", () => {
   beforeEach(() => {
@@ -51,5 +51,18 @@ describe("parseBlogPageParam", () => {
     ["abc", 0],
   ])("%j → %j", (page, expected) => {
     expect(parseBlogPageParam(page)).toBe(expected);
+  });
+});
+
+describe("getSiteName", () => {
+  it("keeps a Settings title on one line", () => {
+    expect(getSiteName("  Acme \n Rockets ")).toBe("Acme Rockets");
+  });
+
+  it("falls back to the site's domain when the title is missing or blank", () => {
+    expect([getSiteName(null), getSiteName(" \n ")]).toStrictEqual([
+      "localhost:3000",
+      "localhost:3000",
+    ]);
   });
 });

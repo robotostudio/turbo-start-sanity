@@ -13,12 +13,12 @@ export interface SocialCard {
 
 export function twitterMetadata(
   card: SocialCard,
-  twitterHandle: string,
+  twitterHandle: string | undefined,
 ): Metadata["twitter"] {
   return {
     card: "summary_large_image",
     images: card.image ? [card.image] : undefined,
-    creator: twitterHandle,
+    ...(twitterHandle && { creator: twitterHandle }),
     title: card.title,
     description: card.description,
   };
@@ -44,7 +44,8 @@ export function openGraphMetadata(
 
   return {
     type: pageType,
-    countryName: "UK",
+    // Fixed: Settings has no language field, and every page is `lang="en"`.
+    locale: "en_GB",
     description: card.description,
     title: card.title,
     siteName,

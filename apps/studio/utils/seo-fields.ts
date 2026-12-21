@@ -2,6 +2,15 @@ import { defineField } from "sanity";
 
 import { GROUP } from "@/utils/constant";
 
+const seoNoIndexField = defineField({
+  name: "seoNoIndex",
+  type: "boolean",
+  title: "Do Not Index This Page",
+  description: "If checked, this content won't be indexed by search engines.",
+  initialValue: () => false,
+  group: GROUP.SEO,
+});
+
 export const seoFields = [
   defineField({
     name: "seoTitle",
@@ -32,14 +41,7 @@ export const seoFields = [
       hotspot: true,
     },
   }),
-  defineField({
-    name: "seoNoIndex",
-    type: "boolean",
-    title: "Do Not Index This Page",
-    description: "If checked, this content won't be indexed by search engines.",
-    initialValue: () => false,
-    group: GROUP.SEO,
-  }),
+  seoNoIndexField,
   defineField({
     name: "seoHideFromLists",
     type: "boolean",
@@ -48,4 +50,17 @@ export const seoFields = [
     initialValue: () => false,
     group: GROUP.SEO,
   }),
+];
+
+/**
+ * The SEO fields of the home page and blog index: no "Hide From Lists", which
+ * no list reads for them, and "Do Not Index" hidden until it is set. It stays
+ * in the schema so an API write still reaches the page's robots tag and keeps
+ * the page out of the sitemap, and once set, editors can see why and undo it.
+ */
+export const singletonSeoFields = [
+  ...seoFields.filter(
+    (field) => !["seoNoIndex", "seoHideFromLists"].includes(field.name),
+  ),
+  defineField({ ...seoNoIndexField, hidden: ({ value }) => !value }),
 ];
