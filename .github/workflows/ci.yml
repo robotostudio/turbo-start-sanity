@@ -180,4 +180,4 @@ jobs:
           NEXT_PUBLIC_SANITY_API_VERSION: ${{ secrets.NEXT_PUBLIC_SANITY_API_VERSION }}
           NEXT_PUBLIC_SANITY_STUDIO_URL: http://localhost:3333
           NEXT_PUBLIC_SITE_URL: http://localhost:3000
-          SANITY_API_READ_TOKEN: ${{ secrets.SANITY_API_READ_TOKEN }}
+          SANITY_API_READ_TOKEN: ${{ secrets.CI_BUILD_PROBE_MISSING_SECRET }}
