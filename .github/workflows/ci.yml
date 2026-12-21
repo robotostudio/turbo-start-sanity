@@ -77,9 +77,107 @@ jobs:
         run: bun run turbo run test:coverage --filter=@workspace/sanity-blocks
 
       - name: Build Studio
-        # apps/web is built by Vercel on every PR; apps/studio is not, so a
-        # dependency that breaks `sanity build` would otherwise merge green.
+        # apps/web is built by the Build Web job below; nothing else builds
+        # apps/studio, so a dependency that breaks `sanity build` would
+        # otherwise merge green.
         # The example values are placeholders, enough for a build.
         run: |
           cp apps/studio/.env.example apps/studio/.env
           bun run build:studio
+
+  generated-files:
+    name: Generated files are up to date
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version-file: package.json
+
+      - name: Setup Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+
+      - name: Install dependencies
+        run: bun install --frozen-lockfile --ignore-scripts
+
+      - name: Regenerate schema, types and thumbnails
+        # A schema change needs `extract` then `type` (CLAUDE.md), and a new
+        # block thumbnail needs `sync-thumbnails`, which `--ignore-scripts`
+        # skips. The example values are placeholders: none of these need a real
+        # Sanity project.
+        run: |
+          cp apps/studio/.env.example apps/studio/.env
+          bun run --filter studio extract
+          bun run type
+          bun run --filter studio sync-thumbnails
+
+      - name: Fail if the committed files differ
+        run: |
+          paths=(apps/studio/schema.json packages/sanity/src/sanity.types.ts apps/studio/static/thumbnails)
+          git add --intent-to-add -- "${paths[@]}"
+          if ! git diff --exit-code --stat -- "${paths[@]}"; then
+            echo "::error::Generated files are out of date. Run: bun run --filter studio extract && bun run type && bun run --filter studio sync-thumbnails, then commit the result."
+            exit 1
+          fi
+
+  build-web:
+    name: Build Web
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    # `next build` prerenders pages from Sanity, so it needs the real project
+    # and a read token: placeholder values fail at prerender. These are the
+    # secrets e2e.yml's presentation job reads, but that job runs only after a
+    # merge or on a manual dispatch: this is the first place the read token
+    # reaches code from a pull request, dependency bumps included. It is set
+    # on the build step only. A fork's pull request gets no secrets and skips
+    # the build; anywhere else a missing secret fails the job.
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version-file: package.json
+
+      - name: Setup Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+
+      - name: Install dependencies
+        run: bun install --frozen-lockfile --ignore-scripts
+
+      - name: Note a skipped build
+        if: github.event.pull_request.head.repo.fork == true
+        run: echo "::warning::A fork's pull request gets no Sanity secrets, so the web build is skipped."
+
+      - name: Build web
+        if: github.event.pull_request.head.repo.fork != true
+        run: |
+          for name in NEXT_PUBLIC_SANITY_PROJECT_ID NEXT_PUBLIC_SANITY_DATASET SANITY_API_READ_TOKEN; do
+            if [ -z "${!name}" ]; then
+              echo "::error::$name is not set: the web build needs the repo's Sanity secrets"
+              exit 1
+            fi
+          done
+          bun run build:web
+        env:
+          NEXT_PUBLIC_SANITY_PROJECT_ID: ${{ secrets.NEXT_PUBLIC_SANITY_PROJECT_ID }}
+          NEXT_PUBLIC_SANITY_DATASET: ${{ secrets.NEXT_PUBLIC_SANITY_DATASET }}
+          NEXT_PUBLIC_SANITY_API_VERSION: ${{ secrets.NEXT_PUBLIC_SANITY_API_VERSION }}
+          NEXT_PUBLIC_SANITY_STUDIO_URL: http://localhost:3333
+          NEXT_PUBLIC_SITE_URL: http://localhost:3000
+          SANITY_API_READ_TOKEN: ${{ secrets.SANITY_API_READ_TOKEN }}

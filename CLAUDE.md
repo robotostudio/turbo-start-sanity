@@ -43,7 +43,9 @@ bun run --filter web test:e2e:presentation # Studio → website loop (Presentati
 
 CI runs the Presentation suite only after a merge (the Production deployment of
 `main`'s head commit), or on demand with `gh workflow run e2e.yml --ref <branch>`.
-PRs get lint, types, unit tests and the Smoke suite.
+PRs get lint, types, unit tests, a web build (skipped on a fork's PR, failed
+when the Sanity secrets are missing anywhere else), a check that the generated
+schema, types and thumbnails are committed, and the Smoke suite.
 
 Note: `bun run test` at the root is `turbo run test`, which reaches the five
 packages with a `test` script: `@workspace/sanity-blocks`, `@workspace/sanity`,
@@ -240,7 +242,7 @@ mode, and the `data-inline-edit` attribute is inert outside Presentation.
 ### Lint and format (oxlint + oxfmt)
 
 - `oxlint.config.ts` and `oxfmt.config.ts` at the root extend `@robotostudio/oxc-config`. Every rule is an error,
-  except `vitest/prefer-import-in-mock`, a warning. A repo override in `oxlint.config.ts` carries its reason beside it
+  except `vitest/prefer-import-in-mock`, a warning, which `bun run lint` (`--deny-warnings`) fails on too. A repo override in `oxlint.config.ts` carries its reason beside it
 - oxfmt: double quotes, semicolons, trailing commas, 2-space indent, 80 char line width, sorted imports,
   `package.json` keys and Tailwind classes
 - Lint is type-aware (`oxlint-tsgolint`). A hit that cannot be fixed safely gets
