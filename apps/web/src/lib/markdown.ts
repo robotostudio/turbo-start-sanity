@@ -15,7 +15,7 @@ import type {
   PortableTextValue,
 } from "@workspace/sanity-blocks/internal/portable-text-to-markdown";
 import { urlFor } from "@workspace/sanity/client";
-import type { QueryAllBlogDataForSearchResult } from "@workspace/sanity/types";
+import type { QueryBlogPostLinksResult } from "@workspace/sanity/types";
 
 import { getBaseUrl } from "@/utils";
 
@@ -52,7 +52,7 @@ export interface MarkdownDocument {
 }
 
 export type MarkdownBlogListItem = Partial<
-  Pick<NonNullable<QueryAllBlogDataForSearchResult[number]>, "title" | "slug">
+  Pick<NonNullable<QueryBlogPostLinksResult[number]>, "title" | "slug">
 >;
 
 function pageBuilderMarkdown(doc: MarkdownDocument): string {

@@ -128,16 +128,21 @@ interface SeoSourceDocument {
   _type?: string | null;
 }
 
+type MaybeDocument = SeoSourceDocument | null | undefined;
+
 /**
  * `seo*` are overrides, so they win; `title` is required, so it can never be
- * the field that falls back.
+ * the field that falls back. Pass the document's fetch still pending and the
+ * site settings load beside it, not after it.
  */
 export async function seoFromDocument(
-  doc: SeoSourceDocument | null | undefined,
+  document: MaybeDocument | Promise<MaybeDocument>,
   { slug, pageType }: { slug: string; pageType?: PageSeoData["pageType"] },
 ): Promise<Metadata> {
+  const [doc, siteConfig] = await Promise.all([document, resolveSiteConfig()]);
+
   if (!doc) {
-    return getSEOMetadata({
+    return getSEOMetadata(siteConfig, {
       title: NOT_FOUND_TITLE,
       seoNoIndex: true,
       slug,
@@ -145,7 +150,7 @@ export async function seoFromDocument(
     });
   }
 
-  return getSEOMetadata({
+  return getSEOMetadata(siteConfig, {
     title: doc.seoTitle || doc.title || undefined,
     description: doc.seoDescription || doc.description || undefined,
     ogTitle: doc.ogTitle,
@@ -185,9 +190,11 @@ interface SeoFields {
   pageType: PageType;
 }
 
-async function defaultSeoMetadata(fields: SeoFields): Promise<Metadata> {
+function defaultSeoMetadata(
+  siteConfig: SiteConfig,
+  fields: SeoFields,
+): Metadata {
   const { slug, seoNoIndex } = fields;
-  const siteConfig = await resolveSiteConfig();
   const baseUrl = getBaseUrl();
   const pageUrl = buildPageUrl({ baseUrl, slug });
 
@@ -242,7 +249,10 @@ async function defaultSeoMetadata(fields: SeoFields): Promise<Metadata> {
   };
 }
 
-async function getSEOMetadata(page: PageSeoData = {}): Promise<Metadata> {
+function getSEOMetadata(
+  siteConfig: SiteConfig,
+  page: PageSeoData = {},
+): Metadata {
   const {
     title,
     description,
@@ -256,7 +266,7 @@ async function getSEOMetadata(page: PageSeoData = {}): Promise<Metadata> {
     ...pageOverrides
   } = page;
 
-  const defaultMetadata = await defaultSeoMetadata({
+  const defaultMetadata = defaultSeoMetadata(siteConfig, {
     title,
     description,
     ogTitle,

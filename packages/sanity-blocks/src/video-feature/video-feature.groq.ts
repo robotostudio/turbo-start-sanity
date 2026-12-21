@@ -5,7 +5,9 @@ import {
 
 export const videoFeatureGroqProjection = /* groq */ `
   _type == "videoFeature" => {
-    ...,
+    eyebrow,
+    title,
+    caption,
     ${richTextFragment},
     video {
       ${muxVideoEmbedFields}

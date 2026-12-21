@@ -4,7 +4,9 @@ import { featureCardsIconGroqProjection } from "@workspace/sanity-blocks/feature
 import { heroSplitGroqProjection } from "@workspace/sanity-blocks/hero-split/hero-split.groq";
 import { heroGroqProjection } from "@workspace/sanity-blocks/hero/hero.groq";
 import {
+  buttonsFragment,
   imageFields,
+  imageFragment,
   richTextFragment,
 } from "@workspace/sanity-blocks/internal/groq-fragments";
 import { logoCloudGroqProjection } from "@workspace/sanity-blocks/logo-cloud/logo-cloud.groq";
@@ -18,8 +20,7 @@ import { defineQuery } from "next-sanity";
 import {
   blogAuthorFragment,
   blogCardFragment,
-  buttonsFragment,
-  imageFragment,
+  seoFields,
 } from "./query-fragments";
 
 // Page builder block fragments are owned by their respective block packages
@@ -27,7 +28,7 @@ import {
 // the component that reads it stay in lockstep.
 const pageBuilderFragment = /* groq */ `
   pageBuilder[]{
-    ...,
+    _key,
     _type,
     ${ctaGroqProjection},
     ${heroGroqProjection},
@@ -43,28 +44,43 @@ const pageBuilderFragment = /* groq */ `
   }
 `;
 
-export const queryHomePageData =
-  defineQuery(`*[_type == "homePage" && _id == "homePage"][0]{
-    ...,
+const slugPageFilter = /* groq */ `_type == "page" && defined(slug.current) && slug.current == $slug`;
+
+const blogPostFilter = /* groq */ `_type == "blog" && slug.current == $slug`;
+
+export const queryHomePageData = defineQuery(`
+  *[_type == "homePage" && _id == "homePage"][0]{
     _id,
     _type,
     "slug": slug.current,
     title,
     description,
-    ogTitle,
-    "ogImage": seoImage.asset->url + "?w=1200&h=630&fit=crop&fm=jpg&q=80",
-    ${pageBuilderFragment}
-  }`);
-
-export const querySlugPageData = defineQuery(`
-  *[_type == "page" && defined(slug.current) && slug.current == $slug][0]{
-    ...,
-    "slug": slug.current,
-    ogTitle,
-    "ogImage": seoImage.asset->url + "?w=1200&h=630&fit=crop&fm=jpg&q=80",
     ${pageBuilderFragment}
   }
-  `);
+`);
+
+export const queryHomePageSeo = defineQuery(`
+  *[_type == "homePage" && _id == "homePage"][0]{
+    ${seoFields}
+  }
+`);
+
+export const querySlugPageData = defineQuery(`
+  *[${slugPageFilter}][0]{
+    _id,
+    _type,
+    "slug": slug.current,
+    title,
+    description,
+    ${pageBuilderFragment}
+  }
+`);
+
+export const querySlugPageSeo = defineQuery(`
+  *[${slugPageFilter}][0]{
+    ${seoFields}
+  }
+`);
 
 export const querySlugPagePaths = defineQuery(`
   *[_type == "page" && defined(slug.current)].slug.current
@@ -83,17 +99,11 @@ export const queryBlogListTotal = defineQuery(`
  * The whole blog index page in one round trip. The list excludes featured
  * posts only when no category is active (`$category == ""`) — the same
  * condition that renders the strip — so a promoted post is never counted
- * twice or paginated into a gap.
+ * twice or paginated into a gap. Also the page's metadata source: SEO included.
  */
 export const queryBlogIndexPage = defineQuery(`
   *[_type == "blogIndex" && _id == "blogIndex"][0]{
-    ...,
-    _id,
-    _type,
-    title,
-    description,
-    ogTitle,
-    "ogImage": seoImage.asset->url + "?w=1200&h=630&fit=crop&fm=jpg&q=80",
+    ${seoFields},
     ${pageBuilderFragment},
     "slug": slug.current,
     "featuredBlogs": select(
@@ -116,15 +126,33 @@ export const queryAllBlogDataForSearch = defineQuery(`
 `);
 
 export const queryBlogSlugPageData = defineQuery(`
-  *[_type == "blog" && slug.current == $slug][0]{
-    ...,
+  *[${blogPostFilter}][0]{
+    _id,
+    _type,
+    _createdAt,
+    _updatedAt,
+    title,
+    description,
     "slug": slug.current,
-    ogTitle,
-    "ogImage": seoImage.asset->url + "?w=1200&h=630&fit=crop&fm=jpg&q=80",
+    publishedAt,
+    updatedAt,
     ${blogAuthorFragment},
     ${imageFragment},
-    ${richTextFragment},
-    ${pageBuilderFragment}
+    ${richTextFragment}
+  }
+`);
+
+export const queryBlogSlugPageSeo = defineQuery(`
+  *[${blogPostFilter}][0]{
+    ${seoFields}
+  }
+`);
+
+// `/blog.md`'s post list: the search list's filter and order, title and link only.
+export const queryBlogPostLinks = defineQuery(`
+  *[_type == "blog" && defined(slug.current) && (seoHideFromLists != true)] | order(coalesce(publishedAt, _createdAt) desc, _createdAt desc) {
+    title,
+    "slug": slug.current
   }
 `);
 
