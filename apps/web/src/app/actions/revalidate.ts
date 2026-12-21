@@ -26,7 +26,7 @@ export async function revalidateSyncTags(
 
   if (tags.length > MAX_SYNC_TAGS) {
     // A warning, not an error: anyone can reach this branch, as with the
-    // webhook's rejected requests. A real event carries a handful of tags.
+    // webhook's unauthorized requests. A real event carries a handful of tags.
     logger.warn("Refused a live revalidate over the tag cap", {
       tagCount: tags.length,
       maxTags: MAX_SYNC_TAGS,
