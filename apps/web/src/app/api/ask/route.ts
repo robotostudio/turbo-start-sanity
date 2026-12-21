@@ -8,6 +8,8 @@ import type { NextRequest } from "next/server";
 
 import { clientIp, createRateLimiter } from "@/lib/rate-limit";
 
+import { systemPrompt } from "./system-prompt";
+
 const logger = new Logger("AskRoute");
 
 const MAX_QUESTION_LENGTH = 500;
@@ -22,12 +24,6 @@ const UNAVAILABLE_MESSAGE =
   "The assistant is temporarily unavailable. Please try again later.";
 
 const isRateLimited = createRateLimiter();
-
-const SYSTEM_PROMPT = `You answer visitor questions in the FAQ section of the Turbo Start Sanity website.
-Use the knowledge base tools for every answer: call initial_context, then knowledge_base_read on the entries that fit the question.
-Answer only from what those entries say. If they don't cover the question, say so plainly and suggest opening an issue on GitHub.
-Reply with the answer only; don't announce or describe the tool calls.
-Keep answers short: a few sentences, in plain text with no Markdown.`;
 
 interface AskConfig {
   endpoint: string;
@@ -167,7 +163,10 @@ async function streamAnswer(
   signal: AbortSignal,
   onText: (text: string) => void,
 ): Promise<boolean> {
-  const { tools } = await getKnowledgeBase(config);
+  const [{ tools }, instructions] = await Promise.all([
+    getKnowledgeBase(config),
+    systemPrompt(),
+  ]);
 
   // The stream ends quietly on error; keep it to rethrow, so the caller sees
   // the cause.
@@ -177,7 +176,7 @@ async function streamAnswer(
     model: "anthropic/claude-opus-5",
     maxOutputTokens: 8000,
     reasoning: "low",
-    instructions: SYSTEM_PROMPT,
+    instructions,
     tools,
     stopWhen: isStepCount(MAX_STEPS),
     prompt: question,

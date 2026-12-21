@@ -1,6 +1,8 @@
 import { NextRequest } from "next/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { MAX_SYNC_TAGS } from "@/lib/sync-tags";
+
 /** The env key the route reads; each test sets or clears it. */
 interface RevalidateEnv {
   SANITY_REVALIDATE_SECRET?: string;
@@ -90,7 +92,10 @@ describe("the /api/revalidate-sync-tags POST handler", () => {
     ["syncTags that is not an array", { syncTags: "a1" }],
     ["an empty syncTags", { syncTags: [] }],
     ["a non-string tag", { syncTags: ["a1", 2] }],
-    ["more than 1000 tags", { syncTags: Array.from({ length: 1001 }, String) }],
+    [
+      "more than the cap",
+      { syncTags: Array.from({ length: MAX_SYNC_TAGS + 1 }, String) },
+    ],
   ])("rejects %s with 400", async (_case, body) => {
     const res = await post(body, `Bearer ${SECRET}`);
 
@@ -98,11 +103,11 @@ describe("the /api/revalidate-sync-tags POST handler", () => {
     expect(revalidateTag).not.toHaveBeenCalled();
   });
 
-  it("accepts exactly 1000 tags", async () => {
-    const syncTags = Array.from({ length: 1000 }, String);
+  it("accepts exactly the cap", async () => {
+    const syncTags = Array.from({ length: MAX_SYNC_TAGS }, String);
     const res = await post({ syncTags }, `Bearer ${SECRET}`);
 
     expect(res.status).toBe(200);
-    expect(revalidateTag).toHaveBeenCalledTimes(1000);
+    expect(revalidateTag).toHaveBeenCalledTimes(MAX_SYNC_TAGS);
   });
 });

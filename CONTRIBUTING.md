@@ -37,8 +37,10 @@ bun run check-types
 bun run test
 ```
 
-If you touched a Sanity schema, also run `bun run type` and commit the regenerated
-`packages/sanity/src/sanity.types.ts`.
+If you touched a Sanity schema, a GROQ query or a block thumbnail, also run
+`bun run --filter studio extract && bun run type && bun run --filter studio sync-thumbnails`
+and commit `apps/studio/schema.json`, `packages/sanity/src/sanity.types.ts` and
+`apps/studio/static/thumbnails`. CI fails when they differ from what those commands write.
 
 ## Conventions
 
