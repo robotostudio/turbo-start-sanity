@@ -22,7 +22,24 @@ const ref = (id: string) => ({ _ref: id, _type: "reference" });
 
 const image = { ...UNREAD, asset: ref("image-a-1x1-png"), alt: "Alt" };
 
-const url = { type: "external", external: "https://example.com" };
+const url = {
+  type: "external",
+  external: "https://example.com",
+  openInNewTab: true,
+};
+
+const muxAsset = {
+  _id: "mux-asset",
+  _type: "mux.videoAsset",
+  playbackId: "pb",
+  status: "ready",
+  thumbTime: 2,
+  filename: "clip.mp4",
+  data: {
+    aspect_ratio: "16:9",
+    playback_ids: [{ id: "pb", policy: "public" }],
+  },
+};
 
 const block = (key: string, text: string) => ({
   _key: key,
@@ -60,6 +77,12 @@ const pageBuilder = [
     video: {
       ...UNREAD,
       light: { ...UNREAD, mediaType: "sanity", poster: image },
+      dark: {
+        ...UNREAD,
+        mediaType: "mux",
+        mux: { ...UNREAD, asset: ref(muxAsset._id) },
+        poster: image,
+      },
     },
   },
   {
@@ -138,7 +161,10 @@ const pageBuilder = [
         _key: "i",
         siteName: "Site",
         url: "https://example.com",
+        category: "Agency",
         screenshot: image,
+        attributionLogo: image,
+        featured: true,
       },
     ],
   },
@@ -226,6 +252,7 @@ const faq = {
 const dataset = [
   author,
   faq,
+  muxAsset,
   ogAsset,
   post,
   {
@@ -329,7 +356,15 @@ describe("content queries list their fields", () => {
           buttons: [{ _key: "b", text: "Go", href: "https://example.com" }],
           usedByTeams: {
             title: "Teams",
-            logos: [{ _key: "l", href: "https://example.com", image: {} }],
+            logos: [
+              {
+                _key: "l",
+                _type: "usedByTeamsLogo",
+                href: "https://example.com",
+                openInNewTab: true,
+                image: {},
+              },
+            ],
           },
         },
         {
@@ -338,7 +373,21 @@ describe("content queries list their fields", () => {
           title: "Hero",
           richText: [{}],
           buttons: [{ _key: "hb", text: "Start" }],
-          video: { light: { mediaType: "sanity", poster: { alt: "Alt" } } },
+          video: {
+            light: { mediaType: "sanity", poster: { alt: "Alt" } },
+            dark: {
+              mediaType: "mux",
+              mux: {
+                playbackId: "pb",
+                policy: "public",
+                aspectRatio: "16:9",
+                status: "ready",
+                thumbTime: 2,
+                title: "clip.mp4",
+              },
+              poster: { alt: "Alt" },
+            },
+          },
         },
         {
           _key: "split",
@@ -369,12 +418,28 @@ describe("content queries list their fields", () => {
           eyebrow: "Cards",
           title: "Cards",
           richText: [{}],
-          cards: [{ _key: "c", icon: "star", title: "Card", richText: [{}] }],
+          cards: [
+            {
+              _key: "c",
+              _type: "featureCardIcon",
+              icon: "star",
+              title: "Card",
+              richText: [{}],
+            },
+          ],
         },
         { _key: "logos", _type: "logoCloud" },
         {
           _key: "logos2",
-          logos: [{ _key: "l", href: "https://example.com", image: {} }],
+          logos: [
+            {
+              _key: "l",
+              _type: "logoCloudItem",
+              href: "https://example.com",
+              openInNewTab: true,
+              image: {},
+            },
+          ],
         },
         {
           _key: "social",
@@ -384,9 +449,11 @@ describe("content queries list their fields", () => {
           socials: [
             {
               _key: "s",
+              _type: "socialGridItem",
               platform: "github",
               label: "GitHub",
               href: "https://example.com",
+              openInNewTab: true,
               logo: { alt: "Alt" },
             },
           ],
@@ -395,7 +462,17 @@ describe("content queries list their fields", () => {
           _key: "show",
           title: "Showcase",
           description: "Sites",
-          items: [{ _key: "i", siteName: "Site", url: "https://example.com" }],
+          items: [
+            {
+              _key: "i",
+              siteName: "Site",
+              url: "https://example.com",
+              category: "Agency",
+              screenshot: { alt: "Alt" },
+              attributionLogo: { alt: "Alt" },
+              featured: true,
+            },
+          ],
         },
         { _key: "rt", eyebrow: "RT", title: "RT", richText: [{}] },
         {
