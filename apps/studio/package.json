@@ -24,8 +24,8 @@
     "@robotostudio/sanity-plugin-lucide-icon-picker": "^1.0.2",
     "@sanity/assist": "^7.0.2",
     "@sanity/client": "catalog:",
-    "@sanity/functions": "^1.11.0",
-    "@sanity/icons": "^5.2.1",
+    "@sanity/functions": "^1.12.1",
+    "@sanity/icons": "^5.4.1",
     "@sanity/ui": "^4.4.16",
     "@sanity/vision": "^7.1.0",
     "@workspace/env": "workspace:*",
@@ -47,9 +47,9 @@
     "@sanity/blueprints": "^0.24.0",
     "@types/react": "catalog:",
     "@workspace/typescript-config": "workspace:*",
-    "groq-js": "^2.0.3",
+    "groq-js": "^2.0.4",
     "typescript": "catalog:",
-    "vite": "^8.3.8",
+    "vite": "^8.4.3",
     "vitest": "catalog:"
   }
 }
