@@ -41,7 +41,7 @@
   "dependencies": {
     "@mux/mux-player-react": "^3.14.1",
     "@mux/mux-video-react": "^0.31.6",
-    "@portabletext/markdown": "^2.9.7",
+    "@portabletext/markdown": "^2.10.1",
     "@sanity/client": "catalog:",
     "@sanity/icons": "^5.4.1",
     "@workspace/env": "workspace:*",
