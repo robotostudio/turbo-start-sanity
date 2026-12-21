@@ -1,3 +1,5 @@
+import { once } from "node:events";
+
 import type * as Ai from "ai";
 import { NextRequest } from "next/server";
 import {
@@ -284,6 +286,35 @@ describe("the /api/ask POST handler", () => {
 
     await expect(res.text()).resolves.toBe("Back up.");
     expect(createMCPClient).toHaveBeenCalledTimes(2);
+  });
+
+  it("answers 502 when the knowledge base hangs on open, and opens afresh next time", async () => {
+    vi.useFakeTimers({ toFake: ["Date", "setTimeout", "clearTimeout"] });
+    route.POST = await freshRoute();
+    const connect = new EventTarget();
+
+    // A connect that hangs until the test lets it through.
+    createMCPClient.mockImplementationOnce(async () => {
+      await once(connect, "open");
+
+      return { tools: listTools, close: closeClient };
+    });
+    const asking = ask({ question: "One?" }, freshIp());
+
+    await vi.advanceTimersByTimeAsync(15_000);
+    const failed = await asking;
+
+    expect(failed.status).toBe(502);
+
+    answerWith("Back up.");
+    const res = await ask({ question: "Two?" }, freshIp());
+
+    await expect(res.text()).resolves.toBe("Back up.");
+    expect(createMCPClient).toHaveBeenCalledTimes(2);
+
+    // A client that opens after its deadline is closed, not left behind.
+    connect.dispatchEvent(new Event("open"));
+    await vi.waitFor(() => expect(closeClient).toHaveBeenCalledOnce());
   });
 
   function clientConfig(call: number) {

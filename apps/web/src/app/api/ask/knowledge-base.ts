@@ -1,3 +1,5 @@
+import { once } from "node:events";
+
 import { createMCPClient } from "@ai-sdk/mcp";
 import type { MCPClient } from "@ai-sdk/mcp";
 import { Logger } from "@workspace/logger";
@@ -18,6 +20,10 @@ const ALLOWED_TOOLS = new Set([
 // The tool list is listed again this often, so a change on the endpoint is
 // picked up without a redeploy.
 const TOOL_LIST_TTL_MS = 600_000;
+
+// The connect and the tool listing take no signal, so this bounds them. With
+// the answer's own 90 s cap, a question ends well inside the function limit.
+const OPEN_TIMEOUT_MS = 15_000;
 
 export interface AskConfig {
   endpoint: string;
@@ -79,7 +85,7 @@ async function closeKnowledgeBase(stale: Promise<KnowledgeBase>) {
   }
 }
 
-async function openKnowledgeBase(
+async function connectKnowledgeBase(
   config: AskConfig,
   onFailure: () => void,
 ): Promise<KnowledgeBase> {
@@ -106,6 +112,44 @@ async function openKnowledgeBase(
     }
 
     throw error;
+  }
+}
+
+// Rejects once the open has had OPEN_TIMEOUT_MS; `cancel` ends the wait.
+async function openDeadline(cancel: AbortSignal): Promise<never> {
+  const timeUp = new AbortController();
+
+  const timer = setTimeout(() => {
+    timeUp.abort();
+  }, OPEN_TIMEOUT_MS);
+
+  try {
+    await once(timeUp.signal, "abort", { signal: cancel });
+  } finally {
+    clearTimeout(timer);
+  }
+
+  throw new Error("The knowledge base did not open in time");
+}
+
+// A hung open fails at its deadline, so it is dropped like any failed open
+// rather than cached for every question until the TTL. A client that opens
+// late is closed.
+async function openKnowledgeBase(
+  config: AskConfig,
+  onFailure: () => void,
+): Promise<KnowledgeBase> {
+  const connecting = connectKnowledgeBase(config, onFailure);
+  const done = new AbortController();
+
+  try {
+    return await Promise.race([connecting, openDeadline(done.signal)]);
+  } catch (error) {
+    void closeKnowledgeBase(connecting);
+
+    throw error;
+  } finally {
+    done.abort();
   }
 }
 
