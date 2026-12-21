@@ -53,9 +53,7 @@ test("applies decorators and custom links", () => {
     },
   ]);
 
-  // `**Bold **` is not bold in CommonMark: a closing `**` after a space does
-  // not close. @portabletext/markdown 2.10 encodes that space as `&#x20;`, so
-  // the run renders as <strong>Bold </strong>.
+  // A space before a closing `**` stops it closing; the entity keeps it bold.
   expect(md).toBe("**Bold&#x20;**`and code` and [a link](/features)");
 });
 
@@ -631,7 +629,6 @@ test.each([
   [
     "at the end of italic text",
     [span("bold \\", ["em"]), span(" after")],
-    // @portabletext/markdown 2.10 writes italic as `*`; it renders the same.
     String.raw`*bold \‌* after`,
   ],
   // Markdown links can't nest: in `[[x](/a)](<b>)` only the inner one forms,
