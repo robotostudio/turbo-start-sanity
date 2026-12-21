@@ -134,15 +134,10 @@ jobs:
     timeout-minutes: 15
     # `next build` prerenders pages from Sanity, so it needs the real project
     # and a read token: placeholder values fail at prerender. These are the
-    # secrets e2e.yml reads. A fork's pull request gets no secrets, and the
-    # build step is skipped there.
+    # secrets e2e.yml reads, set on the build step only. A fork's pull request
+    # gets no secrets, and the build step is skipped there.
     env:
-      NEXT_PUBLIC_SANITY_PROJECT_ID: ${{ secrets.NEXT_PUBLIC_SANITY_PROJECT_ID }}
-      NEXT_PUBLIC_SANITY_DATASET: ${{ secrets.NEXT_PUBLIC_SANITY_DATASET }}
-      NEXT_PUBLIC_SANITY_API_VERSION: ${{ secrets.NEXT_PUBLIC_SANITY_API_VERSION }}
-      NEXT_PUBLIC_SANITY_STUDIO_URL: http://localhost:3333
-      NEXT_PUBLIC_SITE_URL: http://localhost:3000
-      SANITY_API_READ_TOKEN: ${{ secrets.SANITY_API_READ_TOKEN }}
+      HAS_SANITY_SECRETS: ${{ secrets.SANITY_API_READ_TOKEN != '' && secrets.NEXT_PUBLIC_SANITY_PROJECT_ID != '' }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -164,9 +159,16 @@ jobs:
         run: bun install --frozen-lockfile --ignore-scripts
 
       - name: Note a skipped build
-        if: env.SANITY_API_READ_TOKEN == '' || env.NEXT_PUBLIC_SANITY_PROJECT_ID == ''
+        if: env.HAS_SANITY_SECRETS != 'true'
         run: echo "::warning::No Sanity secrets on this run (a fork's pull request), so the web build is skipped."
 
       - name: Build web
-        if: env.SANITY_API_READ_TOKEN != '' && env.NEXT_PUBLIC_SANITY_PROJECT_ID != ''
+        if: env.HAS_SANITY_SECRETS == 'true'
         run: bun run build:web
+        env:
+          NEXT_PUBLIC_SANITY_PROJECT_ID: ${{ secrets.NEXT_PUBLIC_SANITY_PROJECT_ID }}
+          NEXT_PUBLIC_SANITY_DATASET: ${{ secrets.NEXT_PUBLIC_SANITY_DATASET }}
+          NEXT_PUBLIC_SANITY_API_VERSION: ${{ secrets.NEXT_PUBLIC_SANITY_API_VERSION }}
+          NEXT_PUBLIC_SANITY_STUDIO_URL: http://localhost:3333
+          NEXT_PUBLIC_SITE_URL: http://localhost:3000
+          SANITY_API_READ_TOKEN: ${{ secrets.SANITY_API_READ_TOKEN }}
