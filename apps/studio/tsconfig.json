@@ -1,16 +1,14 @@
 {
+  "extends": "@workspace/typescript-config/base.json",
   "compilerOptions": {
-    "target": "ES2022",
     "lib": ["dom", "dom.iterable", "esnext"],
     "allowJs": true,
-    "skipLibCheck": true,
-    "strict": true,
-    "noUncheckedIndexedAccess": true,
-    "forceConsistentCasingInFileNames": true,
     "module": "Preserve",
-    "moduleDetection": "force",
-    "isolatedModules": true,
+    "moduleResolution": "Bundler",
     "jsx": "preserve",
+    "noEmit": true,
+    "declaration": false,
+    "declarationMap": false,
     "incremental": true,
     "types": [],
     "paths": {
@@ -18,5 +16,5 @@
     }
   },
   "include": ["**/*.ts", "**/*.tsx"],
-  "exclude": ["node_modules", "dist", ".next", ".sanity", "sanity.blueprint.ts"]
+  "exclude": ["node_modules", "dist", ".next", ".sanity"]
 }

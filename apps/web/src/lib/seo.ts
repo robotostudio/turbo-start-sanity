@@ -9,13 +9,13 @@ import type { Metadata } from "next";
 import { openGraphMetadata, twitterMetadata } from "@/lib/seo-social";
 import type { PageType, SocialCard } from "@/lib/seo-social";
 import type { Maybe } from "@/types";
-import { capitalize, getBaseUrl } from "@/utils";
+import { capitalize, getBaseUrl, getSiteName } from "@/utils";
 
 interface SiteConfig {
   title: string;
   description: string;
-  twitterHandle: string;
-  keywords: string[];
+  /** The Settings X account, as `@handle`; none means no `twitter:creator`. */
+  twitterHandle?: string;
   favicon?: { svg?: string | null; ico?: string | null } | null;
   ogImage?: string | null;
 }
@@ -33,13 +33,6 @@ type PageSeoData = Metadata & {
 };
 
 const NOT_FOUND_TITLE = "Page not found";
-
-export const FALLBACK_SITE_CONFIG: SiteConfig = {
-  title: "Turbo Start Sanity",
-  description: "Turbo Start Sanity",
-  twitterHandle: "@studioroboto",
-  keywords: ["roboto", "studio", "demo", "sanity", "next", "react", "template"],
-};
 
 /** The request's own perspective: drafts in a draft-mode preview. */
 async function requestPerspective(): Promise<
@@ -59,12 +52,14 @@ async function resolveSiteConfig(
   });
 
   const twitter = settings?.socialLinks?.twitter?.split("/").findLast(Boolean);
+  // A clone with empty Settings names itself by its own domain, never the
+  // template's.
+  const siteTitle = getSiteName(settings?.siteTitle);
 
   return {
-    title: settings?.siteTitle || FALLBACK_SITE_CONFIG.title,
-    description: settings?.siteDescription || FALLBACK_SITE_CONFIG.description,
-    twitterHandle: twitter ? `@${twitter}` : FALLBACK_SITE_CONFIG.twitterHandle,
-    keywords: FALLBACK_SITE_CONFIG.keywords,
+    title: siteTitle,
+    description: settings?.siteDescription || siteTitle,
+    twitterHandle: twitter ? `@${twitter}` : undefined,
     favicon: settings?.favicon ?? null,
     ogImage: settings?.ogImage ?? null,
   };
@@ -128,16 +123,21 @@ interface SeoSourceDocument {
   _type?: string | null;
 }
 
+type MaybeDocument = SeoSourceDocument | null | undefined;
+
 /**
  * `seo*` are overrides, so they win; `title` is required, so it can never be
- * the field that falls back.
+ * the field that falls back. Pass the document's fetch still pending and the
+ * site settings load beside it, not after it.
  */
 export async function seoFromDocument(
-  doc: SeoSourceDocument | null | undefined,
+  document: MaybeDocument | Promise<MaybeDocument>,
   { slug, pageType }: { slug: string; pageType?: PageSeoData["pageType"] },
 ): Promise<Metadata> {
+  const [doc, siteConfig] = await Promise.all([document, resolveSiteConfig()]);
+
   if (!doc) {
-    return getSEOMetadata({
+    return getSEOMetadata(siteConfig, {
       title: NOT_FOUND_TITLE,
       seoNoIndex: true,
       slug,
@@ -145,7 +145,7 @@ export async function seoFromDocument(
     });
   }
 
-  return getSEOMetadata({
+  return getSEOMetadata(siteConfig, {
     title: doc.seoTitle || doc.title || undefined,
     description: doc.seoDescription || doc.description || undefined,
     ogTitle: doc.ogTitle,
@@ -185,9 +185,11 @@ interface SeoFields {
   pageType: PageType;
 }
 
-async function defaultSeoMetadata(fields: SeoFields): Promise<Metadata> {
+function defaultSeoMetadata(
+  siteConfig: SiteConfig,
+  fields: SeoFields,
+): Metadata {
   const { slug, seoNoIndex } = fields;
-  const siteConfig = await resolveSiteConfig();
   const baseUrl = getBaseUrl();
   const pageUrl = buildPageUrl({ baseUrl, slug });
 
@@ -224,7 +226,7 @@ async function defaultSeoMetadata(fields: SeoFields): Promise<Metadata> {
     // `app/` is a Next file convention and gets its own <link> injected next to
     // this one, which can outrank the Sanity icon.
     icons: { icon: faviconIcons(siteConfig.favicon, baseUrl) },
-    keywords: [...siteConfig.keywords, ...fields.keywords],
+    keywords: fields.keywords.length > 0 ? fields.keywords : undefined,
     robots: seoNoIndex ? "noindex, nofollow" : "index, follow",
     twitter: twitterMetadata(card, siteConfig.twitterHandle),
     alternates: {
@@ -242,7 +244,10 @@ async function defaultSeoMetadata(fields: SeoFields): Promise<Metadata> {
   };
 }
 
-async function getSEOMetadata(page: PageSeoData = {}): Promise<Metadata> {
+function getSEOMetadata(
+  siteConfig: SiteConfig,
+  page: PageSeoData = {},
+): Metadata {
   const {
     title,
     description,
@@ -256,7 +261,7 @@ async function getSEOMetadata(page: PageSeoData = {}): Promise<Metadata> {
     ...pageOverrides
   } = page;
 
-  const defaultMetadata = await defaultSeoMetadata({
+  const defaultMetadata = defaultSeoMetadata(siteConfig, {
     title,
     description,
     ogTitle,

@@ -14,6 +14,7 @@ import type { JSX } from "react";
 import { Logo } from "@/components/logo";
 import { MenuColumn } from "@/components/mobile-menu-column";
 import type { MenuLinkIcons, NavigationData } from "@/types";
+import { getSiteName } from "@/utils";
 
 /** The drawer's top bar: the logo and the close button. */
 function MenuHeader({
@@ -26,7 +27,7 @@ function MenuHeader({
       <DrawerTitle className="sr-only">{siteTitle || "Menu"}</DrawerTitle>
       <div className="flex items-center [&_img]:h-5 [&_img]:w-auto [&_img]:rounded-none">
         <Logo
-          alt={siteTitle || "Turbo Start Sanity"}
+          alt={getSiteName(siteTitle)}
           image={logos?.logo}
           imageDark={logos?.logoDark}
         />

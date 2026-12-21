@@ -7,7 +7,11 @@ import {
   sanityFetchStaticParams,
 } from "@workspace/sanity/live";
 import type { DynamicFetchOptions } from "@workspace/sanity/live";
-import { querySlugPageData, querySlugPagePaths } from "@workspace/sanity/query";
+import {
+  querySlugPageData,
+  querySlugPagePaths,
+  querySlugPageSeo,
+} from "@workspace/sanity/query";
 import type { Metadata } from "next";
 import { draftMode } from "next/headers";
 import { notFound } from "next/navigation";
@@ -68,13 +72,23 @@ export async function generateMetadata({
 
   const slugString = `/${slug.join("/")}`;
 
-  const { data: pageData } = await sanityFetchMetadata({
-    query: querySlugPageData,
-    params: { slug: slugString },
+  // Not awaited: seoFromDocument loads the site settings beside it.
+  return seoFromDocument(fetchSlugPageSeo(slugString, perspective), {
+    slug: slugString,
+  });
+}
+
+async function fetchSlugPageSeo(
+  slug: string,
+  perspective: DynamicFetchOptions["perspective"],
+) {
+  const { data } = await sanityFetchMetadata({
+    query: querySlugPageSeo,
+    params: { slug },
     perspective,
   });
 
-  return seoFromDocument(pageData, { slug: slugString });
+  return data;
 }
 
 export default async function SlugPage({

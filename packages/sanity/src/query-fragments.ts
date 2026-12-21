@@ -1,14 +1,8 @@
-// GROQ fragments shared by the queries in query.ts. Page builder block
-// projections stay in query.ts, beside pageBuilderFragment; the image and
-// rich-text fragments live with the blocks that read them.
+// GROQ fragments shared by the queries in query.ts. Image, link, rich-text and
+// button fragments live with the blocks in @workspace/sanity-blocks, so blocks,
+// blog, navbar and footer share one copy.
 
-import { imageFields } from "@workspace/sanity-blocks/internal/groq-fragments";
-
-export const imageFragment = /* groq */ `
-  image {
-    ${imageFields}
-  }
-`;
+import { imageFragment } from "@workspace/sanity-blocks/internal/groq-fragments";
 
 export const blogAuthorFragment = /* groq */ `
   authors[0]->{
@@ -31,17 +25,20 @@ export const blogCardFragment = /* groq */ `
   ${blogAuthorFragment}
 `;
 
-export const buttonsFragment = /* groq */ `
-  buttons[]{
-    text,
-    variant,
-    _key,
-    _type,
-    "openInNewTab": url.openInNewTab,
-    "href": select(
-      url.type == "internal" => url.internal->slug.current,
-      url.type == "external" => url.external,
-      url.href
-    ),
-  }
+// What `seoFromDocument` reads. The metadata queries fetch only this, so
+// `generateMetadata` never pulls a page body into a second cache entry.
+export const seoFields = /* groq */ `
+  _id,
+  _type,
+  title,
+  description,
+  seoTitle,
+  seoDescription,
+  ogTitle,
+  ogDescription,
+  "ogImage": seoImage.asset->url + "?w=1200&h=630&fit=crop&fm=jpg&q=80",
+  seoNoIndex
 `;
+
+// Every listed post, newest first: blog search and the `/blog.md` list.
+export const publicBlogPosts = /* groq */ `*[_type == "blog" && defined(slug.current) && (seoHideFromLists != true)] | order(coalesce(publishedAt, _createdAt) desc, _createdAt desc)`;

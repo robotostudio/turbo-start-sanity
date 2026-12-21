@@ -11,6 +11,7 @@ import { Logo } from "@/components/logo";
 import { MobileMenu } from "@/components/mobile-menu";
 import { useNavContrast } from "@/components/use-nav-contrast";
 import type { MenuLinkIcons, NavigationData } from "@/types";
+import { getSiteName } from "@/utils";
 
 // The outline pill draws itself in theme ink, which lands white-on-bright over
 // a section whose ground is fixed regardless of theme. Filled variants carry
@@ -106,7 +107,7 @@ export function Navbar({
         <div className="flex h-16 items-center justify-between">
           <div className="flex h-10 flex-1 items-center">
             <Logo
-              alt={siteTitle || "Turbo Start Sanity"}
+              alt={getSiteName(siteTitle)}
               className="h-5 w-auto object-left"
               image={logos?.logo}
               imageDark={logos?.logoDark}

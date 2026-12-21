@@ -56,6 +56,39 @@ async function llmsTxt() {
 }
 
 describe("the /llms.txt GET handler", () => {
+  it("leaves out a home page and blog index marked noindex, as the sitemap does", async () => {
+    // The route asks for Settings first, then the index.
+    sanityFetch.mockReturnValueOnce({ data: SETTINGS }).mockReturnValueOnce({
+      data: {
+        ...SITEMAP,
+        homePage: { lastModified: "2026-01-02T00:00:00Z", seoNoIndex: true },
+        blogIndex: { lastModified: "2026-01-02T00:00:00Z", seoNoIndex: true },
+      },
+    });
+
+    const body = await llmsTxt();
+
+    expect(body).not.toContain("- [Home](http://localhost:3000/index.md)");
+    expect(body).not.toContain("- [Blog](http://localhost:3000/blog.md)");
+    expect(body).toContain("- [About](http://localhost:3000/about.md)");
+  });
+
+  it("lists the home page and blog index when they are indexable", async () => {
+    const body = await llmsTxt();
+
+    expect(body).toContain("- [Home](http://localhost:3000/index.md)");
+    expect(body).toContain("- [Blog](http://localhost:3000/blog.md)");
+  });
+
+  it("heads the file with the site's domain when Settings has no site title", async () => {
+    // The route asks for Settings first, then the index.
+    sanityFetch.mockReturnValueOnce({ data: null });
+
+    const body = await llmsTxt();
+
+    expect(body.split("\n", 1)).toStrictEqual(["# localhost:3000"]);
+  });
+
   it("titles a post with no title from its slug", async () => {
     const body = await llmsTxt();
 

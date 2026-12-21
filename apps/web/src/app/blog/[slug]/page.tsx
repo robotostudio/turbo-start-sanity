@@ -7,7 +7,11 @@ import {
   sanityFetchStaticParams,
 } from "@workspace/sanity/live";
 import type { DynamicFetchOptions } from "@workspace/sanity/live";
-import { queryBlogPaths, queryBlogSlugPageData } from "@workspace/sanity/query";
+import {
+  queryBlogPaths,
+  queryBlogSlugPageData,
+  queryBlogSlugPageSeo,
+} from "@workspace/sanity/query";
 import type { Metadata } from "next";
 import { draftMode } from "next/headers";
 import { notFound } from "next/navigation";
@@ -71,13 +75,24 @@ export async function generateMetadata({
 
   const slugString = `/blog/${slug}`;
 
+  // Not awaited: seoFromDocument loads the site settings beside it.
+  return seoFromDocument(fetchBlogPostSeo(slugString, perspective), {
+    slug: slugString,
+    pageType: "article",
+  });
+}
+
+async function fetchBlogPostSeo(
+  slug: string,
+  perspective: DynamicFetchOptions["perspective"],
+) {
   const { data } = await sanityFetchMetadata({
-    query: queryBlogSlugPageData,
-    params: { slug: slugString },
+    query: queryBlogSlugPageSeo,
+    params: { slug },
     perspective,
   });
 
-  return seoFromDocument(data, { slug: slugString, pageType: "article" });
+  return data;
 }
 
 export default async function BlogSlugPage({

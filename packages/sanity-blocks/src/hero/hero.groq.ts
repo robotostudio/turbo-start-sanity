@@ -39,7 +39,8 @@ const heroVideoFragment = /* groq */ `
 
 export const heroGroqProjection = /* groq */ `
   _type == "hero" => {
-    ...,
+    badge,
+    title,
     ${heroVideoFragment},
     ${buttonsFragment},
     ${richTextFragment}

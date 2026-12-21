@@ -4,7 +4,7 @@ import { defineField, defineType } from "sanity";
 import { documentSlugField, pageBuilderField } from "@/schemaTypes/common";
 import { GROUP, GROUPS } from "@/utils/constant";
 import { ogFields } from "@/utils/og-fields";
-import { seoFields } from "@/utils/seo-fields";
+import { singletonSeoFields } from "@/utils/seo-fields";
 
 export const blogIndex = defineType({
   name: "blogIndex",
@@ -35,9 +35,7 @@ export const blogIndex = defineType({
       group: GROUP.MAIN_CONTENT,
     }),
     pageBuilderField,
-    ...seoFields.filter(
-      (field) => !["seoNoIndex", "seoHideFromLists"].includes(field.name),
-    ),
+    ...singletonSeoFields,
     ...ogFields,
   ],
   preview: {

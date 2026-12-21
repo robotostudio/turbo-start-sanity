@@ -8,7 +8,7 @@ import { cookies, draftMode } from "next/headers";
 import { client } from "./client";
 
 // Placeholder tokens (not `sk…`) would 401 every request, so treat them as unset.
-const readToken = env.SANITY_API_READ_TOKEN.startsWith("sk")
+export const readToken = env.SANITY_API_READ_TOKEN.startsWith("sk")
   ? env.SANITY_API_READ_TOKEN
   : false;
 
@@ -24,7 +24,7 @@ const { sanityFetch: liveFetch, SanityLive } = defineLive({
 
 export { SanityLive };
 
-const EMPTY_RESULT_REVALIDATE_SECONDS = 10;
+export const EMPTY_RESULT_REVALIDATE_SECONDS = 10;
 
 type LiveFetchOptions<Q extends string> = Parameters<typeof liveFetch<Q>>[0];
 
