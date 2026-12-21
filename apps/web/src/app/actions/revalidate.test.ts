@@ -1,3 +1,4 @@
+import { Logger } from "@workspace/logger";
 import type {
   revalidateTag as RevalidateTag,
   updateTag as UpdateTag,
@@ -58,12 +59,17 @@ describe(revalidateSyncTags, () => {
     "refuses more than the cap and clears nothing (draft: %s)",
     async (draft) => {
       isEnabled.value = draft;
+      const warn = vi.spyOn(Logger.prototype, "warn").mockReturnValue();
 
       await expect(
         revalidateSyncTags(tags(MAX_SYNC_TAGS + 1)),
       ).resolves.toBeUndefined();
       expect(revalidateTag).not.toHaveBeenCalled();
       expect(updateTag).not.toHaveBeenCalled();
+      expect(warn).toHaveBeenCalledWith(expect.any(String), {
+        tagCount: MAX_SYNC_TAGS + 1,
+        maxTags: MAX_SYNC_TAGS,
+      });
     },
   );
 });

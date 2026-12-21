@@ -2,6 +2,10 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const enableGet = vi.fn<(request: Request) => Promise<Response>>();
 
+const connection = vi.fn<() => Promise<void>>();
+
+vi.mock(import("next/server"), () => ({ connection }));
+
 // oxlint-disable-next-line vitest/prefer-import-in-mock -- a stub of the generic defineEnableDraftMode fails the typed form
 vi.mock("next-sanity/draft-mode", () => ({
   defineEnableDraftMode: () => ({ GET: enableGet }),
@@ -40,6 +44,7 @@ async function routeWithToken(token: string) {
 describe("GET /api/presentation-draft", () => {
   beforeEach(() => {
     enableGet.mockReset();
+    connection.mockReset();
     enableGet.mockResolvedValue(new Response(null, { status: 307 }));
   });
 
@@ -50,6 +55,8 @@ describe("GET /api/presentation-draft", () => {
     expect(response.status).toBe(503);
     await expect(response.text()).resolves.toContain("SANITY_API_READ_TOKEN");
     expect(enableGet).not.toHaveBeenCalled();
+    // Dynamic even on the 503 path, so a placeholder build is not baked in.
+    expect(connection).toHaveBeenCalledOnce();
   });
 
   it("enables draft mode with a real token", async () => {
