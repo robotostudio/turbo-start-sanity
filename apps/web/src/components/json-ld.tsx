@@ -99,7 +99,7 @@ function articlePublisher(settings?: QuerySettingsDataResult): Organization {
 // fallback a caller forgot to fill in.
 export async function ArticleJsonLd({
   article: rawArticle,
-}: ArticleJsonLdProps): Promise<JSX.Element | null> {
+}: Readonly<ArticleJsonLdProps>): Promise<JSX.Element | null> {
   if (!rawArticle) {
     return null;
   }
