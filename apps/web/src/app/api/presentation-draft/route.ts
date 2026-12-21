@@ -13,7 +13,7 @@ const enable =
 export async function GET(request: Request): Promise<Response> {
   if (!enable) {
     return new Response(
-      "Service Unavailable: SANITY_API_READ_TOKEN is not set",
+      "Service Unavailable: SANITY_API_READ_TOKEN is missing or not a Sanity token (sk…)",
       { status: 503 },
     );
   }

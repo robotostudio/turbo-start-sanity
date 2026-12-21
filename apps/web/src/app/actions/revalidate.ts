@@ -1,10 +1,13 @@
 "use server";
 
+import { Logger } from "@workspace/logger";
 import { parseTags } from "next-sanity/live";
 import { revalidateTag, updateTag } from "next/cache";
 import { draftMode } from "next/headers";
 
 import { MAX_SYNC_TAGS } from "@/lib/sync-tags";
+
+const logger = new Logger("RevalidateSyncTagsAction");
 
 // Server action run by <SanityLive> on every live content-change event.
 // Draft: `updateTag` (read-your-own-writes) so editors see their own edit in
@@ -22,6 +25,11 @@ export async function revalidateSyncTags(
   const { tags } = parseTags(unsafeTags);
 
   if (tags.length > MAX_SYNC_TAGS) {
+    logger.warn("Refused a live revalidate over the tag cap", {
+      tagCount: tags.length,
+      maxTags: MAX_SYNC_TAGS,
+    });
+
     return undefined;
   }
 

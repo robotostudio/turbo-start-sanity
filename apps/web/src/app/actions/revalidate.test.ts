@@ -54,11 +54,16 @@ describe(revalidateSyncTags, () => {
     expect(revalidateTag).toHaveBeenCalledTimes(MAX_SYNC_TAGS);
   });
 
-  it("refuses more than the cap and clears nothing", async () => {
-    await expect(
-      revalidateSyncTags(tags(MAX_SYNC_TAGS + 1)),
-    ).resolves.toBeUndefined();
-    expect(revalidateTag).not.toHaveBeenCalled();
-    expect(updateTag).not.toHaveBeenCalled();
-  });
+  it.each([false, true])(
+    "refuses more than the cap and clears nothing (draft: %s)",
+    async (draft) => {
+      isEnabled.value = draft;
+
+      await expect(
+        revalidateSyncTags(tags(MAX_SYNC_TAGS + 1)),
+      ).resolves.toBeUndefined();
+      expect(revalidateTag).not.toHaveBeenCalled();
+      expect(updateTag).not.toHaveBeenCalled();
+    },
+  );
 });
