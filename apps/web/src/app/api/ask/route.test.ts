@@ -19,6 +19,7 @@ interface StreamResult {
 interface StreamOptions {
   prompt: string;
   tools?: object;
+  onError?: (event: { error: unknown }) => void;
 }
 
 const streamText = vi.fn<(options: StreamOptions) => StreamResult>();
@@ -452,14 +453,18 @@ describe("the /api/ask POST handler", () => {
     expect(listTools).toHaveBeenCalledTimes(2);
   });
 
-  // A stream that fails before its first chunk.
+  // A failed model call, as the AI SDK reports it: onError gets the cause,
+  // and the text stream ends quietly.
   function failWith(cause: Error) {
-    streamText.mockReturnValue({
-      // oxlint-disable-next-line require-yield -- it fails before it yields anything.
-      textStream: (async function* () {
-        throw cause;
-      })(),
+    const result: StreamResult = {
+      textStream: noText(),
       finishReason: Promise.resolve("error"),
+    };
+
+    streamText.mockImplementation((options) => {
+      options.onError?.({ error: cause });
+
+      return result;
     });
   }
 
@@ -492,6 +497,18 @@ describe("the /api/ask POST handler", () => {
     const res = await ask({ question: "Hi?" }, freshIp());
 
     expect(res.status).toBe(502);
+  });
+
+  it("answers 200 with a refusal when the content filter stops the answer", async () => {
+    streamText.mockReturnValue({
+      textStream: noText(),
+      finishReason: Promise.resolve("content-filter"),
+    });
+
+    const res = await ask({ question: "Hi?" }, freshIp());
+
+    expect(res.status).toBe(200);
+    await expect(res.text()).resolves.toBe("Sorry, I can't answer that.");
   });
 
   it("ends a partial answer with a cut-off note when it stops early", async () => {
