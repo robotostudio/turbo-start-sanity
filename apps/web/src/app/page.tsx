@@ -5,7 +5,7 @@ import {
   sanityFetchMetadata,
 } from "@workspace/sanity/live";
 import type { DynamicFetchOptions } from "@workspace/sanity/live";
-import { queryHomePageData } from "@workspace/sanity/query";
+import { queryHomePageData, queryHomePageSeo } from "@workspace/sanity/query";
 import type { Metadata } from "next";
 import { draftMode } from "next/headers";
 import type { JSX } from "react";
@@ -17,14 +17,19 @@ import { MAIN_CONTENT_ID } from "@/components/skip-link";
 import { seoFromDocument } from "@/lib/seo";
 
 export async function generateMetadata(): Promise<Metadata> {
+  // Not awaited: seoFromDocument loads the site settings beside it.
+  return seoFromDocument(fetchHomePageSeo(), { slug: "/" });
+}
+
+async function fetchHomePageSeo() {
   const { perspective } = await getDynamicFetchOptions();
 
-  const { data: homePageData } = await sanityFetchMetadata({
-    query: queryHomePageData,
+  const { data } = await sanityFetchMetadata({
+    query: queryHomePageSeo,
     perspective,
   });
 
-  return seoFromDocument(homePageData ?? {}, { slug: "/" });
+  return data ?? {};
 }
 
 export default async function Page(): Promise<JSX.Element> {

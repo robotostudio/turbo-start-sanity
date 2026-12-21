@@ -2,7 +2,9 @@ import { richTextFragment, urlFragment } from "../internal/groq-fragments";
 
 export const faqAccordionGroqProjection = /* groq */ `
   _type == "faqAccordion" => {
-    ...,
+    eyebrow,
+    title,
+    subtitle,
     "categories": categories[]{
       _key,
       title,
@@ -14,7 +16,8 @@ export const faqAccordionGroqProjection = /* groq */ `
       })
     },
     link{
-      ...,
+      title,
+      description,
       ${urlFragment}
     }
   }

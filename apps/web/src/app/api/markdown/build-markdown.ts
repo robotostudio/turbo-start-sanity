@@ -1,7 +1,7 @@
 import { sanityFetch } from "@workspace/sanity/live";
 import type { DynamicFetchOptions } from "@workspace/sanity/live";
 import {
-  queryAllBlogDataForSearch,
+  queryBlogPostLinks,
   queryBlogSlugPageData,
   queryHomePageData,
   queryRedirects,
@@ -61,7 +61,7 @@ async function fetchAllBlogPosts(options: DynamicFetchOptions) {
   "use cache";
 
   const { data } = await sanityFetch({
-    query: queryAllBlogDataForSearch,
+    query: queryBlogPostLinks,
     ...options,
   });
 

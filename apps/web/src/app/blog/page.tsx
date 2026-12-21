@@ -33,12 +33,18 @@ export async function generateMetadata({
     notFound();
   }
 
-  const data = await fetchBlogIndexPage({
+  const index = fetchBlogIndexPage({
     currentPage,
     category: category || "",
     perspective,
     stega: false,
   });
+
+  // The site settings load beside the index, not after it.
+  const [data, metadata] = await Promise.all([
+    index,
+    seoFromDocument(index, { slug: "/blog" }),
+  ]);
 
   // No index document is a 404, matching the view's behavior.
   if (!data) {
@@ -56,8 +62,6 @@ export async function generateMetadata({
   if (currentPage > totalPages) {
     notFound();
   }
-
-  const metadata = await seoFromDocument(data, { slug: "/blog" });
 
   // Any `?q=` (a string, or an array when repeated) is a search URL.
   if ((q?.length ?? 0) > 0 && metadata.robots === "index, follow") {
