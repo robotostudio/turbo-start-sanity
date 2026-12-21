@@ -126,3 +126,46 @@ jobs:
             echo "::error::Generated files are out of date. Run: bun run --filter studio extract && bun run type && bun run --filter studio sync-thumbnails, then commit the result."
             exit 1
           fi
+
+  build-web:
+    name: Build Web
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    # `next build` prerenders pages from Sanity, so it needs the real project
+    # and a read token: placeholder values fail at prerender. These are the
+    # secrets e2e.yml reads. A fork's pull request gets no secrets, and the
+    # build step is skipped there.
+    env:
+      NEXT_PUBLIC_SANITY_PROJECT_ID: ${{ secrets.NEXT_PUBLIC_SANITY_PROJECT_ID }}
+      NEXT_PUBLIC_SANITY_DATASET: ${{ secrets.NEXT_PUBLIC_SANITY_DATASET }}
+      NEXT_PUBLIC_SANITY_API_VERSION: ${{ secrets.NEXT_PUBLIC_SANITY_API_VERSION }}
+      NEXT_PUBLIC_SANITY_STUDIO_URL: http://localhost:3333
+      NEXT_PUBLIC_SITE_URL: http://localhost:3000
+      SANITY_API_READ_TOKEN: ${{ secrets.SANITY_API_READ_TOKEN }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+
+      - name: Setup Bun
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version-file: package.json
+
+      - name: Setup Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+
+      - name: Install dependencies
+        run: bun install --frozen-lockfile --ignore-scripts
+
+      - name: Note a skipped build
+        if: env.SANITY_API_READ_TOKEN == '' || env.NEXT_PUBLIC_SANITY_PROJECT_ID == ''
+        run: echo "::warning::No Sanity secrets on this run (a fork's pull request), so the web build is skipped."
+
+      - name: Build web
+        if: env.SANITY_API_READ_TOKEN != '' && env.NEXT_PUBLIC_SANITY_PROJECT_ID != ''
+        run: bun run build:web
