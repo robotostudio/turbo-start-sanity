@@ -2,6 +2,15 @@ import { defineField } from "sanity";
 
 import { GROUP } from "@/utils/constant";
 
+const seoNoIndexField = defineField({
+  name: "seoNoIndex",
+  type: "boolean",
+  title: "Do Not Index This Page",
+  description: "If checked, this content won't be indexed by search engines.",
+  initialValue: () => false,
+  group: GROUP.SEO,
+});
+
 export const seoFields = [
   defineField({
     name: "seoTitle",
@@ -32,14 +41,7 @@ export const seoFields = [
       hotspot: true,
     },
   }),
-  defineField({
-    name: "seoNoIndex",
-    type: "boolean",
-    title: "Do Not Index This Page",
-    description: "If checked, this content won't be indexed by search engines.",
-    initialValue: () => false,
-    group: GROUP.SEO,
-  }),
+  seoNoIndexField,
   defineField({
     name: "seoHideFromLists",
     type: "boolean",
@@ -56,10 +58,9 @@ export const seoFields = [
  * the schema so an API write still reaches the page's robots tag and keeps the
  * page out of the sitemap.
  */
-export const singletonSeoFields = seoFields.flatMap((field) => {
-  if (field.name === "seoHideFromLists") {
-    return [];
-  }
-
-  return field.name === "seoNoIndex" ? [{ ...field, hidden: true }] : [field];
-});
+export const singletonSeoFields = [
+  ...seoFields.filter(
+    (field) => !["seoNoIndex", "seoHideFromLists"].includes(field.name),
+  ),
+  defineField({ ...seoNoIndexField, hidden: true }),
+];
