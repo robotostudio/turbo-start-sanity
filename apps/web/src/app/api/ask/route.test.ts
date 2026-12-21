@@ -1,5 +1,16 @@
+import { once } from "node:events";
+
+import type * as Ai from "ai";
 import { NextRequest } from "next/server";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  onTestFinished,
+  vi,
+} from "vitest";
 
 /** The env keys the route reads; each test sets or clears them. */
 interface ContextEnv {
@@ -9,14 +20,25 @@ interface ContextEnv {
 
 const env: ContextEnv = {};
 
+// "ai" is mocked below; the tests throw its real error class.
+const { NoOutputGeneratedError } = await vi.importActual<typeof Ai>("ai");
+
 /** The parts of a `streamText` result the route reads. */
 interface StreamResult {
   textStream: AsyncIterable<string>;
   finishReason: Promise<string>;
 }
 
-const streamText =
-  vi.fn<(options: { prompt: string; instructions: string }) => StreamResult>();
+/** The parts of the `streamText` options the tests read. */
+interface StreamOptions {
+  prompt: string;
+  instructions: string;
+  tools?: object;
+  onError?: (event: { error: unknown }) => void;
+  timeout?: object;
+}
+
+const streamText = vi.fn<(options: StreamOptions) => StreamResult>();
 
 const sanityFetch = vi
   .fn<() => Promise<{ data: { siteTitle: string } | null }>>()
@@ -97,14 +119,29 @@ function freshIp() {
 /** A raw request body, or a JSON one the test serializes. */
 type AskBody = string | { question?: string | number };
 
-async function ask(body: AskBody, forwardedFor: string) {
+// What the FAQ block's own fetch sends: a JSON body from the same origin.
+const SAME_ORIGIN_JSON = {
+  "content-type": "application/json",
+  "sec-fetch-site": "same-origin",
+};
+
+async function ask(
+  body: AskBody,
+  forwardedFor: string,
+  headers: Record<string, string> = SAME_ORIGIN_JSON,
+) {
   return route.POST(
     new NextRequest("http://localhost:3000/api/ask", {
       method: "POST",
-      headers: { "x-forwarded-for": forwardedFor },
+      headers: { ...headers, "x-forwarded-for": forwardedFor },
       body: typeof body === "string" ? body : JSON.stringify(body),
     }),
   );
+}
+
+// An answer that streams no text at all.
+async function* noText(): AsyncGenerator<string> {
+  yield* [];
 }
 
 function answerWith(text: string) {
@@ -238,9 +275,10 @@ describe("the /api/ask POST handler", () => {
     listTools.mockRejectedValueOnce(new Error("unreachable"));
     const failed = await ask({ question: "One?" }, freshIp());
 
-    await expect(failed.text()).resolves.toBe(
-      "Sorry, something went wrong. Please try again.",
-    );
+    expect(failed.status).toBe(502);
+    await expect(failed.json()).resolves.toStrictEqual({
+      error: "Sorry, something went wrong. Please try again.",
+    });
     expect(closeClient).toHaveBeenCalledOnce();
 
     answerWith("Back up.");
@@ -248,6 +286,35 @@ describe("the /api/ask POST handler", () => {
 
     await expect(res.text()).resolves.toBe("Back up.");
     expect(createMCPClient).toHaveBeenCalledTimes(2);
+  });
+
+  it("answers 502 when the knowledge base hangs on open, and opens afresh next time", async () => {
+    vi.useFakeTimers({ toFake: ["Date", "setTimeout", "clearTimeout"] });
+    route.POST = await freshRoute();
+    const connect = new EventTarget();
+
+    // A connect that hangs until the test lets it through.
+    createMCPClient.mockImplementationOnce(async () => {
+      await once(connect, "open");
+
+      return { tools: listTools, close: closeClient };
+    });
+    const asking = ask({ question: "One?" }, freshIp());
+
+    await vi.advanceTimersByTimeAsync(15_000);
+    const failed = await asking;
+
+    expect(failed.status).toBe(502);
+
+    answerWith("Back up.");
+    const res = await ask({ question: "Two?" }, freshIp());
+
+    await expect(res.text()).resolves.toBe("Back up.");
+    expect(createMCPClient).toHaveBeenCalledTimes(2);
+
+    // A client that opens after its deadline is closed, not left behind.
+    connect.dispatchEvent(new Event("open"));
+    await vi.waitFor(() => expect(closeClient).toHaveBeenCalledOnce());
   });
 
   function clientConfig(call: number) {
@@ -310,6 +377,351 @@ describe("the /api/ask POST handler", () => {
 
     vi.advanceTimersByTime(300_000);
     await vi.waitFor(() => expect(closeClient).toHaveBeenCalledOnce());
+  });
+
+  it.each([
+    [
+      "a cross-site page",
+      {
+        "content-type": "application/json",
+        "sec-fetch-site": "cross-site",
+        origin: "https://evil.example",
+      },
+    ],
+    [
+      "a cross-site page that claims this site's origin",
+      {
+        "content-type": "application/json",
+        "sec-fetch-site": "cross-site",
+        origin: "http://localhost:3000",
+      },
+    ],
+    [
+      "a sibling subdomain",
+      {
+        "content-type": "application/json",
+        "sec-fetch-site": "same-site",
+      },
+    ],
+    [
+      "a client with no fetch metadata or origin",
+      { "content-type": "application/json" },
+    ],
+    [
+      "an older browser on another origin",
+      { "content-type": "application/json", origin: "https://evil.example" },
+    ],
+  ])(
+    "refuses %s with 403 without calling the model",
+    async (_case, headers) => {
+      const res = await ask({ question: "Hi?" }, freshIp(), headers);
+
+      expect(res.status).toBe(403);
+      await expect(res.json()).resolves.toStrictEqual({
+        error: "Sorry, something went wrong. Please try again.",
+      });
+      expect(streamText).not.toHaveBeenCalled();
+    },
+  );
+
+  it("answers an older browser on this origin", async () => {
+    answerWith("ok");
+
+    const res = await ask({ question: "Hi?" }, freshIp(), {
+      "content-type": "application/json",
+      origin: "http://localhost:3000",
+    });
+
+    expect(res.status).toBe(200);
+  });
+
+  it("answers an older browser on another of the site's domains", async () => {
+    answerWith("ok");
+
+    const res = await route.POST(
+      new NextRequest("https://www.example.com/api/ask", {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+          origin: "https://www.example.com",
+          "x-forwarded-for": freshIp(),
+        },
+        body: JSON.stringify({ question: "Hi?" }),
+      }),
+    );
+
+    expect(res.status).toBe(200);
+  });
+
+  it.each([
+    [
+      "a text/plain",
+      {
+        "content-type": "text/plain;charset=UTF-8",
+        "sec-fetch-site": "same-origin",
+      },
+    ],
+    [
+      "a form",
+      {
+        "content-type": "application/x-www-form-urlencoded",
+        "sec-fetch-site": "same-origin",
+      },
+    ],
+    ["an untyped", { "sec-fetch-site": "same-origin" }],
+  ])(
+    "refuses %s body with 415 without calling the model",
+    async (_case, headers) => {
+      const res = await ask({ question: "Hi?" }, freshIp(), headers);
+
+      expect(res.status).toBe(415);
+      expect(streamText).not.toHaveBeenCalled();
+    },
+  );
+
+  it("accepts JSON with a charset", async () => {
+    answerWith("ok");
+
+    const res = await ask({ question: "Hi?" }, freshIp(), {
+      "content-type": "Application/JSON; charset=utf-8",
+      "sec-fetch-site": "same-origin",
+    });
+
+    expect(res.status).toBe(200);
+  });
+
+  it("hands the model only the knowledge base tools", async () => {
+    route.POST = await freshRoute();
+    listTools.mockResolvedValueOnce({
+      initial_context: {},
+      knowledge_base_search: {},
+      knowledge_base_read: {},
+      groq_query: {},
+      schema_explorer: {},
+      array_field_reader: {},
+    });
+    answerWith("ok");
+    const res = await ask({ question: "Hi?" }, freshIp());
+
+    await res.text();
+
+    expect(streamText).toHaveBeenCalledWith(
+      expect.objectContaining({
+        tools: {
+          initial_context: {},
+          knowledge_base_search: {},
+          knowledge_base_read: {},
+        },
+      }),
+    );
+  });
+
+  it("warns when an allowed tool is missing from the endpoint", async () => {
+    const logWarn = vi.spyOn(console, "warn");
+
+    onTestFinished(() => {
+      logWarn.mockRestore();
+    });
+    route.POST = await freshRoute();
+    listTools.mockResolvedValueOnce({ initial_context: {}, groq_query: {} });
+    answerWith("ok");
+    const res = await ask({ question: "Hi?" }, freshIp());
+
+    await res.text();
+
+    expect(logWarn).toHaveBeenCalledWith(
+      "[AskKnowledgeBase] WARN: The endpoint is missing allowed tools",
+      ["knowledge_base_search", "knowledge_base_read"],
+    );
+  });
+
+  it("lists the tools again once the cached list is 10 minutes old", async () => {
+    vi.useFakeTimers({ toFake: ["Date", "setTimeout"] });
+    route.POST = await freshRoute();
+    answerWith("first");
+    const first = await ask({ question: "One?" }, freshIp());
+
+    await first.text();
+    vi.advanceTimersByTime(599_999);
+    answerWith("second");
+    const second = await ask({ question: "Two?" }, freshIp());
+
+    await second.text();
+
+    expect(listTools).toHaveBeenCalledOnce();
+
+    vi.advanceTimersByTime(1);
+    answerWith("third");
+    const third = await ask({ question: "Three?" }, freshIp());
+
+    await third.text();
+
+    expect(listTools).toHaveBeenCalledTimes(2);
+
+    // The stale client closes once questions still holding it are done.
+    vi.advanceTimersByTime(300_000);
+    await vi.waitFor(() => expect(closeClient).toHaveBeenCalledOnce());
+  });
+
+  // A failed model call, as ai 7 reports one before any step: onError gets
+  // the cause, the text stream ends quietly, and finishReason rejects with
+  // NoOutputGeneratedError.
+  function failWith(cause: Error, textStream = noText()) {
+    // Rejected only when read, so it is never left unhandled.
+    const result: StreamResult = {
+      textStream,
+      get finishReason() {
+        return Promise.reject(new NoOutputGeneratedError());
+      },
+    };
+
+    streamText.mockImplementation((options) => {
+      options.onError?.({ error: cause });
+
+      return result;
+    });
+  }
+
+  it("answers 502 with the error when the model fails before any text", async () => {
+    // The route imports a fresh logger with each copy, so watch what it writes.
+    const logError = vi.spyOn(console, "error");
+
+    onTestFinished(() => {
+      logError.mockRestore();
+    });
+
+    // The SDK's error carries the request, the visitor's question included.
+    const cause = Object.assign(new Error("gateway down"), {
+      statusCode: 500,
+      requestBodyValues: { prompt: "Hi?" },
+    });
+
+    failWith(cause);
+    const res = await ask({ question: "Hi?" }, freshIp());
+
+    expect(res.status).toBe(502);
+    await expect(res.json()).resolves.toStrictEqual({
+      error: "Sorry, something went wrong. Please try again.",
+    });
+
+    expect(logError).toHaveBeenCalledWith(
+      "[AskRoute] ERROR: Ask request failed",
+      { name: "Error", statusCode: 500, message: "gateway down" },
+    );
+  });
+
+  it("answers 502 when the first text is only whitespace and the model then fails", async () => {
+    failWith(
+      new Error("gateway down"),
+      (async function* () {
+        yield "\n";
+      })(),
+    );
+    const res = await ask({ question: "Hi?" }, freshIp());
+
+    expect(res.status).toBe(502);
+  });
+
+  it("bounds the whole answer at 90 seconds, so a hang gets the route's 502", async () => {
+    answerWith("ok");
+    const res = await ask({ question: "Hi?" }, freshIp());
+
+    await res.text();
+
+    expect(streamText).toHaveBeenCalledWith(
+      expect.objectContaining({ timeout: { totalMs: 90_000 } }),
+    );
+  });
+
+  it("answers 503 when the AI budget is spent", async () => {
+    failWith(Object.assign(new Error("limit"), { statusCode: 402 }));
+    const res = await ask({ question: "Hi?" }, freshIp());
+
+    expect(res.status).toBe(503);
+    await expect(res.json()).resolves.toStrictEqual({
+      error:
+        "The assistant is temporarily unavailable. Please try again later.",
+    });
+  });
+
+  it("answers 502 when the answer stops before any text", async () => {
+    streamText.mockReturnValue({
+      textStream: noText(),
+      finishReason: Promise.resolve("length"),
+    });
+    const res = await ask({ question: "Hi?" }, freshIp());
+
+    expect(res.status).toBe(502);
+  });
+
+  it("answers 200 with a refusal when the content filter stops the answer", async () => {
+    streamText.mockReturnValue({
+      textStream: noText(),
+      finishReason: Promise.resolve("content-filter"),
+    });
+
+    const res = await ask({ question: "Hi?" }, freshIp());
+
+    expect(res.status).toBe(200);
+    await expect(res.text()).resolves.toBe("Sorry, I can't answer that.");
+  });
+
+  it("ends a partial answer with a cut-off note when it stops early", async () => {
+    // The route imports a fresh logger with each copy, so watch what it writes.
+    const logError = vi.spyOn(console, "error");
+
+    onTestFinished(() => {
+      logError.mockRestore();
+    });
+
+    streamText.mockReturnValue({
+      textStream: (async function* () {
+        yield "Half an";
+      })(),
+      finishReason: Promise.resolve("length"),
+    });
+    const res = await ask({ question: "Hi?" }, freshIp());
+
+    expect(res.status).toBe(200);
+    await expect(res.text()).resolves.toBe(
+      "Half an\n\n(The answer was cut off. Please try again.)",
+    );
+
+    expect(logError).toHaveBeenCalledWith(
+      "[AskRoute] ERROR: Ask request failed after the answer started",
+      {
+        name: "Error",
+        statusCode: undefined,
+        message: "The answer stopped early: length",
+      },
+    );
+  });
+
+  it("stops the answer without an error when the reader goes away", async () => {
+    // The route imports a fresh logger with each copy, so watch what it writes.
+    const logError = vi.spyOn(console, "error");
+
+    onTestFinished(() => {
+      logError.mockRestore();
+    });
+
+    const stopped = { early: true };
+
+    streamText.mockReturnValue({
+      textStream: (async function* () {
+        yield "First";
+        yield "Second";
+        stopped.early = false;
+      })(),
+      finishReason: Promise.resolve("stop"),
+    });
+
+    const res = await ask({ question: "Hi?" }, freshIp());
+
+    await res.body?.cancel();
+
+    expect(stopped.early).toBe(true);
+    expect(logError).not.toHaveBeenCalled();
   });
 
   it("tells the model the Settings site name, and never to suggest a GitHub issue", async () => {
