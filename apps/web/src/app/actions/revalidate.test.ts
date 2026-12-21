@@ -65,14 +65,14 @@ describe(revalidateSyncTags, () => {
       isEnabled.value = draft;
       // A fresh spy per case: afterEach restores it, so a count left over
       // from the published case cannot pass the draft case.
-      const logError = vi.spyOn(Logger.prototype, "error").mockReturnValue();
+      const logWarn = vi.spyOn(Logger.prototype, "warn").mockReturnValue();
 
       await expect(
         revalidateSyncTags(tags(MAX_SYNC_TAGS + 1)),
       ).resolves.toBeUndefined();
       expect(revalidateTag).not.toHaveBeenCalled();
       expect(updateTag).not.toHaveBeenCalled();
-      expect(logError).toHaveBeenCalledExactlyOnceWith(expect.any(String), {
+      expect(logWarn).toHaveBeenCalledExactlyOnceWith(expect.any(String), {
         tagCount: MAX_SYNC_TAGS + 1,
         maxTags: MAX_SYNC_TAGS,
       });
