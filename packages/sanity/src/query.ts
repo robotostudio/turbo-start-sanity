@@ -20,6 +20,7 @@ import { defineQuery } from "next-sanity";
 import {
   blogAuthorFragment,
   blogCardFragment,
+  publicBlogPosts,
   seoFields,
 } from "./query-fragments";
 
@@ -120,7 +121,7 @@ export const queryBlogIndexPage = defineQuery(`
 `);
 
 export const queryAllBlogDataForSearch = defineQuery(`
-  *[_type == "blog" && defined(slug.current) && (seoHideFromLists != true)] | order(coalesce(publishedAt, _createdAt) desc, _createdAt desc) {
+  ${publicBlogPosts} {
     ${blogCardFragment}
   }
 `);
@@ -148,9 +149,9 @@ export const queryBlogSlugPageSeo = defineQuery(`
   }
 `);
 
-// `/blog.md`'s post list: the search list's filter and order, title and link only.
+// `/blog.md` prints each post as a title and a link, nothing more.
 export const queryBlogPostLinks = defineQuery(`
-  *[_type == "blog" && defined(slug.current) && (seoHideFromLists != true)] | order(coalesce(publishedAt, _createdAt) desc, _createdAt desc) {
+  ${publicBlogPosts} {
     title,
     "slug": slug.current
   }
