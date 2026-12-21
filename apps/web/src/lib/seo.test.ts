@@ -140,6 +140,17 @@ describe("the tags a cloned site emits", () => {
     expect(metadata.openGraph).not.toHaveProperty("countryName");
   });
 
+  it("names the site by its domain when the Settings title is only whitespace", async () => {
+    sanityFetchMetadata.mockResolvedValue({ data: { siteTitle: " \n " } });
+
+    const metadata = await seoFromDocument(
+      { title: "About" },
+      { slug: "/about" },
+    );
+
+    expect(metadata.title).toBe("About / localhost:3000");
+  });
+
   it("names the site by its domain when Settings is empty", async () => {
     sanityFetchMetadata.mockResolvedValue({ data: null });
 

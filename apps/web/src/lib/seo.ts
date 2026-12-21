@@ -9,7 +9,7 @@ import type { Metadata } from "next";
 import { openGraphMetadata, twitterMetadata } from "@/lib/seo-social";
 import type { PageType, SocialCard } from "@/lib/seo-social";
 import type { Maybe } from "@/types";
-import { capitalize, getBaseUrl, getSiteHost } from "@/utils";
+import { capitalize, getBaseUrl, getSiteName } from "@/utils";
 
 interface SiteConfig {
   title: string;
@@ -54,7 +54,7 @@ async function resolveSiteConfig(
   const twitter = settings?.socialLinks?.twitter?.split("/").findLast(Boolean);
   // A clone with empty Settings names itself by its own domain, never the
   // template's.
-  const siteTitle = settings?.siteTitle || getSiteHost();
+  const siteTitle = getSiteName(settings?.siteTitle);
 
   return {
     title: siteTitle,

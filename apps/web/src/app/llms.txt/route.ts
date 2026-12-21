@@ -11,7 +11,7 @@ import {
 } from "@workspace/sanity/query";
 import type { QuerySitemapDataResult } from "@workspace/sanity/types";
 
-import { getBaseUrl, getSiteHost } from "@/utils";
+import { getBaseUrl, getSiteName } from "@/utils";
 
 const logger = new Logger("LlmsTxt");
 
@@ -138,7 +138,7 @@ export async function GET(): Promise<Response> {
 
   const index = indexResult.value;
 
-  const siteTitle = oneLine(settings?.siteTitle || getSiteHost());
+  const siteTitle = oneLine(getSiteName(settings?.siteTitle));
   const siteDescription = oneLine(settings?.siteDescription || "");
 
   const body = [

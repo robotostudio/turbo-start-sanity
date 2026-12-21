@@ -205,7 +205,7 @@ export const queryNavbarData = defineQuery(`
 // URL in the sitemap while its own robots tag says noindex is a contradiction
 // search engines report as an error. `title` and the ordering serve llms.txt;
 // the sitemap ignores both. `homePage` and `blogIndex` (their last edit and
-// noindex flag) serve the sitemap only.
+// noindex flag) serve the sitemap and llms.txt.
 export const querySitemapData = defineQuery(`{
   "homePage": *[_type == "homePage" && _id == "homePage"][0]{
     "lastModified": _updatedAt,

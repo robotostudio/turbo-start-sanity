@@ -20,6 +20,10 @@ export const getBaseUrl = (): string => {
 /** The site's own domain: its name when Settings has no site title. */
 export const getSiteHost = (): string => new URL(getBaseUrl()).host;
 
+/** The site's name: the Settings title on one line, else its domain. */
+export const getSiteName = (siteTitle?: string | null): string =>
+  (siteTitle || "").replaceAll(/\s+/gu, " ").trim() || getSiteHost();
+
 export const capitalize = (str: string): string =>
   str.charAt(0).toUpperCase() + str.slice(1);
 

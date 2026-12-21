@@ -16,7 +16,7 @@ import Link from "next/link";
 import type { JSX } from "react";
 
 import { Logo } from "@/components/logo";
-import { getSiteHost } from "@/utils";
+import { getSiteName } from "@/utils";
 
 type SettingsData = NonNullable<QueryGlobalSeoSettingsResult>;
 
@@ -120,7 +120,7 @@ export function FooterBrand({
       <div className="flex flex-col items-start gap-4 lg:items-start">
         <span className="flex items-center gap-2">
           <Logo
-            alt={siteTitle || getSiteHost()}
+            alt={getSiteName(siteTitle)}
             className={
               footerLogo
                 ? "h-5 w-auto object-left"

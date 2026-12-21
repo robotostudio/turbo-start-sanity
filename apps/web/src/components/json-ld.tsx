@@ -15,7 +15,7 @@ import type {
 } from "schema-dts";
 
 import { getJsonLdSettings } from "@/lib/json-ld-data";
-import { getBaseUrl, getSiteHost } from "@/utils";
+import { getBaseUrl, getSiteName } from "@/utils";
 
 // Escape <, >, & to \uXXXX so a "</script>" in any CMS field can't break out of
 // the tag. JSON-LD is parsed as data (not executed), so escaping < is what
@@ -85,7 +85,7 @@ function articleAuthor(
 function articlePublisher(settings?: QuerySettingsDataResult): Organization {
   return {
     "@type": "Organization",
-    name: settings?.siteTitle || getSiteHost(),
+    name: getSiteName(settings?.siteTitle),
     logo: settings?.logo
       ? {
           "@type": "ImageObject",

@@ -54,13 +54,13 @@ export const seoFields = [
 
 /**
  * The SEO fields of the home page and blog index: no "Hide From Lists", which
- * no list reads for them, and "Do Not Index" hidden from editors. It stays in
- * the schema so an API write still reaches the page's robots tag and keeps the
- * page out of the sitemap.
+ * no list reads for them, and "Do Not Index" hidden until it is set. It stays
+ * in the schema so an API write still reaches the page's robots tag and keeps
+ * the page out of the sitemap, and once set, editors can see why and undo it.
  */
 export const singletonSeoFields = [
   ...seoFields.filter(
     (field) => !["seoNoIndex", "seoHideFromLists"].includes(field.name),
   ),
-  defineField({ ...seoNoIndexField, hidden: true }),
+  defineField({ ...seoNoIndexField, hidden: ({ value }) => !value }),
 ];

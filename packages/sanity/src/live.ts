@@ -24,7 +24,7 @@ const { sanityFetch: liveFetch, SanityLive } = defineLive({
 
 export { SanityLive };
 
-const EMPTY_RESULT_REVALIDATE_SECONDS = 10;
+export const EMPTY_RESULT_REVALIDATE_SECONDS = 10;
 
 type LiveFetchOptions<Q extends string> = Parameters<typeof liveFetch<Q>>[0];
 

@@ -18,12 +18,19 @@ interface StreamResult {
 const streamText =
   vi.fn<(options: { prompt: string; instructions: string }) => StreamResult>();
 
-const sanityFetch =
-  vi.fn<() => Promise<{ data: { siteTitle: string } | null }>>();
+const sanityFetch = vi
+  .fn<() => Promise<{ data: { siteTitle: string } | null }>>()
+  .mockResolvedValue({ data: { siteTitle: "Acme" } });
+
+// oxlint-disable-next-line vitest/prefer-import-in-mock -- the Settings loader imports cacheLife directly; a one-function stub fails the typed form
+vi.mock("next/cache", () => ({ cacheLife: vi.fn<() => void>() }));
 
 // Settings is a network boundary too: the prompt names the site from it.
 // oxlint-disable-next-line vitest/prefer-import-in-mock -- the Settings loader imports sanityFetch directly; a stub of the generic fetcher fails the typed form
-vi.mock("@workspace/sanity/live", () => ({ sanityFetch }));
+vi.mock("@workspace/sanity/live", () => ({
+  EMPTY_RESULT_REVALIDATE_SECONDS: 10,
+  sanityFetch,
+}));
 
 // oxlint-disable-next-line vitest/prefer-import-in-mock -- the Settings loader imports its query directly; a plain string fails the typed defineQuery literal
 vi.mock("@workspace/sanity/query", () => ({ querySettingsData: "settings" }));
