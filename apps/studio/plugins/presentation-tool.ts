@@ -10,7 +10,7 @@ export const presentation = presentationTool({
     mainDocuments,
   },
   previewUrl: {
-    origin: getPresentationUrl(),
+    initial: getPresentationUrl(),
     previewMode: {
       enable: "/api/presentation-draft",
     },
