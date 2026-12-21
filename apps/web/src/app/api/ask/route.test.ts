@@ -312,7 +312,7 @@ describe("the /api/ask POST handler", () => {
 
     await res.text();
 
-    const [[{ instructions }]] = streamText.mock.calls;
+    const instructions = streamText.mock.lastCall?.[0].instructions;
 
     expect(instructions).toContain("the Acme website");
     expect(instructions).not.toMatch(/github|turbo start sanity/iu);
@@ -325,7 +325,7 @@ describe("the /api/ask POST handler", () => {
 
     await res.text();
 
-    const [[{ instructions }]] = streamText.mock.calls;
+    const instructions = streamText.mock.lastCall?.[0].instructions;
 
     expect(instructions).toContain("the localhost:3000 website");
   });
