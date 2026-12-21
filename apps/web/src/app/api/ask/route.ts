@@ -163,7 +163,10 @@ async function streamAnswer(
   signal: AbortSignal,
   onText: (text: string) => void,
 ): Promise<boolean> {
-  const { tools } = await getKnowledgeBase(config);
+  const [{ tools }, instructions] = await Promise.all([
+    getKnowledgeBase(config),
+    systemPrompt(),
+  ]);
 
   // The stream ends quietly on error; keep it to rethrow, so the caller sees
   // the cause.
@@ -173,7 +176,7 @@ async function streamAnswer(
     model: "anthropic/claude-opus-5",
     maxOutputTokens: 8000,
     reasoning: "low",
-    instructions: await systemPrompt(),
+    instructions,
     tools,
     stopWhen: isStepCount(MAX_STEPS),
     prompt: question,

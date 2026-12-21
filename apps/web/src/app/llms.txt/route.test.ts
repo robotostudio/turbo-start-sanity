@@ -56,6 +56,15 @@ async function llmsTxt() {
 }
 
 describe("the /llms.txt GET handler", () => {
+  it("heads the file with the site's domain when Settings has no site title", async () => {
+    // The route asks for Settings first, then the index.
+    sanityFetch.mockReturnValueOnce({ data: null });
+
+    const body = await llmsTxt();
+
+    expect(body.split("\n", 1)).toStrictEqual(["# localhost:3000"]);
+  });
+
   it("titles a post with no title from its slug", async () => {
     const body = await llmsTxt();
 
