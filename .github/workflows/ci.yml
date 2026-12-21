@@ -77,8 +77,9 @@ jobs:
         run: bun run turbo run test:coverage --filter=@workspace/sanity-blocks
 
       - name: Build Studio
-        # apps/web is built by Vercel on every PR; apps/studio is not, so a
-        # dependency that breaks `sanity build` would otherwise merge green.
+        # apps/web is built by the Build Web job below; nothing else builds
+        # apps/studio, so a dependency that breaks `sanity build` would
+        # otherwise merge green.
         # The example values are placeholders, enough for a build.
         run: |
           cp apps/studio/.env.example apps/studio/.env
@@ -134,10 +135,11 @@ jobs:
     timeout-minutes: 15
     # `next build` prerenders pages from Sanity, so it needs the real project
     # and a read token: placeholder values fail at prerender. These are the
-    # secrets e2e.yml reads, set on the build step only. A fork's pull request
-    # gets no secrets, and the build step is skipped there.
-    env:
-      HAS_SANITY_SECRETS: ${{ secrets.SANITY_API_READ_TOKEN != '' && secrets.NEXT_PUBLIC_SANITY_PROJECT_ID != '' }}
+    # secrets e2e.yml's presentation job reads, but that job runs only after a
+    # merge or on a manual dispatch: this is the first place the read token
+    # reaches code from a pull request, dependency bumps included. It is set
+    # on the build step only. A fork's pull request gets no secrets and skips
+    # the build; anywhere else a missing secret fails the job.
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -159,12 +161,19 @@ jobs:
         run: bun install --frozen-lockfile --ignore-scripts
 
       - name: Note a skipped build
-        if: env.HAS_SANITY_SECRETS != 'true'
-        run: echo "::warning::No Sanity secrets on this run (a fork's pull request), so the web build is skipped."
+        if: github.event.pull_request.head.repo.fork == true
+        run: echo "::warning::A fork's pull request gets no Sanity secrets, so the web build is skipped."
 
       - name: Build web
-        if: env.HAS_SANITY_SECRETS == 'true'
-        run: bun run build:web
+        if: github.event.pull_request.head.repo.fork != true
+        run: |
+          for name in NEXT_PUBLIC_SANITY_PROJECT_ID NEXT_PUBLIC_SANITY_DATASET SANITY_API_READ_TOKEN; do
+            if [ -z "${!name}" ]; then
+              echo "::error::$name is not set: the web build needs the repo's Sanity secrets"
+              exit 1
+            fi
+          done
+          bun run build:web
         env:
           NEXT_PUBLIC_SANITY_PROJECT_ID: ${{ secrets.NEXT_PUBLIC_SANITY_PROJECT_ID }}
           NEXT_PUBLIC_SANITY_DATASET: ${{ secrets.NEXT_PUBLIC_SANITY_DATASET }}
