@@ -56,7 +56,11 @@ const pageBuilder = [
     badge: "Badge",
     title: "Hero",
     richText,
-    buttons: [],
+    buttons: [{ ...UNREAD, _key: "hb", _type: "button", text: "Start", url }],
+    video: {
+      ...UNREAD,
+      light: { ...UNREAD, mediaType: "sanity", poster: image },
+    },
   },
   {
     ...UNREAD,
@@ -74,7 +78,9 @@ const pageBuilder = [
     title: "FAQ",
     subtitle: "Sub",
     link: { ...UNREAD, title: "More", description: "Read more", url },
-    categories: [],
+    categories: [
+      { ...UNREAD, _key: "cat", title: "General", faqs: [ref("faq")] },
+    ],
   },
   {
     ...UNREAD,
@@ -126,7 +132,15 @@ const pageBuilder = [
     _type: "showcaseGrid",
     title: "Showcase",
     description: "Sites",
-    items: [],
+    items: [
+      {
+        ...UNREAD,
+        _key: "i",
+        siteName: "Site",
+        url: "https://example.com",
+        screenshot: image,
+      },
+    ],
   },
   {
     ...UNREAD,
@@ -146,8 +160,24 @@ const pageBuilder = [
     caption: "Caption",
     video: { ...UNREAD, autoPlay: true, loop: false },
   },
-  { ...UNREAD, _key: "news", _type: "subscribeNewsletter", title: "News" },
+  {
+    ...UNREAD,
+    _key: "news",
+    _type: "subscribeNewsletter",
+    title: "News",
+    testimonial: { ...UNREAD, authorName: "Ada", authorImage: image },
+  },
 ];
+
+const ogAsset = {
+  _id: "image-og-1x1-png",
+  _type: "sanity.imageAsset",
+  url: "https://cdn.example.com/og.png",
+};
+
+const seoImage = { asset: ref(ogAsset._id) };
+
+const ogImage = `${ogAsset.url}?w=1200&h=630&fit=crop&fm=jpg&q=80`;
 
 const seo = {
   seoTitle: "SEO title",
@@ -169,6 +199,7 @@ const author = {
 const post = {
   ...UNREAD,
   ...seo,
+  seoImage,
   _id: "post",
   _type: "blog",
   _createdAt: "2026-01-01T00:00:00Z",
@@ -184,12 +215,23 @@ const post = {
   richText,
 };
 
+const faq = {
+  ...UNREAD,
+  _id: "faq",
+  _type: "faq",
+  title: "What is it?",
+  richText,
+};
+
 const dataset = [
   author,
+  faq,
+  ogAsset,
   post,
   {
     ...UNREAD,
     ...seo,
+    seoImage,
     _id: "homePage",
     _type: "homePage",
     title: "Home",
@@ -200,6 +242,7 @@ const dataset = [
   {
     ...UNREAD,
     ...seo,
+    seoImage,
     _id: "page",
     _type: "page",
     title: "About",
@@ -210,6 +253,7 @@ const dataset = [
   {
     ...UNREAD,
     ...seo,
+    seoImage,
     _id: "blogIndex",
     _type: "blogIndex",
     title: "Blog",
@@ -288,7 +332,14 @@ describe("content queries list their fields", () => {
             logos: [{ _key: "l", href: "https://example.com", image: {} }],
           },
         },
-        { _key: "hero", badge: "Badge", title: "Hero", richText: [{}] },
+        {
+          _key: "hero",
+          badge: "Badge",
+          title: "Hero",
+          richText: [{}],
+          buttons: [{ _key: "hb", text: "Start" }],
+          video: { light: { mediaType: "sanity", poster: { alt: "Alt" } } },
+        },
         {
           _key: "split",
           title: "Split",
@@ -300,6 +351,13 @@ describe("content queries list their fields", () => {
           eyebrow: "FAQ",
           title: "FAQ",
           subtitle: "Sub",
+          categories: [
+            {
+              _key: "cat",
+              title: "General",
+              faqs: [{ _id: "faq", title: "What is it?", richText: [{}] }],
+            },
+          ],
           link: {
             title: "More",
             description: "Read more",
@@ -333,7 +391,12 @@ describe("content queries list their fields", () => {
             },
           ],
         },
-        { _key: "show", title: "Showcase", description: "Sites" },
+        {
+          _key: "show",
+          title: "Showcase",
+          description: "Sites",
+          items: [{ _key: "i", siteName: "Site", url: "https://example.com" }],
+        },
         { _key: "rt", eyebrow: "RT", title: "RT", richText: [{}] },
         {
           _key: "video",
@@ -343,7 +406,12 @@ describe("content queries list their fields", () => {
           richText: [{}],
           video: { autoPlay: true, loop: false },
         },
-        { _key: "news", _type: "subscribeNewsletter", title: "News" },
+        {
+          _key: "news",
+          _type: "subscribeNewsletter",
+          title: "News",
+          testimonial: { authorName: "Ada", authorImage: { alt: "Alt" } },
+        },
       ],
     });
   });
@@ -381,10 +449,11 @@ describe("metadata queries", () => {
     async (_name, query, slug) => {
       const data = await run(query, slug);
 
-      expect(data).toMatchObject(seo);
+      expect(data).toMatchObject({ ...seo, ogImage });
       expect(data).toHaveProperty("title");
       expect(data).toHaveProperty("description");
       expect(data).toHaveProperty("_id");
+      expect(data).toHaveProperty("_type");
     },
   );
 

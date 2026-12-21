@@ -8,6 +8,7 @@ import {
   imageFields,
   imageFragment,
   richTextFragment,
+  urlFragment,
 } from "@workspace/sanity-blocks/internal/groq-fragments";
 import { logoCloudGroqProjection } from "@workspace/sanity-blocks/logo-cloud/logo-cloud.groq";
 import { richTextBlockGroqProjection } from "@workspace/sanity-blocks/rich-text-block/rich-text-block.groq";
@@ -171,12 +172,7 @@ export const queryFooterData = defineQuery(`
       links[]{
         _key,
         name,
-        "openInNewTab": url.openInNewTab,
-        "href": select(
-          url.type == "internal" => url.internal->slug.current,
-          url.type == "external" => url.external,
-          url.href
-        ),
+        ${urlFragment}
       }
     },
     copyright,
@@ -204,24 +200,14 @@ export const queryNavbarData = defineQuery(`
           name,
           icon,
           description,
-          "openInNewTab": url.openInNewTab,
-          "href": select(
-            url.type == "internal" => url.internal->slug.current,
-            url.type == "external" => url.external,
-            url.href
-          )
+          ${urlFragment}
         }
       },
       _type == "navbarLink" => {
         "type": "link",
         name,
         description,
-        "openInNewTab": url.openInNewTab,
-        "href": select(
-          url.type == "internal" => url.internal->slug.current,
-          url.type == "external" => url.external,
-          url.href
-        )
+        ${urlFragment}
       }
     },
     ${buttonsFragment},
